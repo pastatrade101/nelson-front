@@ -8,6 +8,8 @@
 
   export let links: { label: string; href: string }[] = [];
   export let planHref = '#plan';
+  /** "safari", or "climb" on Kilimanjaro pages. */
+  export let trip = 'safari';
   export let label = 'On this page';
 
   let active = links[0]?.href ?? '';
@@ -64,6 +66,6 @@
         </li>
       {/each}
     </ul>
-    <a class="hidden h-9 shrink-0 items-center bg-deep-green px-4 text-[13px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>Plan my safari</a>
+    <a class="hidden h-9 shrink-0 items-center bg-deep-green px-4 text-[13px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>Plan my {trip}</a>
   </div>
 </nav>

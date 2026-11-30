@@ -1,4 +1,5 @@
 import { disallowsIndexing } from '$lib/seo-policy';
+import { destinationPath } from './destinationHubs';
 
 // ---------------------------------------------------------------------------
 // Sitemap config + builders. Google's current guidance: <lastmod> is the only
@@ -43,9 +44,11 @@ export const STATIC_PAGES: string[] = [
 // `hubPath` is the collection's own landing page. It is emitted ONLY when the
 // collection has published items, so an empty hub is never advertised to Google
 // as a real page — the thin-page trap the site map's principle 9 warns about.
-export const DB_COLLECTIONS: { key: string; prefix: string; endpoint: string; hubPath?: string }[] = [
+// `pathOf` is for a collection whose records do not all live at prefix/slug.
+export const DB_COLLECTIONS: { key: string; prefix: string; endpoint: string; hubPath?: string; pathOf?: (row: Record<string, unknown>) => string }[] = [
   { key: 'tours', prefix: '/tours', endpoint: '/tours?status=published' },
-  { key: 'destinations', prefix: '/destinations', endpoint: '/destinations?status=published' },
+  // Region pages and Kilimanjaro routes sit under their hub.
+  { key: 'destinations', prefix: '/destinations', endpoint: '/destinations?status=published', pathOf: (row) => destinationPath(row as Parameters<typeof destinationPath>[0]) },
   { key: 'experiences', prefix: '/experiences', endpoint: '/categories?status=published' },
   { key: 'accommodation', prefix: '/accommodation', endpoint: '/lodges?status=published' },
   { key: 'blog', prefix: '/blog', endpoint: '/blog?status=published' },
@@ -76,8 +79,19 @@ export const DB_COLLECTIONS: { key: string; prefix: string; endpoint: string; hu
     prefix: '/safaris',
     endpoint: '/market-pages?status=published',
     hubPath: '/safaris'
+  },
+  {
+    // Safari flight route pages (/sitemaps/flights.xml). The endpoint lists
+    // published routes whose airstrips are published too; the hub itself is
+    // in pages.xml, and only while it is published and indexable.
+    key: 'flights',
+    prefix: '/tanzania-safari-flights',
+    endpoint: '/flights/routes'
   }
 ];
+
+/** The flights hub joins pages.xml only while it is published and not noindex. */
+export const FLIGHTS_HUB_PATH = '/tanzania-safari-flights';
 
 // Static-data collections (bundled at build; always available, no API needed).
 export const LOCAL_COLLECTIONS: { key: string; prefix: string; items: ReadonlyArray<{ slug: string }> }[] = [];
@@ -127,7 +141,8 @@ export const collectDb = async (
   fetchFn: typeof fetch,
   backendOrigin: string,
   endpoint: string,
-  prefix: string
+  prefix: string,
+  pathOf?: (row: Record<string, unknown>) => string
 ): Promise<SitemapEntry[]> => {
   try {
     // Every page: the API caps a list at 100 rows, so one big `limit` quietly
@@ -164,7 +179,7 @@ export const collectDb = async (
       // a de-indexed property would still be submitted to Google. Same no-op for
       // every collection without the column.
       if (it?.indexable === false) continue;
-      const path = `${prefix}/${slug}`;
+      const path = pathOf ? pathOf(it) : `${prefix}/${slug}`;
       if (seen.has(path)) continue; // no duplicate URLs
       seen.add(path);
       entries.push({ path, lastmod: toLastmod(it) });

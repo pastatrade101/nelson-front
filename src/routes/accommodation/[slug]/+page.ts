@@ -4,6 +4,7 @@ import type { Lodge, Tour, TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { similarLodges, stylesForLodge } from '$lib/lodgeLinks';
 import { loadFaqsFor } from '$lib/faqEntities';
+import type { FlightAccessAirstrip } from '$lib/flights';
 
 // SSR-load the property (and its destination-mates) so the page arrives rendered
 // — better for SEO and first paint than a client round-trip. Runs on the server
@@ -41,7 +42,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
   // to a destination page that actually resolves.
   const destinationId = lodge.destination_id;
   const destinationSlug = lodge.destinations?.slug ?? '';
-  const [staysBody, lodgesBody, toursBody, destinationBody, faqs, styles] = await Promise.all([
+  const [staysBody, lodgesBody, toursBody, destinationBody, faqs, styles, accessBody] = await Promise.all([
     json<{ data?: { items?: Tour[] } }>(`/api/lodges/${lodge.id}/itineraries`),
     // Every lodge in the destination, so "similar" can match by area and tier
     // rather than taking the same first few for every lodge.
@@ -53,7 +54,10 @@ export const load: PageLoad = async ({ params, fetch }) => {
     loadFaqsFor(fetch, { type: 'lodges', id: lodge.id }, { fill: 6 }),
     cachedJson<{ data?: { items?: TravelStyle[] } }>('/api/travel-styles?status=published&limit=100', fetch)
       .then((b) => b?.data?.items ?? [])
-      .catch(() => [] as TravelStyle[])
+      .catch(() => [] as TravelStyle[]),
+    // The published airstrips that list this property as nearby, with their
+    // scheduled flights in (from Arusha first).
+    json<{ data?: { airstrips?: FlightAccessAirstrip[] } }>(`/api/flights/access?lodge=${encodeURIComponent(lodge.id)}`)
   ]);
 
   const staysHere = (staysBody?.data?.items ?? []).slice(0, 6);
@@ -63,5 +67,17 @@ export const load: PageLoad = async ({ params, fetch }) => {
   const travelStyles = stylesForLodge(lodge, styles, staysHere).slice(0, 4);
   const destinationLive = Boolean(destinationBody?.data);
 
-  return { lodge, relatedLodges, safaris, staysHere, destinationLive, faqs, travelStyles };
+  // "Nearest airstrip: Kogatende (KOT), 1 hr 05 from Arusha": the first
+  // airstrip with a scheduled flight in, and that flight (Arusha's first).
+  const strip = (accessBody?.data?.airstrips ?? []).find((a) => a.inbound?.length) ?? null;
+  const nearestAirstrip = strip
+    ? {
+        name: strip.name,
+        code: strip.code,
+        drive_time: strip.drive_time,
+        route: { slug: strip.inbound[0].slug, from: strip.inbound[0].from?.name ?? '', flight_time: strip.inbound[0].flight_time }
+      }
+    : null;
+
+  return { lodge, relatedLodges, safaris, staysHere, destinationLive, faqs, travelStyles, nearestAirstrip };
 };

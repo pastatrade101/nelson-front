@@ -2,6 +2,8 @@ import { SITE_URL } from '$lib/config/env';
 import { readAllPages } from '$lib/faqEntities';
 import { toMetaText } from '$lib/richtext';
 import { safeSiteOrigin } from '$lib/seo-policy';
+import { HUBS, HUB_REGIONS, destinationPath, isHubKey } from '$lib/destinationHubs';
+import { FLIGHTS_PATH, fareShort, frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
 import type { RequestHandler } from './$types';
 
 /**
@@ -76,6 +78,18 @@ const settings = async (fetch: typeof globalThis.fetch) => {
   }
 };
 
+/** Published safari flight routes, and whether the hub page is live and indexable. */
+const flights = async (fetch: typeof globalThis.fetch) => {
+  try {
+    const res = await fetch('/api/flights/routes');
+    if (!res.ok) return { routes: [] as FlightRouteSummary[], hub: false };
+    const data = ((await res.json()) as { data?: { items?: FlightRouteSummary[]; hub_indexable?: boolean } }).data ?? {};
+    return { routes: (data.items ?? []).filter((r) => r.slug && r.noindex !== true), hub: data.hub_indexable === true };
+  } catch {
+    return { routes: [] as FlightRouteSummary[], hub: false };
+  }
+};
+
 const line = (title: string, url: string, blurb: string) =>
   blurb ? `- [${title}](${url}): ${blurb}` : `- [${title}](${url})`;
 
@@ -90,7 +104,10 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
     return new Response('# Emnel Adventures\n\n> This site is not open to indexing at the moment.\n', { headers });
   }
 
-  const sections = await Promise.all(SECTIONS.map(async (section) => ({ section, rows: await list(fetch, section.endpoint) })));
+  const [sections, flightRoutes] = await Promise.all([
+    Promise.all(SECTIONS.map(async (section) => ({ section, rows: await list(fetch, section.endpoint) }))),
+    flights(fetch)
+  ]);
 
   const out: string[] = [
     '# Emnel Adventures',
@@ -104,10 +121,47 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   for (const { section, rows } of sections) {
     if (!rows.length) continue;
     out.push(`## ${section.heading}`, '');
-    for (const row of rows) {
-      const title = String(row[section.title] ?? row.slug).replace(/\s+/g, ' ').trim();
+    const entry = (row: Row) => {
+      const name = String(row[section.title] ?? row.slug).replace(/\s+/g, ' ').trim();
+      // "Serengeti National Park (Northern Circuit)": where it sits in its hub.
+      const region = section.base === '/destinations' && row.kind !== 'hub' && row.kind !== 'region' && typeof row.region === 'string' ? row.region : '';
+      const title = region ? `${name} (${region})` : name;
       const blurb = section.blurb ? toMetaText(row[section.blurb], 160) : '';
-      out.push(line(title, `${origin}${section.base}/${String(row.slug)}`, blurb));
+      const path = section.base === '/destinations' ? destinationPath(row as Parameters<typeof destinationPath>[0]) : `${section.base}/${String(row.slug)}`;
+      return line(title, `${origin}${path}`, blurb);
+    };
+    if (section.base === '/destinations' && rows.some((row) => isHubKey(row.hub))) {
+      // Destinations by hub (Tanzania, Kilimanjaro, Zanzibar, Kenya), each in
+      // the editors' order, so an assistant sees where every place belongs.
+      // The hub, then region by region in the brief's order, each in the editors' order.
+      const order = (row: Row) => {
+        if (row.kind === 'hub') return -1;
+        const regions = isHubKey(row.hub) ? HUB_REGIONS[row.hub] : [];
+        const at = regions.indexOf(String(row.region ?? ''));
+        return (at < 0 ? regions.length : at) * 10000 + (row.kind === 'region' ? 0 : 1 + Number(row.sort_order ?? 0));
+      };
+      for (const hub of HUBS) {
+        const inHub = rows.filter((row) => row.hub === hub.key).sort((a, b) => order(a) - order(b));
+        if (!inHub.length) continue;
+        out.push(`### ${hub.label}${hub.country !== hub.label ? ` (${hub.country})` : ''}`, '', ...inHub.map(entry), '');
+      }
+      const loose = rows.filter((row) => !isHubKey(row.hub));
+      if (loose.length) out.push('### More destinations', '', ...loose.map(entry), '');
+      continue;
+    }
+    out.push(...rows.map(entry));
+    out.push('');
+  }
+
+  // Safari flights: the hub, then each scheduled route with its time, frequency and from fare.
+  if (flightRoutes.hub || flightRoutes.routes.length) {
+    out.push('## Safari flights', '');
+    if (flightRoutes.hub) {
+      out.push(line('Tanzania safari flights', `${origin}${FLIGHTS_PATH}`, 'Scheduled light-aircraft routes between Arusha, the parks and the coast: flight times, departures, airstrips and from fares, included in an Emnel safari quote.'));
+    }
+    for (const r of flightRoutes.routes) {
+      const facts = [r.flight_time, frequencyLabel(r), r.from_fare_usd == null ? 'fare on request' : `from ${fareShort(r.from_fare_usd)} per person, one way`].filter(Boolean).join(' · ');
+      out.push(line(`${r.name} flight`, `${origin}${routePath(r.slug)}`, facts));
     }
     out.push('');
   }

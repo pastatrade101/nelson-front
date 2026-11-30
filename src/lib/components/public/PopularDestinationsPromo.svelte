@@ -7,6 +7,7 @@
   import { thumbUrl } from '$lib/img';
   import ResponsiveImage from './ResponsiveImage.svelte';
   import type { Destination } from '$lib/types';
+  import { destinationPath } from '$lib/destinationHubs';
 
   const FALLBACK_PROMO = 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80';
 
@@ -134,7 +135,7 @@
             <div class="dest-track">
               {#each destinations as d, i (d.slug)}
                 {@const rating = ratingOf(d)}
-                <a class="dest-card group relative block aspect-[3/4] overflow-hidden rounded-none shadow-soft" href={`/destinations/${d.slug}`} use:registerCard={i} use:tilt={{ max: 6 }}>
+                <a class="dest-card group relative block aspect-[3/4] overflow-hidden rounded-none shadow-soft" href={destinationPath(d)} use:registerCard={i} use:tilt={{ max: 6 }}>
                   <ResponsiveImage
                     src={imgOf(d)}
                     fallbackSrc={thumbUrl(d, 'main_image_url', 'banner_image_url', 'image_url')}

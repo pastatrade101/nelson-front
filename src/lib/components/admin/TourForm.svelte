@@ -109,7 +109,31 @@
     not_suited_for: '',
     comfort_tiers: [] as string[],
     // The line under "Prices for this safari" (2026-11-18-tour-price-grid.sql)
-    price_note: ''
+    price_note: '',
+    // Scheduled flights the itinerary uses (2026-11-30-flights.sql), in order.
+    flight_route_ids: [] as string[]
+  };
+
+  // Flight routes to pick from, named by their airstrips ("Arusha → Kogatende").
+  let flightOptions: { id: string; label: string; status: string }[] = [];
+  let flightsLive = true;
+  const loadFlightOptions = async () => {
+    try {
+      const [routes, strips] = await Promise.all([api.flights.admin.routes(), api.flights.admin.airstrips()]);
+      const name = new Map(strips.data.items.map((a) => [a.id, a.name]));
+      flightOptions = routes.data.items.map((r) => ({
+        id: r.id,
+        label: `${name.get(r.from_airstrip_id) ?? '?'} → ${name.get(r.to_airstrip_id) ?? '?'}`,
+        status: r.status
+      }));
+    } catch {
+      flightOptions = [];
+    }
+  };
+  const toggleFlight = (id: string) => {
+    form.flight_route_ids = form.flight_route_ids.includes(id)
+      ? form.flight_route_ids.filter((x) => x !== id)
+      : [...form.flight_route_ids, id].slice(0, 12);
   };
 
   // persona_tags is stored as free text and has drifted (couple/couples,
@@ -284,8 +308,10 @@
         best_season: String(tour.best_season ?? ''),
         not_suited_for: String(tour.not_suited_for ?? ''),
         comfort_tiers: Array.isArray(tour.comfort_tiers) ? (tour.comfort_tiers as string[]).filter((k) => TIER_OPTIONS.some((o) => o.value === k)) : [],
-        price_note: String(tour.price_note ?? '')
+        price_note: String(tour.price_note ?? ''),
+        flight_route_ids: Array.isArray(tour.flight_route_ids) ? (tour.flight_route_ids as string[]) : []
       };
+      flightsLive = 'flight_route_ids' in tour;
       reasonFieldsLive = 'comfort_tiers' in tour;
       priceNoteLive = 'price_note' in tour;
 
@@ -334,7 +360,9 @@
     ...reasonPayload(),
     // Sent only once the column exists (edit) or when filled (new tour), so
     // saving keeps working before the price-grid SQL has run.
-    ...(priceNoteLive && (mode === 'edit' || form.price_note.trim()) ? { price_note: form.price_note.trim() || null } : {})
+    ...(priceNoteLive && (mode === 'edit' || form.price_note.trim()) ? { price_note: form.price_note.trim() || null } : {}),
+    // Same rule for the flights column: sent once it exists, or when picked.
+    ...(flightsLive && (mode === 'edit' || form.flight_route_ids.length) ? { flight_route_ids: form.flight_route_ids } : {})
   });
 
   let priceNoteLive = true;
@@ -382,6 +410,7 @@
   };
 
   onMount(async () => {
+    loadFlightOptions();
     await loadOptions();
     await loadTour();
   });
@@ -511,6 +540,21 @@
           <AdminFormInput label="Start location" name="start_location" bind:value={form.start_location} />
           <AdminFormInput label="End location" name="end_location" bind:value={form.end_location} />
         </div>
+
+        {#if flightsLive && flightOptions.length}
+          <fieldset class="mt-4 grid gap-2">
+            <legend class="text-[13px] font-semibold text-ink/65">Flights in this itinerary ({form.flight_route_ids.length})</legend>
+            <div class="flex flex-wrap gap-2">
+              {#each flightOptions as f (f.id)}
+                <label class="flex cursor-pointer items-center gap-2 border border-ink/10 px-3 py-1.5 text-sm hover:bg-sand/50">
+                  <input type="checkbox" class="accent-forest" checked={form.flight_route_ids.includes(f.id)} on:change={() => toggleFlight(f.id)} />
+                  {f.label}{#if f.status !== 'published'}<span class="text-xs text-ink/50">({f.status})</span>{/if}
+                </label>
+              {/each}
+            </div>
+            <p class="text-xs leading-5 text-ink/55">Listed under the day-by-day itinerary, linked to each route page, in the order picked. Draft routes are kept but not shown until published.</p>
+          </fieldset>
+        {/if}
 
         {#if priceNoteLive}
           <div class="mt-4 grid gap-1.5">

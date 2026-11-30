@@ -6,6 +6,8 @@
   import { ArrowDownToLine, ArrowRight, BadgeCheck, BedDouble, Binoculars, Camera, ChevronDown, Compass, Gem, Handshake, Headphones, Heart, Home, MapPin, Menu, MessageCircle, Mountain, Plane, Route, Search, ShieldCheck, Sparkles, Tent, Users, Wallet, Waves, X } from '@lucide/svelte';
   import { fade, fly } from 'svelte/transition';
   import MegaMenu from './MegaMenu.svelte';
+  import DestinationsMenu from './DestinationsMenu.svelte';
+  import { buildHubs, menuColumns, type TreeNode } from '$lib/destinationHubs';
   import { TIER_KEYS, TIER_LABELS, tierLabel, tourTierLabel } from '$lib/tiers';
   import CurrencySelector from './CurrencySelector.svelte';
   import { canonicalHref } from '$lib/redirects';
@@ -196,6 +198,9 @@
   // single extra row; it is what makes the shape country-aware rather than
   // Tanzania-shaped, so adding Kenya changes the data, not this component.
   export let countries: string[] = [];
+  /** Published destinations with their hub and region (layout data): the Destinations menu. */
+  export let destinationTree: TreeNode[] = [];
+  $: destinationMenu = menuColumns(buildHubs(destinationTree));
   $: countryHubs = countries.map((c) => ({
     label: `${c} Safaris`,
     href: canonicalHref(`/${c.toLowerCase().replace(/\s+/g, '-')}-safaris`),
@@ -278,12 +283,15 @@
   // The brand name from Settings, as the root layout uses it; the Branding record's is a fallback.
   $: siteName = (typeof $page.data?.publicSettings?.site_name === 'string' && $page.data.publicSettings.site_name.trim()) || $branding.site_name;
 
-  // ── WhatsApp CTA (from public settings, with safe fallback) ─────────────────
+  // ── WhatsApp CTA (from public settings only) ────────────────────────────────
+  // No configured number → no WhatsApp link anywhere in the header: WhatsAppCta
+  // renders nothing and the mega-menu hides its "Speak to a Safari Expert" link
+  // when secondaryHref is empty. Never a placeholder number.
   $: s = $publicSettings;
-  $: waNumber = settingText(s, 'whatsapp_number') || '+255 700 000 000';
+  $: waNumber = settingText(s, 'whatsapp_number');
   $: waMessage = settingText(s, 'whatsapp_default_message') || 'Hello Emnel Adventures, I would like help planning a private Tanzania safari.';
   $: waDigits = waNumber.replace(/[^0-9]/g, '');
-  $: waHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}`;
+  $: waHref = waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}` : '';
   $: waButtonText = settingText(s, 'whatsapp_button_text') || brand.whatsappCta;
   $: supportEmail = settingText(s, 'contact_email') || 'hello@emneladventures.com';
   $: supportPhone = settingText(s, 'contact_phone') || waNumber;
@@ -537,7 +545,9 @@
                 </button>
               </div>
 
-              {#if openDropdown === item.dropdown && megaConfig[item.dropdown]}
+              {#if item.dropdown === 'destinations' && destinationMenu.length}
+                <DestinationsMenu columns={destinationMenu} open={openDropdown === 'destinations'} />
+              {:else if openDropdown === item.dropdown && megaConfig[item.dropdown]}
                 <MegaMenu {...megaConfig[item.dropdown]} />
               {/if}
             </div>
@@ -599,13 +609,31 @@
               <div class="rounded-xl">
                 <div class="flex items-center">
                   <a class={`flex-1 rounded-xl px-3 py-3 text-[17px] font-semibold transition ${active ? 'text-forest dark:text-emnel-gold' : 'text-ink'}`} href={item.href} on:click={() => (menuOpen = false)}>{item.label}</a>
-                  {#if mobileSubLinks[item.dropdown].length}
+                  {#if (item.dropdown === 'destinations' && destinationMenu.length) || mobileSubLinks[item.dropdown].length}
                     <button class="grid h-11 w-11 place-items-center rounded-xl text-ink/70 transition hover:bg-sand/50" type="button" aria-expanded={mobileAccordion === item.dropdown} aria-label={`Toggle ${item.label}`} on:click={() => (mobileAccordion = mobileAccordion === item.dropdown ? '' : (item.dropdown ?? ''))}>
                       <ChevronDown size={18} strokeWidth={2.6} class={`transition-transform ${mobileAccordion === item.dropdown ? 'rotate-180' : ''}`} />
                     </button>
                   {/if}
                 </div>
-                {#if mobileAccordion === item.dropdown && mobileSubLinks[item.dropdown].length}
+                {#if mobileAccordion === item.dropdown && item.dropdown === 'destinations' && destinationMenu.length}
+                  <!-- One hub per row; each opens to its regions and places. -->
+                  <div class="grid gap-0.5 pb-2 pl-3" transition:fly={{ y: -4, duration: 150 }}>
+                    {#each destinationMenu as column (column.key)}
+                      <details class="group/hub">
+                        <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-semibold text-ink/80 transition hover:bg-sand/50 [&::-webkit-details-marker]:hidden">
+                          {column.label}
+                          <ChevronDown size={16} strokeWidth={2.4} class="transition-transform group-open/hub:rotate-180" />
+                        </summary>
+                        <div class="grid gap-0.5 pb-1 pl-3">
+                          {#each column.links as link (link.href + link.label)}
+                            <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={link.href} on:click={() => (menuOpen = false)}>{link.label}</a>
+                          {/each}
+                          <a class="rounded-lg px-3 py-2 text-[15px] font-semibold text-forest" href={column.href} on:click={() => (menuOpen = false)}>All {column.label}</a>
+                        </div>
+                      </details>
+                    {/each}
+                  </div>
+                {:else if mobileAccordion === item.dropdown && mobileSubLinks[item.dropdown].length}
                   <div class="grid gap-0.5 pb-2 pl-3" transition:fly={{ y: -4, duration: 150 }}>
                     {#each mobileSubLinks[item.dropdown] as link (link.href)}
                       <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={link.href} on:click={() => (menuOpen = false)}>{link.label}</a>

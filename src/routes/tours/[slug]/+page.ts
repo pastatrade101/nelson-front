@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { Specialist, Testimonial, Tour } from '$lib/types';
+import type { FlightRouteSummary } from '$lib/flights';
 import { loadFaqsFor } from '$lib/faqEntities';
 
 /**
@@ -52,15 +53,31 @@ export const load: PageLoad = async ({ params, fetch }) => {
       return [];
     }
   };
-  const [faqs, reviews, specialists] = await Promise.all([
+  // The scheduled flights this safari uses (Admin › Tours › Flights in this
+  // itinerary): published routes only, so a link never 404s.
+  const flightIds = ((tour as (Tour & { flight_route_ids?: string[] | null }) | null)?.flight_route_ids ?? []).filter(Boolean);
+  const flightsOf = async (): Promise<FlightRouteSummary[]> => {
+    if (!flightIds.length) return [];
+    try {
+      const res = await fetch(`/api/flights/routes?ids=${flightIds.map(encodeURIComponent).join(',')}`);
+      if (!res.ok) return [];
+      const items = ((await res.json()) as { data?: { items?: FlightRouteSummary[] } })?.data?.items ?? [];
+      // In the order the editor picked them.
+      return flightIds.map((id) => items.find((r) => r.id === id)).filter((r): r is FlightRouteSummary => Boolean(r));
+    } catch {
+      return [];
+    }
+  };
+  const [faqs, reviews, specialists, flights] = await Promise.all([
     loadFaqsFor(fetch, { type: 'tours', id: tour?.id }, {
       borrow: [{ type: 'tour_categories', id: tour?.category_id }],
       limit: 10
     }),
     tour?.id ? listOf<Testimonial>(`/api/testimonials?tour_id=${encodeURIComponent(tour.id)}&status=published&limit=12`) : Promise.resolve([] as Testimonial[]),
-    listOf<Specialist>('/api/specialists?status=published&limit=12')
+    listOf<Specialist>('/api/specialists?status=published&limit=12'),
+    flightsOf()
   ]);
   const specialist = [...specialists].sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)))[0] ?? null;
 
-  return { tour, faqs, reviews: reviews.filter((r) => r.tour_id === tour?.id && r.message), specialist };
+  return { tour, faqs, reviews: reviews.filter((r) => r.tour_id === tour?.id && r.message), specialist, flights };
 };

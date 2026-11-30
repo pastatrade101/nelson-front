@@ -342,7 +342,7 @@
   >
     Skip to content
   </a>
-  <Navbar essentialsLive={data.essentialsLive ?? false} countries={data.countries ?? []} />
+  <Navbar essentialsLive={data.essentialsLive ?? false} countries={data.countries ?? []} destinationTree={data.destinationTree ?? []} />
 {/if}
 
 <!-- site-type: the public type scale (app.css); the CMS keeps its own. -->
@@ -354,6 +354,7 @@
   <Footer
     countries={data.countries ?? []}
     essentialsLive={data.essentialsLive ?? false}
+    flightsLive={data.flightsLive ?? false}
     marketsLive={data.marketsLive ?? false}
     travelStyles={data.travelStyles ?? []}
   />

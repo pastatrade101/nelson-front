@@ -5,6 +5,7 @@
   import { destinationChips, destinationFacts, luxuryStars } from '$lib/destination-facts';
   import { currency, formatUsd } from '$lib/currency';
   import type { Destination, Tour } from '$lib/types';
+  import { destinationPath } from '$lib/destinationHubs';
 
   export let destination: Destination;
   export let stat: { count: number; from: number; currency: string; tours: Tour[] } | undefined = undefined;
@@ -97,7 +98,7 @@
       {/if}
 
       <div class="mt-7 flex flex-wrap gap-3">
-        <a class="inline-flex h-11 items-center gap-2 bg-deep-green px-5 text-[12px] font-bold uppercase tracking-[0.12em] text-white transition hover:bg-forest" href={`/destinations/${destination.slug}`}>
+        <a class="inline-flex h-11 items-center gap-2 bg-deep-green px-5 text-[12px] font-bold uppercase tracking-[0.12em] text-white transition hover:bg-forest" href={destinationPath(destination)}>
           Explore {destination.name} <ArrowRight size={15} strokeWidth={2.5} />
         </a>
         {#if stat && stat.count}

@@ -4,6 +4,7 @@ import {
   applyPageSeoIndexingRules,
   COUNTRY_HUB_KEY,
   DB_COLLECTIONS,
+  FLIGHTS_HUB_PATH,
   LOCAL_COLLECTIONS,
   STATIC_PAGES,
   collectDb,
@@ -60,6 +61,14 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
     entries = [];
   } else if (type === 'pages') {
     entries = STATIC_PAGES.map((path) => ({ path }));
+    // The safari flights hub, only while it is published and indexable.
+    try {
+      const res = await fetch(`${API_BASE}/api/flights/routes?summary=1`);
+      const json = res.ok ? ((await res.json()) as { data?: { hub_indexable?: boolean } }) : undefined;
+      if (json?.data?.hub_indexable) entries.push({ path: FLIGHTS_HUB_PATH });
+    } catch {
+      // Leave it out: an unreachable API must not break pages.xml.
+    }
   } else if (type === COUNTRY_HUB_KEY) {
     // One hub per country we actually sell. A country with no published
     // destination has no hub page (its route 404s), so it must not be listed.
@@ -73,7 +82,7 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
   } else {
     const db = DB_COLLECTIONS.find((c) => c.key === type);
     if (db) {
-      entries = await collectDb(fetch, API_BASE, db.endpoint, db.prefix);
+      entries = await collectDb(fetch, API_BASE, db.endpoint, db.prefix, db.pathOf);
       // A hub with nothing published is a thin page; list it only once it has
       // something to show.
       if (db.hubPath && entries.length) entries = [{ path: db.hubPath }, ...entries];

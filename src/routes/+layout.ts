@@ -1,6 +1,7 @@
 import type { LayoutLoad } from './$types';
 import { defaultBranding, mergeBranding, settingsNames } from '$lib/branding';
 import { isPrivateOrUtilityPath, type SeoOverride } from '$lib/seo-policy';
+import type { TreeNode } from '$lib/destinationHubs';
 
 // Fetch branding on the server so the very first paint — and crawlers — get the
 // correct site name, favicon and colors. Without this, branding only applied
@@ -115,8 +116,40 @@ const navStyles = async (fetch: typeof globalThis.fetch): Promise<{ name: string
   }
 };
 
+/**
+ * Whether the safari flights hub is published, for the footer's "Safari
+ * flights" link: never a link to a page that 404s. False on any failure.
+ */
+const hasFlightsHub = async (fetch: typeof globalThis.fetch): Promise<boolean> => {
+  try {
+    const res = await fetch('/api/flights/routes?summary=1');
+    if (!res.ok) return false;
+    const json = (await res.json()) as { data?: { hub_published?: boolean } };
+    return json?.data?.hub_published === true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Every published destination with its hub, region and type: the Destinations
+ * menu and the hub, region and directory pages are built from it, in the
+ * server HTML. Lean (no long text). Returns [] on failure; the menu then keeps
+ * just "All destinations".
+ */
+const destinationTree = async (fetch: typeof globalThis.fetch): Promise<TreeNode[]> => {
+  try {
+    const res = await fetch('/api/destinations/tree');
+    if (!res.ok) return [];
+    const json = (await res.json()) as { data?: { items?: TreeNode[] } };
+    return json?.data?.items ?? [];
+  } catch {
+    return [];
+  }
+};
+
 export const load: LayoutLoad = async ({ fetch, url }) => {
-  const [brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles] = await Promise.all([
+  const [brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles, destinations, flightsLive] = await Promise.all([
     (async () => {
       try {
         const res = await fetch('/api/branding');
@@ -152,12 +185,14 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
         return {};
       }
     })(),
-    navStyles(fetch)
+    navStyles(fetch),
+    destinationTree(fetch),
+    hasFlightsHub(fetch)
   ]);
 
   // The business's name is the one in Settings; the Branding record's copy
   // ("Emnel Adventures Africa") must not reach the page or its data.
   const branding = { ...brandingResult, ...settingsNames(publicSettings) };
 
-  return { branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles };
+  return { branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles, destinationTree: destinations, flightsLive };
 };

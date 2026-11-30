@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import { ArrowRight, MessageCircle, Search } from '@lucide/svelte';
   import { page } from '$app/stores';
+  import { replaceState } from '$app/navigation';
+  import { buildHubs, destinationPath, hubHref, regionHref, untagged, type HubGroup, type TreeNode } from '$lib/destinationHubs';
   import { SITE_URL } from '$lib/config/env';
   import { api } from '$lib/api/client';
   import { imgUrl, origUrl, thumbUrl } from '$lib/img';
@@ -32,13 +34,13 @@
   $: loadFailed = data.loadFailed;
   $: collectionSchema = {
     '@type': 'CollectionPage',
-    name: 'Tanzania safari destinations',
+    name: 'East Africa safari destinations: Tanzania, Kilimanjaro, Zanzibar and Kenya',
     url: `${(SITE_URL || $page.url.origin).replace(/\/$/, '')}/destinations`,
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: destinations.map((destination, index) => ({
+      itemListElement: hubs.flatMap((h) => h.regions.flatMap((r) => r.items)).map((destination, index) => ({
         '@type': 'ListItem', position: index + 1, name: destination.name,
-        url: `${(SITE_URL || $page.url.origin).replace(/\/$/, '')}/destinations/${destination.slug}`
+        url: `${(SITE_URL || $page.url.origin).replace(/\/$/, '')}${destinationPath(destination)}`
       }))
     }
   };
@@ -81,13 +83,67 @@
     }
   });
 
+  // ── The four hubs and the directory ─────────────────────────────────────
+  // Hub > Region > Place from each record's tags (Nelson's hubs brief). The
+  // filter is two linked lists, Hub then Region; its state is in the address
+  // (?hub=tanzania&region=northern-circuit) so a filtered view can be shared,
+  // and the canonical tag of every such view is /destinations.
+  $: hubs = buildHubs(destinations as TreeNode[]);
+  $: liveHubs = hubs.filter((h) => h.count || h.record);
+  $: loose = untagged(destinations as TreeNode[]).filter((d) => d.kind !== 'hub' && d.kind !== 'region');
+  const tileImage = (hub: HubGroup) => {
+    const pick = [hub.record, ...hub.regions.flatMap((r) => r.items)].find((d) => d && thumbUrl(d, 'main_image_url', 'image_url'));
+    return pick ?? null;
+  };
+
   let searchQuery = '';
-  let selectedRegion = '';
-  $: regions = [...new Set(destinations.map((d) => d.region?.trim()).filter((region): region is string => Boolean(region)))].sort();
-  $: filteredDestinations = destinations.filter((d) =>
-    (!selectedRegion || d.region?.trim() === selectedRegion) &&
-    (!searchQuery.trim() || [d.name, d.country, d.region, d.location, d.short_description].filter(Boolean).join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase()))
-  );
+  let selectedHub = $page.url.searchParams.get('hub') ?? '';
+  let selectedRegion = $page.url.searchParams.get('region') ?? '';
+  $: hubOptions = liveHubs.filter((h) => h.count);
+  $: regionOptions = hubs.find((h) => h.key === selectedHub)?.regions.filter((r) => r.items.length) ?? [];
+  // A region that is not in the chosen hub is dropped.
+  $: if (selectedRegion && !regionOptions.some((r) => r.slug === selectedRegion)) selectedRegion = '';
+  const matches = (d: TreeNode, q: string) =>
+    !q || [d.name, d.country, d.region, d.location, d.short_description].filter(Boolean).join(' ').toLowerCase().includes(q);
+  $: query = searchQuery.trim().toLowerCase();
+  $: directory = hubs
+    .filter((h) => !selectedHub || h.key === selectedHub)
+    .map((h) => ({
+      hub: h,
+      regions: h.regions
+        .filter((r) => !selectedRegion || r.slug === selectedRegion)
+        .map((r) => ({ region: r, items: r.items.filter((d) => matches(d, query)) }))
+        .filter((r) => r.items.length)
+    }))
+    .filter((g) => g.regions.length);
+  $: looseShown = selectedHub ? [] : loose.filter((d) => matches(d, query));
+  $: shownCount = directory.reduce((n, g) => n + g.regions.reduce((m, r) => m + r.items.length, 0), 0) + looseShown.length;
+  $: filtering = Boolean(query || selectedHub || selectedRegion);
+
+  const syncAddress = () => {
+    const url = new URL($page.url);
+    url.searchParams.delete('hub');
+    url.searchParams.delete('region');
+    if (selectedHub) url.searchParams.set('hub', selectedHub);
+    if (selectedHub && selectedRegion) url.searchParams.set('region', selectedRegion);
+    // Shallow: the address changes, the page does not reload its data.
+    replaceState(url, $page.state);
+  };
+  const chooseHub = (event: Event) => {
+    selectedHub = (event.currentTarget as HTMLSelectElement).value;
+    selectedRegion = '';
+    syncAddress();
+  };
+  const chooseRegion = (event: Event) => {
+    selectedRegion = (event.currentTarget as HTMLSelectElement).value;
+    syncAddress();
+  };
+  const clearFilters = () => {
+    searchQuery = '';
+    selectedHub = '';
+    selectedRegion = '';
+    syncAddress();
+  };
 
   // Hero banner: prefer a featured destination's photo, else any destination
   // with an image; deep-green branded fallback when none has one yet.
@@ -121,14 +177,13 @@
   {/if}
   <div class="container-shell relative py-16 [text-shadow:0_2px_16px_rgba(0,0,0,0.5)] md:py-24">
     <p class="eyebrow text-emnel-gold">Safari destinations</p>
-    <h1 class="type-h1 mt-4 max-w-3xl">Where to go on safari in Tanzania</h1>
+    <h1 class="type-h1 mt-4 max-w-3xl">Where to go in East Africa: Tanzania, Kilimanjaro, Zanzibar and Kenya</h1>
     <p class="type-lead mt-5 max-w-2xl text-white/80">
-      One country, endless safari worlds. From the northern circuit's iconic parks to the wild, uncrowded south and the
-      beaches of the Indian Ocean — here's how it all fits together, and how we help you choose.
+      Four places to start. Choose one to see its regions, parks and islands, or search every destination below.
     </p>
 
     <div class="mt-8 flex flex-wrap gap-3">
-      <a href="#circuits" class="inline-flex h-12 items-center gap-2 bg-emnel-gold px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-deep-green transition hover:bg-savanna">
+      <a href="#hubs" class="inline-flex h-12 items-center gap-2 bg-emnel-gold px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-deep-green transition hover:bg-savanna">
         Explore Destinations <ArrowRight size={16} strokeWidth={2.5} />
       </a>
       <a href="/plan-my-trip" class="inline-flex h-12 items-center gap-2 border border-white/30 px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:border-emnel-gold hover:text-emnel-gold">
@@ -153,42 +208,116 @@
     <EmptyState title="Destinations coming soon" message="Our destinations are being prepared. Please check back again shortly." />
   </section>
 {:else}
-  <section id="circuits" class="scroll-mt-[calc(var(--nav-h)+24px)] bg-canvas py-12 md:py-16">
+  <!-- The four hubs, Tanzania first and largest -->
+  {#if liveHubs.length}
+    <section id="hubs" class="scroll-mt-[calc(var(--nav-h)+24px)] bg-canvas pt-12 md:pt-16">
+      <div class="container-shell">
+        <h2 class="type-h2 text-heading">Choose where to start</h2>
+        <ul class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {#each liveHubs as hub, i (hub.key)}
+            {@const photo = tileImage(hub)}
+            <li class={i === 0 ? 'md:col-span-2 lg:row-span-2' : ''}>
+              <a class="group relative block h-full min-h-[240px] overflow-hidden bg-deep-green text-white" href={hubHref(hub)}>
+                {#if photo}
+                  <ResponsiveImage
+                    src={origUrl(photo, 'main_image_url', 'image_url')}
+                    fallbackSrc={thumbUrl(photo, 'main_image_url', 'image_url')}
+                    alt={hub.label}
+                    width={i === 0 ? 1200 : 700}
+                    sizes={i === 0 ? '(min-width:1024px) 50vw, 100vw' : '(min-width:1024px) 25vw, (min-width:768px) 50vw, 100vw'}
+                    imgClass="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                {/if}
+                <div class="absolute inset-0 bg-[linear-gradient(0deg,rgba(28,26,22,0.78)_0%,rgba(28,26,22,0.25)_55%,transparent_100%)]"></div>
+                <div class={`relative flex h-full flex-col justify-end p-6 ${i === 0 ? 'lg:min-h-[480px] lg:p-8' : ''}`}>
+                  <h3 class={i === 0 ? 'type-h2 text-white' : 'type-h3 text-white'}>{hub.label}</h3>
+                  {#if hub.record?.short_description}
+                    <p class={`mt-2 max-w-[44ch] text-[15px] leading-[1.55] text-white/85 ${i === 0 ? 'line-clamp-4' : 'line-clamp-3'}`}>{hub.record.short_description}</p>
+                  {/if}
+                  {#if hub.count}
+                    <p class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-emnel-gold">
+                      {hub.count} {hub.count === 1 ? 'destination' : 'destinations'} <ArrowRight size={15} strokeWidth={2.4} class="transition-transform group-hover:translate-x-0.5" />
+                    </p>
+                  {/if}
+                </div>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    </section>
+  {/if}
+
+  <!-- Every destination, grouped by hub and region -->
+  <section id="directory" class="scroll-mt-[calc(var(--nav-h)+24px)] bg-canvas py-12 md:py-16">
     <div class="container-shell">
       <div class="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p class="eyebrow text-clay">Find your next chapter</p>
-          <h2 class="type-h2 mt-3 text-heading">Explore Tanzania, place by place</h2>
-          <p class="mt-3 max-w-2xl text-base leading-[1.75] text-ink/60">Wildlife, mountain air or a slower island pace. Explore the places that make your journey yours.</p>
+          <h2 class="type-h2 text-heading">Every destination</h2>
+          <p class="mt-3 max-w-2xl text-base leading-[1.75] text-ink/60">Grouped by hub and region. Search by name, or narrow it down.</p>
         </div>
-        <a href="/plan-my-trip" class="inline-flex items-center gap-2 border-b border-forest/30 pb-1 text-sm font-semibold text-forest">Help me choose <ArrowRight size={15} /></a>
+        <a href="/plan-my-trip" class="inline-flex items-center gap-2 text-sm font-semibold text-forest">Help me choose <ArrowRight size={15} /></a>
       </div>
-      <div class="mt-8 grid gap-4 rounded-lg border border-ink/10 bg-surface p-4 sm:grid-cols-[1fr_240px]">
-        <label class="flex items-center gap-3 rounded-md border border-ink/15 px-3.5 focus-within:ring-2 focus-within:ring-forest/20">
+      <div class="mt-8 grid gap-3 border border-ink/10 bg-surface p-3 sm:grid-cols-[1fr_200px_220px]">
+        <label class="flex items-center gap-3 border border-ink/15 px-3.5 focus-within:ring-2 focus-within:ring-forest/20">
           <Search size={18} class="shrink-0 text-ink/45" /><span class="sr-only">Search destinations</span>
-          <input class="h-12 w-full min-w-0 bg-transparent text-sm outline-none" type="search" bind:value={searchQuery} placeholder="Find a park, island or destination…" />
+          <input class="h-12 w-full min-w-0 bg-transparent text-sm outline-none" type="search" bind:value={searchQuery} placeholder="Find a park, island or town…" />
         </label>
-        <label class="flex items-center gap-2 rounded-md border border-ink/15 px-3 text-sm text-ink/65">
+        <label class="flex items-center gap-2 border border-ink/15 px-3 text-sm text-ink/65">
+          <span class="shrink-0">Hub</span>
+          <select class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none" value={selectedHub} on:change={chooseHub}>
+            <option value="">All hubs</option>
+            {#each hubOptions as hub (hub.key)}<option value={hub.key}>{hub.label}</option>{/each}
+          </select>
+        </label>
+        <label class="flex items-center gap-2 border border-ink/15 px-3 text-sm text-ink/65">
           <span class="shrink-0">Region</span>
-          <select class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none focus:ring-2 focus:ring-forest/20" bind:value={selectedRegion}>
-            <option value="">All regions</option>
-            {#each regions as region}<option value={region}>{region}</option>{/each}
+          <select class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none disabled:text-ink/40" value={selectedRegion} on:change={chooseRegion} disabled={!selectedHub}>
+            <option value="">{selectedHub ? 'All regions' : 'Choose a hub first'}</option>
+            {#each regionOptions as region (region.slug)}<option value={region.slug}>{region.label}</option>{/each}
           </select>
         </label>
       </div>
       <div class="my-5 flex items-center justify-between gap-4">
-        <p class="text-xs text-ink/55" role="status">{filteredDestinations.length} {filteredDestinations.length === 1 ? 'destination' : 'destinations'}{searchQuery || selectedRegion ? ' found' : ' to discover'}</p>
-        {#if searchQuery || selectedRegion}<button type="button" class="text-xs font-semibold text-forest underline underline-offset-4" on:click={() => { searchQuery = ''; selectedRegion = ''; }}>Clear filters</button>{/if}
+        <p class="text-xs text-ink/55" role="status">{shownCount} {shownCount === 1 ? 'destination' : 'destinations'}{filtering ? ' found' : ''}</p>
+        {#if filtering}<button type="button" class="text-xs font-semibold text-forest underline underline-offset-4" on:click={clearFilters}>Clear filters</button>{/if}
       </div>
-      {#if filteredDestinations.length}
-        <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {#each filteredDestinations as destination (destination.id)}<DestinationCard {destination} />{/each}
-        </div>
+
+      {#if shownCount}
+        {#each directory as group (group.hub.key)}
+          <div class="mt-10 first:mt-4">
+            <h3 class="type-h3 text-heading">
+              <a class="transition hover:text-forest" href={hubHref(group.hub)}>{group.hub.label}</a>
+            </h3>
+            {#each group.regions as row (row.region.slug)}
+              <div id={`${group.hub.key}-${row.region.slug}`} class="mt-6">
+                <h4 class="text-[15px] font-semibold text-ink/70">
+                  {#if row.region.record}
+                    <a class="transition hover:text-forest" href={regionHref(group.hub, row.region)}>{row.region.label}</a>
+                  {:else}
+                    {row.region.label}
+                  {/if}
+                </h4>
+                <div class="mt-3 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {#each row.items as destination (destination.id)}<DestinationCard destination={destination} headingLevel={5} />{/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/each}
+        {#if looseShown.length}
+          <div class="mt-10">
+            <h3 class="type-h3 text-heading">More destinations</h3>
+            <div class="mt-4 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {#each looseShown as destination (destination.id)}<DestinationCard destination={destination} headingLevel={4} />{/each}
+            </div>
+          </div>
+        {/if}
       {:else}
-        <div class="rounded-lg border border-dashed border-ink/20 p-10 text-center">
+        <div class="border border-dashed border-ink/20 p-10 text-center">
           <h3 class="type-h3 text-heading">No destinations match just yet</h3>
-          <p class="mt-3 text-base text-ink/60">Try another name or select a different region.</p>
-          <button class="mt-5 text-sm font-semibold text-forest underline underline-offset-4" type="button" on:click={() => { searchQuery = ''; selectedRegion = ''; }}>Show all destinations</button>
+          <p class="mt-3 text-base text-ink/60">Try another name, or choose a different hub or region.</p>
+          <button class="mt-5 text-sm font-semibold text-forest underline underline-offset-4" type="button" on:click={clearFilters}>Show all destinations</button>
         </div>
       {/if}
     </div>

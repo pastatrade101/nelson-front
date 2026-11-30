@@ -22,6 +22,7 @@
   import TourCardRich from '$lib/components/public/TourCardRich.svelte';
   import ShortlistButton from '$lib/components/public/ShortlistButton.svelte';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
+  import { airstripLabel, routePath } from '$lib/flights';
   import type { LodgeImage } from '$lib/types';
   import type { PageData } from './$types';
 
@@ -173,7 +174,8 @@
   ]);
 
   $: hasOverview = Boolean((l.description ?? '').trim() || (l.why_we_recommend ?? '').trim() || highlights.length);
-  $: hasWhere = Boolean(placeLine || whereRows.length || (l.arrival_instructions ?? '').trim() || mapHref || (l.website_url ?? '').trim());
+  $: nearest = data.nearestAirstrip ?? null;
+  $: hasWhere = Boolean(placeLine || whereRows.length || nearest || (l.arrival_instructions ?? '').trim() || mapHref || (l.website_url ?? '').trim());
   $: hasPractical = Boolean(practicalRows.length || (l.traveler_notes ?? '').trim());
   $: stays = data.staysHere ?? [];
   $: nearby = data.safaris ?? [];
@@ -426,6 +428,13 @@
       </div>
       <div class="lg:col-span-8">
         {#if whereRows.length}{@render factList(whereRows)}{/if}
+        {#if nearest}
+          <p class={`text-base leading-[1.75] text-ink/70 ${whereRows.length ? 'mt-6' : ''}`}>
+            <span class="font-semibold text-heading">Nearest airstrip:</span>
+            {airstripLabel(nearest)}{#if nearest.route.flight_time && nearest.route.from},
+              <a class="font-semibold text-forest transition hover:text-heading" href={routePath(nearest.route.slug)}>{nearest.route.flight_time} from {nearest.route.from}</a>{/if}{#if nearest.drive_time}, then {nearest.drive_time} by road{/if}.
+          </p>
+        {/if}
         {#if (l.arrival_instructions ?? '').trim()}
           <div class={whereRows.length ? 'mt-8' : ''}>
             <p class="eyebrow text-heading">Arriving</p>

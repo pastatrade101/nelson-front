@@ -1,6 +1,7 @@
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/config/env';
 import type { CurrencyApiState } from '$lib/types';
+import type { AdminAirstrip, AdminFlightHub, AdminFlightRoute, FlightAccessAirstrip, FlightRouteData, FlightRouteSummary, FlightsHubData } from '$lib/flights';
 import type { Activity, AdvisorDonePayload, AdvisorMeta, AdvisorPageContext, AdvisorRecommendation, AiChatResponse, ApiResponse, BlogPost, Comparison, Destination, FAQ, GalleryItem, InternalLinkTarget, LinkHealthReport, LodgeDetails, Lodge, LodgeImage, MarketPage, PageSeo, Paginated, ResolvedLinkRef, SafariEssential, SafetyTopic, Testimonial, Tour, TravelStyle, TripPoint } from '$lib/types';
 
 type QueryValue = string | number | boolean | undefined | null;
@@ -478,6 +479,40 @@ export const api = {
     update: (id: string, body: Record<string, unknown>) =>
       apiRequest<SafariEssential>(`/safari-essentials/${id}`, { method: 'PUT', body }),
     remove: (id: string) => apiRequest(`/safari-essentials/${id}`, { method: 'DELETE' })
+  },
+  /**
+   * Tanzania safari flights. The public reads never carry net fares; the
+   * admin ones need a signed-in user and only include fares for super admins
+   * and admins (flight_routes.fares).
+   */
+  flights: {
+    hub: () => apiRequest<FlightsHubData>('/flights'),
+    routes: (ids?: string[]) =>
+      apiRequest<{ items: FlightRouteSummary[]; hub_published: boolean; hub_indexable: boolean }>(
+        `/flights/routes${ids ? queryString({ ids: ids.join(',') }) : ''}`
+      ),
+    route: (slug: string) => apiRequest<FlightRouteData>(`/flights/routes/${encodeURIComponent(slug)}`),
+    access: (params: { destination?: string; lodge?: string; airstrips?: string[] }) =>
+      apiRequest<{ airstrips: FlightAccessAirstrip[] }>(
+        `/flights/access${queryString({ destination: params.destination, lodge: params.lodge, airstrips: params.airstrips?.join(',') })}`
+      ),
+    admin: {
+      airstrips: () => apiRequest<{ items: AdminAirstrip[] }>('/flights/admin/airstrips'),
+      createAirstrip: (body: Record<string, unknown>) => apiRequest<AdminAirstrip>('/flights/admin/airstrips', { method: 'POST', body }),
+      updateAirstrip: (id: string, body: Record<string, unknown>) =>
+        apiRequest<AdminAirstrip>(`/flights/admin/airstrips/${id}`, { method: 'PUT', body }),
+      removeAirstrip: (id: string) => apiRequest(`/flights/admin/airstrips/${id}`, { method: 'DELETE' }),
+      routes: () =>
+        apiRequest<{ items: AdminFlightRoute[]; can_edit_fares: boolean; pricing: { markup_percent: number; round_to_usd: number } | null }>(
+          '/flights/admin/routes'
+        ),
+      createRoute: (body: Record<string, unknown>) => apiRequest<AdminFlightRoute>('/flights/admin/routes', { method: 'POST', body }),
+      updateRoute: (id: string, body: Record<string, unknown>) =>
+        apiRequest<AdminFlightRoute>(`/flights/admin/routes/${id}`, { method: 'PUT', body }),
+      removeRoute: (id: string) => apiRequest(`/flights/admin/routes/${id}`, { method: 'DELETE' }),
+      hub: () => apiRequest<AdminFlightHub>('/flights/admin/hub'),
+      updateHub: (body: Record<string, unknown>) => apiRequest<AdminFlightHub>('/flights/admin/hub', { method: 'PUT', body })
+    }
   },
   blogCategories: {
     list: (params?: Record<string, QueryValue>) => apiRequest<Paginated<Record<string, unknown>>>(`/blog-categories${queryString(params)}`),

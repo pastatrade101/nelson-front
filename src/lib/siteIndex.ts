@@ -1,4 +1,5 @@
 import { cachedJson } from '$lib/cache';
+import { destinationPath } from '$lib/destinationHubs';
 
 /**
  * A light index of the site's published detail pages — travel styles, safaris,
@@ -65,7 +66,8 @@ export const loadSitePages = async (fetchFn: typeof fetch): Promise<{ pages: Sit
             kind: source.kind,
             slug: String(item.slug),
             title: String(item.name ?? item.title ?? item.slug),
-            href: `${source.base}/${item.slug}`
+            // Region pages and Kilimanjaro routes sit under their hub.
+            href: source.kind === 'destination' ? destinationPath(item as Parameters<typeof destinationPath>[0]) : `${source.base}/${item.slug}`
           }));
       } catch {
         complete = false;

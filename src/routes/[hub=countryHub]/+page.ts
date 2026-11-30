@@ -1,7 +1,8 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { Destination, SafariEssential, Tour } from '$lib/types';
 import { cachedJson } from '$lib/cache';
+import { destinationPath, isHubKey, type TreeNode } from '$lib/destinationHubs';
 
 /** `kenya-safaris` -> `Kenya`; `south-africa-safaris` -> `South Africa`. */
 const countryFromSlug = (slug: string) =>
@@ -24,7 +25,16 @@ const listOf = <T>(body: { data?: { items?: T[] } } | undefined): T[] => body?.d
  * explicit that empty Kenya/Rwanda pages must not exist just for future-proofing,
  * and an unpopulated country hub is a doorway page by another name.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch, params, parent }) => {
+  // Once its hub page is published (/destinations/kenya), that is the page for
+  // the country: this address forwards there rather than competing with it.
+  const hubKey = params.hub.replace(/-safaris$/, '');
+  if (isHubKey(hubKey)) {
+    const tree = ((await parent()).destinationTree ?? []) as TreeNode[];
+    const hub = tree.find((d) => d.kind === 'hub' && d.hub === hubKey);
+    if (hub) redirect(301, destinationPath(hub));
+  }
+
   const country = countryFromSlug(params.hub);
   const q = encodeURIComponent(country);
 

@@ -48,3 +48,25 @@ test('required details and image URLs report actionable sections', () => {
   assert.equal(issues.length, 4);
   assert.ok(issues.some((issue) => issue.field === 'main_image_url' && issue.section === 'images'));
 });
+
+test('hub and route page fields survive a round trip; empty ones are not saved', async () => {
+  const { cleanPage, editablePage } = await import('../src/lib/admin/destination-form.ts');
+  const saved = {
+    in_short: 'Tanzania in short.',
+    trust_line: 'Planned in Arusha by the team that guides you.',
+    pair_hubs: ['kilimanjaro', 'zanzibar', 'rwanda'],
+    route: { days: '7 days', suits: 'Walkers with time to acclimatise.', profile: [{ label: 'Machame Camp', altitude_m: 2835 }, { label: '', altitude_m: 3000 }] }
+  };
+  const page = editablePage(saved);
+  assert.deepEqual(page.pair_hubs, ['kilimanjaro', 'zanzibar'], 'unknown hubs are dropped');
+  assert.equal(page.route.profile[0].altitude_m, '2835');
+  page.route.profile.push({ label: 'Barranco Camp', altitude_m: '3,976' });
+  assert.deepEqual(cleanPage(page), {
+    in_short: 'Tanzania in short.',
+    trust_line: 'Planned in Arusha by the team that guides you.',
+    pair_hubs: ['kilimanjaro', 'zanzibar'],
+    route: { days: '7 days', suits: 'Walkers with time to acclimatise.', profile: [{ label: 'Machame Camp', altitude_m: 2835 }, { label: 'Barranco Camp', altitude_m: 3976 }] }
+  });
+  // A page with none of it keeps none of it (no empty route object).
+  assert.equal(cleanPage(editablePage(null)), null);
+});

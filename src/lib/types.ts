@@ -292,7 +292,14 @@ export type GuideBlock =
   /** Picked itineraries, rendered as tour cards. Ids only — the tour is never copied in. */
   | { type: 'tours'; title?: string; intro?: string; tour_ids: string[] }
   /** Picked stays, rendered as lodge cards. */
-  | { type: 'lodges'; title?: string; intro?: string; lodge_ids: string[] };
+  | { type: 'lodges'; title?: string; intro?: string; lodge_ids: string[] }
+  /**
+   * Flight access (destination guides): the picked airstrips with their
+   * scheduled flights, shown in "Getting there". Ids only.
+   */
+  | { type: 'flights'; title?: string; intro?: string; airstrip_ids: string[] }
+  /** The flights page only: where its fly-in safaris sit among the guide's parts. */
+  | { type: 'flyin_tours'; title?: string; intro?: string };
 
 export type Destination = {
   id: string;
@@ -327,6 +334,26 @@ export type Destination = {
   guide?: GuideBlock[];
   guide_reviewed_at?: string | null;
   page?: DestinationPage | null;
+  /** Place in the hub hierarchy (see $lib/destinationHubs). */
+  kind?: 'hub' | 'region' | 'place' | 'route' | 'gateway' | null;
+  hub?: 'tanzania' | 'kilimanjaro' | 'zanzibar' | 'kenya' | null;
+  parent_id?: string | null;
+  sort_order?: number;
+  also_in_hubs?: string[];
+};
+
+/** The facts on a Kilimanjaro route page. Each is shown only when filled in. */
+export type RouteFacts = {
+  /** e.g. "7 days" or "6–7 days". */
+  days?: string;
+  difficulty?: string;
+  /** As Emnel states it, e.g. "95% on our 8-day climbs". */
+  success_rate?: string;
+  best_months?: string;
+  /** Who the route suits, a sentence or two. */
+  suits?: string;
+  /** The climb day by day: where you sleep and how high. */
+  profile?: { label: string; altitude_m: number }[];
 };
 
 /** A "Your way" section on a destination page: one kind of traveller. */
@@ -364,6 +391,12 @@ export type DestinationPage = {
   guide_quote?: { quote?: string; name?: string; role?: string; image_url?: string };
   /** Destination slugs for "Pairs well with", in order. Empty: the ones the guide links to. */
   pairs_with?: string[];
+  /** Hubs: one line under the buttons ("Planned in Arusha by the team that guides you."). */
+  trust_line?: string;
+  /** Hubs: the hub keys for "Pair it with", in order. Empty: every other hub. */
+  pair_hubs?: string[];
+  /** Kilimanjaro routes. */
+  route?: RouteFacts;
 };
 
 export type Country = {

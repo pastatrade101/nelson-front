@@ -4,6 +4,7 @@
   import ResponsiveImage from './ResponsiveImage.svelte';
   import { destinationChips } from '$lib/destination-facts';
   import type { Destination, Tour } from '$lib/types';
+  import { destinationPath } from '$lib/destinationHubs';
 
   export let destinations: Destination[] = [];
   export let stats: Record<string, { count: number; from: number; currency: string; tours: Tour[] }> = {};
@@ -43,8 +44,8 @@
             </div>
             <div class="min-w-0">
               <h3 class="type-card lowercase text-heading">{d.name}</h3>
-              {#if d.short_description || d.description}
-                <p class="mt-1 line-clamp-2 text-sm leading-[1.6] text-ink/65">{d.short_description || d.description}</p>
+              {#if d.short_description}
+                <p class="mt-1 line-clamp-2 text-sm leading-[1.6] text-ink/65">{d.short_description}</p>
               {/if}
               {#if s?.count}
                 <p class="mt-1.5 text-[12px] font-semibold text-clay">{s.count} itinerar{s.count === 1 ? 'y' : 'ies'}{#if s.from} · from {s.currency} {s.from.toLocaleString()}{/if}</p>
@@ -58,7 +59,7 @@
             {/each}
           </div>
 
-          <a class="inline-flex shrink-0 items-center gap-2 justify-self-start text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-heading lg:justify-self-end" href={`/destinations/${d.slug}`}>
+          <a class="inline-flex shrink-0 items-center gap-2 justify-self-start text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-heading lg:justify-self-end" href={destinationPath(d)}>
             Explore <ArrowRight size={14} strokeWidth={2.5} />
           </a>
         </div>

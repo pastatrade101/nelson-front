@@ -4,13 +4,14 @@
   import { bestForTags, destinationFacts } from '$lib/destination-facts';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import type { Destination } from '$lib/types';
+  import { destinationPath } from '$lib/destinationHubs';
 
   export let destination: Destination;
 
   $: image = thumbUrl(destination, 'main_image_url', 'banner_image_url', 'image_url');
   $: original = origUrl(destination, 'main_image_url', 'banner_image_url', 'image_url');
   $: region = destination.region || destination.country || 'Tanzania';
-  $: blurb = destination.short_description || destination.description || '';
+  $: blurb = destination.short_description || ''; // never the main content
   $: tags = bestForTags(destination).slice(0, 2);
 
   // NOTE: this card deliberately shows no overall "rating".
@@ -50,7 +51,7 @@
 
 <a
   class="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden bg-deep-green text-white shadow-[0_14px_40px_rgba(28,26,22,0.10)] transition-shadow duration-300 hover:shadow-[0_26px_62px_rgba(28,26,22,0.22)]"
-  href={`/destinations/${destination.slug}`}
+  href={destinationPath(destination)}
   aria-label={`Explore ${destination.name}`}
 >
   {#if image}

@@ -53,7 +53,23 @@ export type EditablePage = {
   ways: EditableWay[];
   guide_quote: { quote: string; name: string; role: string; image_url: string };
   pairs_with: string[];
+  /** Hubs: the line under the hero buttons. */
+  trust_line: string;
+  /** Hubs: the hubs for "Pair it with", in order. */
+  pair_hubs: string[];
+  /** Kilimanjaro routes. */
+  route: EditableRoute;
 };
+export type EditableRoute = {
+  days: string;
+  difficulty: string;
+  success_rate: string;
+  best_months: string;
+  suits: string;
+  profile: { label: string; altitude_m: string }[];
+};
+const ROUTE_TEXT = ['days', 'difficulty', 'success_rate', 'best_months', 'suits'] as const;
+const HUB_KEYS = ['tanzania', 'kilimanjaro', 'zanzibar', 'kenya'];
 
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const obj = (value: unknown) => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -66,6 +82,7 @@ export function editablePage(page: unknown): EditablePage {
   const p = obj(page);
   const highlights = Array.isArray(p.highlights) ? p.highlights.map(obj) : [];
   const quote = obj(p.guide_quote);
+  const route = obj(p.route);
   return {
     short_name: str(p.short_name),
     in_short: str(p.in_short),
@@ -76,7 +93,16 @@ export function editablePage(page: unknown): EditablePage {
       return Object.fromEntries(WAY_KEYS.map((key) => [key, str(w[key])])) as EditableWay;
     }),
     guide_quote: { quote: str(quote.quote), name: str(quote.name), role: str(quote.role), image_url: str(quote.image_url) },
-    pairs_with: Array.isArray(p.pairs_with) ? p.pairs_with.filter((slug): slug is string => typeof slug === 'string' && Boolean(slug)) : []
+    pairs_with: Array.isArray(p.pairs_with) ? p.pairs_with.filter((slug): slug is string => typeof slug === 'string' && Boolean(slug)) : [],
+    trust_line: str(p.trust_line),
+    pair_hubs: Array.isArray(p.pair_hubs) ? p.pair_hubs.filter((key): key is string => HUB_KEYS.includes(key as string)) : [],
+    route: {
+      ...(Object.fromEntries(ROUTE_TEXT.map((key) => [key, str(route[key])])) as Omit<EditableRoute, 'profile'>),
+      profile: (Array.isArray(route.profile) ? route.profile : []).map((stop) => {
+        const s = obj(stop);
+        return { label: str(s.label), altitude_m: s.altitude_m == null ? '' : String(s.altitude_m) };
+      })
+    }
   };
 }
 
@@ -86,7 +112,8 @@ export function cleanPage(page: EditablePage): Record<string, unknown> | null {
   const out: Record<string, unknown> = filled([
     ['short_name', page.short_name],
     ['in_short', page.in_short],
-    ['reviewed_by', page.reviewed_by]
+    ['reviewed_by', page.reviewed_by],
+    ['trust_line', page.trust_line]
   ]);
   const highlights = page.highlights.map((h) => filled([['title', h.title], ['text', h.text]])).filter((h) => h.title);
   if (highlights.length) out.highlights = highlights;
@@ -102,5 +129,13 @@ export function cleanPage(page: EditablePage): Record<string, unknown> | null {
   if (quote.image_url && !safeHref(quote.image_url)) delete quote.image_url;
   if (quote.quote) out.guide_quote = quote;
   if (page.pairs_with.length) out.pairs_with = [...new Set(page.pairs_with)];
+  const pairHubs = [...new Set(page.pair_hubs.filter((key) => HUB_KEYS.includes(key)))];
+  if (pairHubs.length) out.pair_hubs = pairHubs;
+  const route: Record<string, unknown> = filled(ROUTE_TEXT.map((key) => [key, page.route[key]]));
+  const profile = page.route.profile
+    .map((stop) => ({ label: stop.label.trim(), altitude_m: Math.round(Number(String(stop.altitude_m).replace(/[,\s]/g, ''))) }))
+    .filter((stop) => stop.label && Number.isFinite(stop.altitude_m) && stop.altitude_m > 0);
+  if (profile.length) route.profile = profile;
+  if (Object.keys(route).length) out.route = route;
   return Object.keys(out).length ? out : null;
 }

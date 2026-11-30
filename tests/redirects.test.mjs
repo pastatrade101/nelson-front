@@ -6,7 +6,10 @@ test('retired addresses land on their replacement, whatever the slash or case', 
   assert.equal(redirectFor('/experiences/family-safaris'), '/travel-styles/tanzania-family-safari');
   assert.equal(redirectFor('/experiences/family-safaris/'), '/travel-styles/tanzania-family-safari');
   assert.equal(redirectFor('/Experiences/Family-Safaris'), '/travel-styles/tanzania-family-safari');
-  assert.equal(redirectFor('/tanzania-safaris'), '/destinations/tanzania-safari');
+  assert.equal(redirectFor('/tanzania-safaris'), '/destinations/tanzania');
+  assert.equal(redirectFor('/destinations/tanzania-safari'), '/destinations/tanzania');
+  assert.equal(redirectFor('/destinations/Arusha/'), '/destinations/arusha-national-park');
+  assert.equal(redirectFor('/destinations/arusha-tanzania'), null, 'Arusha town keeps its address');
   assert.equal(redirectFor('/travel-styles/great-migration-safari'), null, 'live pages are not redirected');
   assert.equal(redirectFor('/'), null);
 });
@@ -16,7 +19,8 @@ test('no redirect leads to another redirect', () => {
 });
 
 test('site links skip past redirects', () => {
-  assert.equal(canonicalHref('/tanzania-safaris'), '/destinations/tanzania-safari');
+  assert.equal(canonicalHref('/tanzania-safaris'), '/destinations/tanzania');
+  assert.equal(canonicalHref('/destinations/tanzania-safari'), '/destinations/tanzania');
   assert.equal(canonicalHref('/tours'), '/tours');
 });
 

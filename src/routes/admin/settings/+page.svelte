@@ -10,6 +10,7 @@
     Info,
     MapPin,
     Palette,
+    Plane,
     Save,
     Scale,
     Search,
@@ -79,6 +80,11 @@
       { key: 'require_phone_number', label: 'Require phone number', type: 'boolean', public: true },
       { key: 'allow_general_plan_my_trip', label: 'Allow general Plan My Safari', type: 'boolean', public: true, default: true },
       { key: 'guest_form_hero_image_url', label: 'Guest form hero image', type: 'image', public: false, helper: 'Shown at the top of the private guest information form. Leave empty for a plain dark header.' },
+    ] },
+    { key: 'flights', label: 'Safari flights', icon: Plane, note: 'Public fare = net fare + markup, rounded up. Net fares are entered per route in Flight Routes and never reach the public site; a route can set its own markup.', fields: [
+      { key: 'flight_markup_percent', label: 'Markup on net fares (%)', type: 'number', public: false, default: 15 },
+      { key: 'flight_fare_round_usd', label: 'Round public fares up to a multiple of (US$)', type: 'number', public: false, default: 5 },
+      { key: 'flight_price_label', label: 'Fare line on the flights pages', type: 'text', public: true, default: 'From US$ {fare} per person, one way. Included in your Emnel quote.', helper: '{fare} is replaced by the route’s public fare' }
     ] },
     { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, fields: [
       { key: 'whatsapp_enabled', label: 'WhatsApp CTA enabled', type: 'boolean', public: true, default: true },

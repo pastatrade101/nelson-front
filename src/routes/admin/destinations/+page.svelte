@@ -4,6 +4,7 @@
   import { BookOpen, Check, ChevronRight, Edit, ExternalLink, FileText, Image, LayoutList, MapPin, Plus, Save, Search, Settings2, ShieldCheck, Trash2, X } from '@lucide/svelte';
   import { cleanPage, destinationChanges, editablePage, validateDestination, type DestinationIssue, type EditablePage } from '$lib/admin/destination-form';
   import { api } from '$lib/api/client';
+  import { DESTINATION_COUNTRIES, DESTINATION_KINDS, HUBS, HUB_REGIONS, SHORT_DESCRIPTION_MAX, destinationPath, hierarchyIssues, hubLabel, isHubKey } from '$lib/destinationHubs';
   import AdminButton from '$lib/components/admin/AdminButton.svelte';
   import AdminEmptyState from '$lib/components/admin/AdminEmptyState.svelte';
   import MediaPicker from '$lib/components/admin/MediaPicker.svelte';
@@ -57,6 +58,11 @@
     guide?: unknown[];
     guide_reviewed_at?: string | null;
     page?: unknown;
+    kind?: string | null;
+    hub?: string | null;
+    parent_id?: string | null;
+    sort_order?: number | null;
+    also_in_hubs?: string[] | null;
     created_at?: string;
     updated_at?: string;
     deleted_at?: string | null;
@@ -93,6 +99,11 @@
     guide: any[];
     guide_reviewed_at: string;
     page: EditablePage;
+    kind: string;
+    hub: string;
+    parent_id: string;
+    sort_order: string;
+    also_in_hubs: string[];
   };
 
   type Toast = {
@@ -131,7 +142,12 @@
     travel_insurance_note: '',
     guide: [],
     guide_reviewed_at: '',
-    page: editablePage(null)
+    page: editablePage(null),
+    kind: '',
+    hub: '',
+    parent_id: '',
+    sort_order: '',
+    also_in_hubs: []
   });
 
   const statusOptions = [
@@ -167,6 +183,53 @@
     { id: 'publishing', label: 'Publishing & SEO', hint: 'Visibility & search results', icon: Settings2 }
   ];
   let activeSection = 'overview';
+
+  // ── Place in the hierarchy (Nelson's hubs brief) ──────────────────────────
+  // Every destination, drafts included, for the Parent list: the table above
+  // may be filtered or searched.
+  let parentPool: Destination[] = [];
+  const loadParentPool = async () => {
+    try {
+      parentPool = (await api.destinations.list({ limit: 100 })).data.items as unknown as Destination[];
+    } catch {
+      parentPool = rows;
+    }
+  };
+  const isCountry = (value: string) => (DESTINATION_COUNTRIES as readonly string[]).includes(value);
+  $: kindOptions = [{ label: 'Choose a type', value: '' }, ...DESTINATION_KINDS.map((k) => ({ label: k.label, value: k.value }))];
+  $: hubOptions = [{ label: 'Choose a hub', value: '' }, ...HUBS.map((h) => ({ label: h.label, value: h.key }))];
+  // An old value stays visible (and is flagged) until someone picks a new one.
+  $: countryOptions = [
+    ...DESTINATION_COUNTRIES.map((c) => ({ label: c, value: c as string })),
+    ...(form.country && !isCountry(form.country) ? [{ label: `${form.country} (old: choose Tanzania or Kenya)`, value: form.country }] : [])
+  ];
+  $: hubRegions = isHubKey(form.hub) ? HUB_REGIONS[form.hub] : [];
+  $: regionOptions = [
+    { label: isHubKey(form.hub) ? 'Choose a region' : 'Choose a hub first', value: '' },
+    ...hubRegions.map((r) => ({ label: r, value: r })),
+    ...(form.region && !hubRegions.includes(form.region) ? [{ label: `${form.region} (old: not a region of this hub)`, value: form.region }] : [])
+  ];
+  $: parentOptions = [
+    { label: 'None', value: '' },
+    ...parentPool
+      .filter((d) => d.id !== editingDestination?.id && (d.kind === 'hub' || d.kind === 'region') && (!isHubKey(form.hub) || d.hub === form.hub))
+      .map((d) => ({ label: `${d.name} (${d.kind === 'hub' ? 'hub' : 'region'}${d.status === 'published' ? '' : ', draft'})`, value: d.id })),
+    ...(form.parent_id && !parentPool.some((d) => d.id === form.parent_id) ? [{ label: 'Current parent', value: form.parent_id }] : [])
+  ];
+  $: addressPrefix = (form.kind === 'region' || form.kind === 'route') && isHubKey(form.hub) ? `/destinations/${form.hub}/` : '/destinations/';
+  // A new hub: its country follows the hub; a region no longer in the hub, or
+  // a parent in another hub, is cleared.
+  const hubChanged = () => {
+    const hub = HUBS.find((h) => h.key === form.hub);
+    if (hub && !editingDestination) form.country = hub.country;
+    if (form.region && isHubKey(form.hub) && !HUB_REGIONS[form.hub].includes(form.region)) form.region = '';
+    const parent = parentPool.find((d) => d.id === form.parent_id);
+    if (parent && parent.hub !== form.hub) form.parent_id = '';
+    form.also_in_hubs = form.also_in_hubs.filter((key) => key !== form.hub);
+  };
+  const toggleAlsoIn = (key: string) => {
+    form.also_in_hubs = form.also_in_hubs.includes(key) ? form.also_in_hubs.filter((k) => k !== key) : [...form.also_in_hubs, key];
+  };
   let initialForm = '';
   let initialPayload: ReturnType<typeof payload> | null = null;
   let discardOpen = false;
@@ -178,6 +241,7 @@
   $: currentSection = sections.find((section) => section.id === activeSection) ?? sections[0];
 
   const beginEditing = () => {
+    void loadParentPool();
     activeSection = 'overview';
     discardOpen = false;
     saveError = '';
@@ -351,7 +415,12 @@
       travel_insurance_note: destination.travel_insurance_note ?? '',
       guide: Array.isArray(destination.guide) ? JSON.parse(JSON.stringify(destination.guide)) : [],
       guide_reviewed_at: destination.guide_reviewed_at ?? '',
-      page: editablePage(destination.page)
+      page: editablePage(destination.page),
+      kind: destination.kind ?? '',
+      hub: destination.hub ?? '',
+      parent_id: destination.parent_id ?? '',
+      sort_order: destination.sort_order == null ? '' : String(destination.sort_order),
+      also_in_hubs: [...(destination.also_in_hubs ?? [])]
     };
     void loadMedia();
     slugManuallyEdited = true;
@@ -406,13 +475,18 @@
       travel_insurance_note: form.travel_insurance_note || null,
       guide: form.guide,
       guide_reviewed_at: form.guide_reviewed_at || null,
-      page: cleanPage(form.page)
+      page: cleanPage(form.page),
+      kind: form.kind || null,
+      hub: form.hub || null,
+      parent_id: form.parent_id || null,
+      sort_order: Math.max(0, Math.round(Number(form.sort_order) || 0)),
+      also_in_hubs: form.also_in_hubs.filter((key) => key !== form.hub)
     };
   };
 
   const saveDestination = async () => {
     if (saving) return;
-    issues = validateDestination(form);
+    issues = [...validateDestination(form), ...hierarchyIssues(form)];
     saveError = '';
     if (issues.length) { await focusIssue(issues[0]); return; }
     saving = true;
@@ -516,7 +590,8 @@
         <thead class="bg-sand/70 text-xs uppercase tracking-[0.08em] text-ink/60">
           <tr>
             <th class="px-4 py-3 font-semibold">Name</th>
-            <th class="px-4 py-3 font-semibold">Country</th>
+            <th class="px-4 py-3 font-semibold">Hub</th>
+            <th class="px-4 py-3 font-semibold">Type</th>
             <th class="px-4 py-3 font-semibold">Region</th>
             <th class="px-4 py-3 font-semibold">Status</th>
             <th class="px-4 py-3 font-semibold">Featured</th>
@@ -531,7 +606,8 @@
                 <div class="font-semibold text-ink">{destination.name}</div>
                 <p class="mt-1 line-clamp-1 text-xs text-ink/55">{destination.short_description || destination.location || destination.slug}</p>
               </td>
-              <td class="px-4 py-4 text-ink/65">{destination.country || '-'}</td>
+              <td class="px-4 py-4 text-ink/65">{hubLabel(destination.hub) || '-'}</td>
+              <td class="px-4 py-4 text-ink/65">{DESTINATION_KINDS.find((k) => k.value === destination.kind)?.label ?? '-'}</td>
               <td class="px-4 py-4 text-ink/65">{destination.region || '-'}</td>
               <td class="px-4 py-4"><StatusBadge status={destination.status} /></td>
               <td class="px-4 py-4">
@@ -573,7 +649,7 @@
       <div class="flex shrink-0 items-center gap-3">
         <span class="hidden sm:block"><StatusBadge status={form.status} /></span>
         {#if editingDestination?.status === 'published'}
-          <a class="hidden items-center gap-1.5 text-sm font-semibold text-forest sm:inline-flex" href={`/destinations/${editingDestination.slug}`} target="_blank" rel="noreferrer">View live <ExternalLink size={15} /></a>
+          <a class="hidden items-center gap-1.5 text-sm font-semibold text-forest sm:inline-flex" href={isHubKey(editingDestination.hub) ? destinationPath({ slug: editingDestination.slug, kind: editingDestination.kind as never, hub: editingDestination.hub }) : `/destinations/${editingDestination.slug}`} target="_blank" rel="noreferrer">View live <ExternalLink size={15} /></a>
         {/if}
         <button class="grid h-10 w-10 place-items-center rounded-lg border border-ink/15 hover:bg-sand disabled:opacity-40" type="button" aria-label="Close destination editor" disabled={saving} on:click={requestClose}><X size={18} /></button>
       </div>
@@ -615,21 +691,47 @@
             <section id="editor-overview" hidden={activeSection !== 'overview'} class="editor-section">
               <div class="grid gap-5 sm:grid-cols-2">
                 <AdminFormInput label="Destination name *" name="name" bind:value={form.name} required placeholder="e.g. Serengeti National Park" />
-                <AdminFormInput label="Country *" name="country" bind:value={form.country} required />
-                <AdminFormInput label="Region / circuit" name="region" bind:value={form.region} placeholder="e.g. Northern Circuit" />
-                <AdminFormInput label="Location" name="location" bind:value={form.location} placeholder="e.g. Northern Tanzania" />
+                <AdminSelect label="Type" name="kind" bind:value={form.kind} options={kindOptions} />
+                <AdminSelect label="Hub" name="hub" bind:value={form.hub} options={hubOptions} on:change={hubChanged} />
+                <AdminSelect label="Country *" name="country" bind:value={form.country} options={countryOptions} />
+                {#if form.kind !== 'hub' || form.region}
+                  <AdminSelect label="Region" name="region" bind:value={form.region} options={regionOptions} />
+                {/if}
+                <AdminSelect label="Parent" name="parent_id" bind:value={form.parent_id} options={parentOptions} />
+                <div>
+                  <AdminFormInput label="Sort order" name="sort_order" type="number" min={0} bind:value={form.sort_order} placeholder="0" />
+                  <p class="mt-2 text-xs text-ink/50">Lower comes first in the menu, the hub page and the directory.</p>
+                </div>
+                <div class="sm:col-span-2">
+                  <AdminFormInput label="Location detail" name="location" bind:value={form.location} placeholder="e.g. Narok County, south-west Kenya" />
+                  <p class="mt-2 text-xs text-ink/50">Counties, districts and other detail. The hub and region above decide where the destination is listed.</p>
+                </div>
               </div>
+              {#if form.kind && form.kind !== 'hub'}
+                <div>
+                  <p class="text-[13px] font-semibold text-ink/65">Also show in hub</p>
+                  <p class="mt-1 text-xs text-ink/50">List it on another hub's page too. Its address and breadcrumb stay in its own hub.</p>
+                  <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                    {#each HUBS.filter((h) => h.key !== form.hub) as h (h.key)}
+                      <label class="flex min-h-9 items-center gap-2.5 text-[13px]">
+                        <input type="checkbox" class="h-4 w-4 accent-forest" checked={form.also_in_hubs.includes(h.key)} on:change={() => toggleAlsoIn(h.key)} />
+                        {h.label}
+                      </label>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
               <label class="grid gap-2 text-[13px] font-semibold text-ink/65">
                 Page address *
                 <span class="flex min-w-0 items-center overflow-hidden rounded-md border border-ink/15 focus-within:ring-2 focus-within:ring-forest/20">
-                  <span class="shrink-0 bg-sand/50 px-3 py-3 text-xs font-normal">/destinations/</span>
+                  <span class="shrink-0 bg-sand/50 px-3 py-3 text-xs font-normal">{addressPrefix}</span>
                   <input class="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm text-ink outline-none" name="slug" bind:value={form.slug} required on:input={() => (slugManuallyEdited = true)} />
                 </span>
                 <span class="text-xs font-normal text-ink/50">{editingDestination ? 'Changing this address may break existing links to this destination.' : 'Created automatically from the name. You can edit it if needed.'}</span>
               </label>
               <div>
-                <AdminTextArea label="Short introduction" name="short_description" bind:value={form.short_description} rows={3} placeholder="What makes this place special? A few sentences for the banner and destination cards." />
-                <p class="mt-2 text-xs text-ink/50">Keep it easy to scan. Around 160–240 characters works well.</p>
+                <AdminTextArea label="Short description *" name="short_description" bind:value={form.short_description} rows={3} counter={SHORT_DESCRIPTION_MAX} placeholder="One or two plain sentences for the cards, the menu and the top of the page." />
+                <p class="mt-2 text-xs text-ink/50">Plain text, at most {SHORT_DESCRIPTION_MAX} characters. Needed to publish: cards show only this, never the overview.</p>
               </div>
               <div>
                 <RichTextEditor label="Destination overview" allowPageHeading={false} bind:value={form.description} media={mediaItems} uploadFolder="destinations" minHeight="240px" placeholder="Introduce the destination. Add links using the toolbar." />
@@ -660,6 +762,8 @@
                 bind:page={form.page}
                 media={mediaItems}
                 destinations={rows.filter((d) => d.id !== editingDestination?.id && d.status === 'published').map((d) => ({ slug: d.slug, name: d.name }))}
+                kind={form.kind}
+                hub={form.hub}
               />
             </section>
 

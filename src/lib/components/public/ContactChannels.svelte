@@ -14,10 +14,10 @@
     { key: 'tripadvisor_url', label: 'TripAdvisor' }
   ];
 
-  // Contact channels from public settings, with safe fallbacks that match the
-  // navbar so the whole site is consistent even before settings load.
+  // Contact channels from public settings. The WhatsApp card and the phone card
+  // show only when a real number is configured; there is no placeholder number.
   $: s = $publicSettings;
-  $: waNumber = settingText(s, 'whatsapp_number') || '+255 700 000 000';
+  $: waNumber = settingText(s, 'whatsapp_number');
   $: waMessage =
     settingText(s, 'whatsapp_default_message') ||
     'Hello Emnel Adventures, I would like help planning a private Tanzania safari.';
@@ -34,6 +34,7 @@
 
 <div class="grid gap-4">
   <!-- Primary channel: WhatsApp -->
+  {#if waNumber}
   <WhatsAppCta
     variant="ghost"
     message={waMessage}
@@ -51,6 +52,7 @@
     </span>
     <ArrowRight size={20} strokeWidth={2.6} class="shrink-0 text-[#25D366] transition group-hover:translate-x-0.5" />
   </WhatsAppCta>
+  {/if}
 
   <!-- Email + Phone -->
   <div class="grid gap-4 sm:grid-cols-2">
@@ -67,6 +69,7 @@
       </span>
     </a>
 
+    {#if contactPhone}
     <a
       href={telHref}
       class="group flex items-start gap-3 rounded-xl border border-ink/10 bg-surface p-4 shadow-soft transition hover:border-forest/30 hover:shadow-md"
@@ -79,6 +82,7 @@
         <span class="mt-0.5 block truncate text-sm font-semibold text-heading">{contactPhone}</span>
       </span>
     </a>
+    {/if}
   </div>
 
   <!-- Office + Response promise -->

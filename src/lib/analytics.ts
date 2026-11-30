@@ -49,7 +49,11 @@ export type AnalyticsEventName =
   | 'price_cell_click'
   | 'enquiry_step1_view'
   | 'enquiry_step2_view'
-  | 'enquiry_submit';
+  | 'enquiry_submit'
+  // The safari flights hub and route pages (2026-11-30).
+  | 'flights_filter'
+  | 'flights_route_click'
+  | 'flights_cta_click';
 
 // Forward these to gtag under their GA4-recommended name (GA4 only — the
 // first-party layer still receives the original name for report continuity).
@@ -78,7 +82,10 @@ const SAFE_KEYS = [
   // Price grid / request form: comfort level, adult count, the estimate shown,
   // where the form was opened from, and `value` (the estimate again, under
   // the name Google Ads reads as the conversion value).
-  'comfort_tier', 'travellers', 'estimated_total', 'entry_point', 'value'
+  'comfort_tier', 'travellers', 'estimated_total', 'entry_point', 'value',
+  // Safari flights: the finder's From and To (airstrip codes), the route
+  // opened, the page block a button sits in, the page and the enquiry source.
+  'flight_from', 'flight_to', 'route_slug', 'block', 'page', 'source'
 ] as const;
 
 type SafeKey = (typeof SAFE_KEYS)[number];

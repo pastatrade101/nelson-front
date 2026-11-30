@@ -2,7 +2,8 @@
  * Permanent (301) redirects for addresses retired in the travel-style clean-up
  * (founder's task list, Oct 2026). Old experience categories and archived
  * styles land on the travel style that replaced them; the thin country hub
- * lands on the full Tanzania guide.
+ * lands on the full Tanzania guide. Destinations that changed address in the
+ * hubs restructure forward to their new one.
  *
  * Applied by hooks.server.ts before the page renders, so they win even where
  * an old page still exists. Links the site builds itself go through
@@ -29,7 +30,11 @@ export const REDIRECTS: Record<string, string> = {
   '/experiences/private-tanzania-safaris': '/travel-styles',
   '/experiences/big-five-safaris': '/travel-styles/classic-tanzania-safari',
   '/experiences/short-tanzania-safaris': '/travel-styles/classic-tanzania-safari',
-  '/tanzania-safaris': '/destinations/tanzania-safari'
+  // Nelson's hubs brief (Nov 2026): the Tanzania hub and Arusha National Park
+  // took their plain addresses; the old ones forward.
+  '/tanzania-safaris': '/destinations/tanzania',
+  '/destinations/tanzania-safari': '/destinations/tanzania',
+  '/destinations/arusha': '/destinations/arusha-national-park'
 };
 
 /** Where an address now lives, or null. Trailing slashes and letter case don't matter. */

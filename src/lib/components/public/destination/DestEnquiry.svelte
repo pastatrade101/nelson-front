@@ -18,6 +18,8 @@
 
   export let destinationName = '';
   export let adjName = '';
+  /** "safari", or "climb" on Kilimanjaro pages. */
+  export let trip = 'safari';
 
   const NIGHTS = ['2–4', '5–7', '8–10', '11 or more', 'Not sure yet'];
   const TRAVELLERS = [1, 2, 3, 4, 5, 6];
@@ -75,7 +77,7 @@
       travel_date: null,
       number_of_adults: Number(travellers),
       number_of_children: 0,
-      message: `${destinationName} safari · ${month || 'Month not chosen'} · ${travellers === 6 ? '6 or more' : travellers} traveller${travellers === 1 ? '' : 's'} · ${nights} nights · ${styleLabel}`,
+      message: `${destinationName} ${trip} · ${month || 'Month not chosen'} · ${travellers === 6 ? '6 or more' : travellers} traveller${travellers === 1 ? '' : 's'} · ${nights} nights · ${styleLabel}`,
       source: 'begin_your_journey',
       currency: 'USD',
       selected_currency: $currency.selectedCurrency,
@@ -128,13 +130,13 @@
     <div class="py-4 text-center" bind:this={doneEl} tabindex="-1">
       <CheckCircle2 size={36} strokeWidth={1.4} class="mx-auto text-forest" />
       <h2 class="type-card mt-4 text-heading">Thank you, {fullName.trim().split(' ')[0]}.</h2>
-      <p class="mt-3 text-sm leading-[1.6] text-ink/70">Your request is with our team. We will reply to {email.trim()} with ideas for your {adjName} safari.</p>
+      <p class="mt-3 text-sm leading-[1.6] text-ink/70">Your request is with our team. We will reply to {email.trim()} with ideas for your {adjName} {trip}.</p>
       <p class="mt-4 text-[13px] text-ink/60">Your reference <span class="font-semibold text-heading">{bookingCode}</span></p>
       <p class="mt-2 text-[13px] leading-[1.6] text-ink/60">This is a request, not a booking. No payment has been taken.</p>
     </div>
   {:else}
     <form class="dest-form" on:submit|preventDefault={submit} novalidate>
-      <h2 class="font-serif text-[26px] font-normal leading-tight text-heading">Plan your {adjName} safari</h2>
+      <h2 class="font-serif text-[26px] font-normal leading-tight text-heading">Plan your {adjName} {trip}</h2>
       <p class="mt-1.5 text-[13px] leading-[1.6] text-ink/65">Tell us a little. We reply with ideas, not a sales script.</p>
 
       {#if errors.length}
@@ -181,7 +183,7 @@
       <WhatsAppCta
         variant="ghost"
         context="destination_enquiry"
-        message={`Hello Emnel, I would like help planning a ${destinationName} safari.`}
+        message={`Hello Emnel, I would like help planning a ${destinationName} ${trip}.`}
         className="mt-3 inline-flex h-12 w-full items-center justify-center border border-ink/20 text-[15px] font-semibold text-heading transition hover:border-ink/40"
         label="Or chat on WhatsApp"
       >Or chat on WhatsApp</WhatsAppCta>

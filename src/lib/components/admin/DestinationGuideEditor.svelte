@@ -15,8 +15,18 @@
   // deliberately — this is a structural editor over heterogeneous block objects.
   export let blocks: any[] = [];
   export let media: MediaItem[] = [];
+  /**
+   * The block types offered in "Add a block". Defaults to the destination
+   * guide's (with Flight access); the flights page passes its own list, with
+   * the fly-in safaris marker and without tours, stays or flight access.
+   */
+  export let types: string[] | null = null;
+  /** Where photos and text images upload to. */
+  export let uploadFolder = 'destinations';
+  /** Shown above the JSON editor: what saving applies to. */
+  export let saveNoun = 'the destination';
 
-  const TYPES = [
+  const ALL_TYPES = [
     { value: 'part', label: 'Part heading' },
     { value: 'richtext', label: 'Text' },
     { value: 'field_notes', label: 'Field Notes box' },
@@ -27,9 +37,13 @@
     { value: 'photo', label: 'Photo' },
     { value: 'faq', label: 'FAQ group' },
     { value: 'tours', label: 'Tours — pick itineraries' },
-    { value: 'lodges', label: 'Accommodation — pick stays' }
+    { value: 'lodges', label: 'Accommodation — pick stays' },
+    { value: 'flights', label: 'Flight access — pick airstrips' },
+    { value: 'flyin_tours', label: 'Fly-in safaris — place them here' }
   ];
-  const TYPE_LABEL: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
+  const DEFAULT_TYPES = ALL_TYPES.map((t) => t.value).filter((t) => t !== 'flyin_tours');
+  $: TYPES = ALL_TYPES.filter((t) => (types ?? DEFAULT_TYPES).includes(t.value));
+  const TYPE_LABEL: Record<string, string> = Object.fromEntries(ALL_TYPES.map((t) => [t.value, t.label]));
   const VARIANTS = [
     { value: 'guide_tip', label: "Guide's Tip" },
     { value: 'local_insight', label: 'Local Insight' },
@@ -57,6 +71,8 @@
       case 'faq': return { type, title: '', items: [{ q: '', a: '' }] };
       case 'tours': return { type, title: '', intro: '', tour_ids: [] };
       case 'lodges': return { type, title: '', intro: '', lodge_ids: [] };
+      case 'flights': return { type, title: '', intro: '', airstrip_ids: [] };
+      case 'flyin_tours': return { type, title: '', intro: '' };
       default: return { type: 'richtext', body: '' };
     }
   };
@@ -80,7 +96,9 @@
     if (next.has(block)) next.delete(block); else next.add(block);
     expanded = next;
   };
-  const summary = (block: any) => toMetaText(block.title || block.heading || block.caption || block.body || '', 110) || 'Click to add content';
+  const summary = (block: any) =>
+    toMetaText(block.title || block.heading || block.caption || block.body || '', 110) ||
+    (block.type === 'flyin_tours' ? 'The fly-in safaris show here' : block.type === 'flights' ? 'Pick the airstrips' : 'Click to add content');
   const addBlock = () => { const block = make(addType); blocks = [...blocks, block]; expanded = new Set([...expanded, block]); };
   const removeBlock = (i: number) => { remember('Block removed'); blocks = blocks.filter((_, idx) => idx !== i); };
   const move = (i: number, dir: -1 | 1) => {
@@ -106,14 +124,25 @@
   type Option = { id: string; label: string; meta: string; status: string };
   let tourOptions: Option[] = [];
   let lodgeOptions: Option[] = [];
+  let airstripOptions: Option[] = [];
   let optionsLoaded = false;
   let optionsError = '';
   let pickerQuery: Record<number, string> = {};
   onMount(async () => {
-    const [tours, lodges] = await Promise.allSettled([
+    const wantsFlights = (types ?? DEFAULT_TYPES).includes('flights') || blocks.some((b) => b?.type === 'flights');
+    const [tours, lodges, strips] = await Promise.allSettled([
       api.tours.list({ status: 'all', limit: 200 }),
-      api.lodges.list({ status: 'all', limit: 200 })
+      api.lodges.list({ status: 'all', limit: 200 }),
+      wantsFlights ? api.flights.admin.airstrips() : Promise.resolve(null)
     ]);
+    if (strips.status === 'fulfilled' && strips.value) {
+      airstripOptions = strips.value.data.items.map((a) => ({
+        id: a.id,
+        label: a.code ? `${a.name} (${a.code})` : a.name,
+        meta: a.area_served ?? '',
+        status: a.status
+      }));
+    }
     if (tours.status === 'fulfilled') {
       tourOptions = (tours.value.data.items as unknown as Record<string, unknown>[]).map((t) => ({
         id: String(t.id),
@@ -131,10 +160,11 @@
       }));
     }
     optionsLoaded = true;
-    if (tours.status === 'rejected' || lodges.status === 'rejected') optionsError = 'Some choices could not load. Existing selections are preserved. Reopen the editor to try again.';
+    if (tours.status === 'rejected' || lodges.status === 'rejected' || strips.status === 'rejected') optionsError = 'Some choices could not load. Existing selections are preserved. Reopen the editor to try again.';
   });
-  const pickKey = (b: any): 'tour_ids' | 'lodge_ids' => (b.type === 'tours' ? 'tour_ids' : 'lodge_ids');
-  const optionsFor = (b: any) => (b.type === 'tours' ? tourOptions : lodgeOptions);
+  const pickKey = (b: any): 'tour_ids' | 'lodge_ids' | 'airstrip_ids' =>
+    b.type === 'tours' ? 'tour_ids' : b.type === 'flights' ? 'airstrip_ids' : 'lodge_ids';
+  const optionsFor = (b: any) => (b.type === 'tours' ? tourOptions : b.type === 'flights' ? airstripOptions : lodgeOptions);
   const picked = (b: any): string[] => (Array.isArray(b[pickKey(b)]) ? b[pickKey(b)] : []);
   const togglePick = (b: any, id: string) => {
     const key = pickKey(b);
@@ -171,7 +201,7 @@
       for (const block of parsed) {
         if (['facts', 'faq'].includes(block.type) && (!Array.isArray(block.items) || block.items.some((item: unknown) => !item || typeof item !== 'object'))) throw new Error('Fact and FAQ blocks need an items array of objects.');
         if (block.type === 'table' && (!Array.isArray(block.columns) || !Array.isArray(block.rows) || block.rows.some((row: unknown) => !Array.isArray(row)))) throw new Error('Table blocks need columns and rows arrays.');
-        if (['tours', 'lodges'].includes(block.type) && block[pickKey(block)] != null && !Array.isArray(block[pickKey(block)])) throw new Error('Selected record IDs must be an array.');
+        if (['tours', 'lodges', 'flights'].includes(block.type) && block[pickKey(block)] != null && !Array.isArray(block[pickKey(block)])) throw new Error('Selected record IDs must be an array.');
       }
       remember('Guide replaced');
       blocks = parsed;
@@ -233,7 +263,7 @@
           <!-- Rich text: the toolbar's link button searches every itinerary,
                destination, travel style and journal post, so a paragraph can
                link to the page it is discussing without typing a URL. -->
-          <RichTextEditor label="Body" allowPageHeading={false} bind:value={block.body} media={media} uploadFolder="destinations" minHeight="220px" placeholder="Write this section — link place names and safaris as you go." />
+          <RichTextEditor label="Body" allowPageHeading={false} bind:value={block.body} media={media} {uploadFolder} minHeight="220px" placeholder="Write this section — link place names and safaris as you go." />
         </div>
       {:else if block.type === 'field_notes'}
         <AdminFormInput label="Title (optional)" name={`fn-title-${i}`} bind:value={block.title} />
@@ -247,7 +277,7 @@
         <AdminTextArea label="Did You Know body" name={`dyk-${i}`} rows={3} bind:value={block.body} />
       {:else if block.type === 'photo'}
         <div class="grid gap-3 sm:grid-cols-2">
-          <MediaPicker label="Image" {media} uploadFolder="destinations" bind:value={block.url} />
+          <MediaPicker label="Image" {media} {uploadFolder} bind:value={block.url} />
           <AdminTextArea label="Caption" name={`cap-${i}`} rows={4} bind:value={block.caption} />
         </div>
         <AdminFormInput label="Image description (alt text)" name={`alt-${i}`} bind:value={block.alt} placeholder="Describe what is in the photo for people using screen readers." />
@@ -309,10 +339,20 @@
             <button type="button" class={ADD} on:click={() => addRow(block)}><Plus size={14} /> Add row</button>
           </div>
         </div>
-      {:else if block.type === 'tours' || block.type === 'lodges'}
-        {@const noun = block.type === 'tours' ? 'itinerary' : 'stay'}
+      {:else if block.type === 'flyin_tours'}
         <div class="grid gap-3">
-          <AdminFormInput label="Title (optional)" name={`pt-${i}`} bind:value={block.title} placeholder={block.type === 'tours' ? 'Safaris that include this park' : 'Where to stay'} />
+          <p class="text-sm text-ink/65">The fly-in safaris (featured on this page, or those whose itinerary lists these flights) appear where this block sits.</p>
+          <AdminFormInput label="Heading (optional)" name={`ft-title-${i}`} bind:value={block.title} placeholder="Which safaris use these flights?" />
+          <AdminTextArea label="Intro (optional)" name={`ft-intro-${i}`} rows={2} bind:value={block.intro} />
+        </div>
+      {:else if block.type === 'tours' || block.type === 'lodges' || block.type === 'flights'}
+        {@const noun = block.type === 'tours' ? 'itinerary' : block.type === 'flights' ? 'airstrip' : 'stay'}
+        {@const plural = block.type === 'tours' ? 'itineraries' : block.type === 'flights' ? 'airstrips' : 'accommodation'}
+        <div class="grid gap-3">
+          {#if block.type === 'flights'}
+            <p class="text-sm text-ink/65">Shown in Getting there with each airstrip's scheduled flights. With no Flight access block, the page lists the airstrips linked to this destination.</p>
+          {/if}
+          <AdminFormInput label="Title (optional)" name={`pt-${i}`} bind:value={block.title} placeholder={block.type === 'tours' ? 'Safaris that include this park' : block.type === 'flights' ? 'Flying to the Serengeti' : 'Where to stay'} />
           <AdminTextArea label="Intro (optional)" name={`pi-${i}`} rows={2} bind:value={block.intro} />
 
           {#if picked(block).length}
@@ -332,7 +372,7 @@
           {/if}
 
           <div class="grid gap-1.5">
-            <input class={CELL} aria-label={`Search ${block.type === 'tours' ? 'itineraries' : 'accommodation'}`} placeholder={`Search ${block.type === 'tours' ? 'itineraries' : 'accommodation'}…`} bind:value={pickerQuery[i]} />
+            <input class={CELL} aria-label={`Search ${plural}`} placeholder={`Search ${plural}…`} bind:value={pickerQuery[i]} />
             <div class="grid max-h-56 gap-1 overflow-y-auto rounded-md border border-ink/10 p-2">
               {#each filtered(block, i, pickerQuery) as o (o.id)}
                 <label class="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm text-ink/80 hover:bg-sand/40">
@@ -345,7 +385,7 @@
                 <p class="px-1.5 py-2 text-xs text-ink/50">{!optionsLoaded ? 'Loading…' : optionsError || 'No matching records found.'}</p>
               {/each}
             </div>
-            <p class="text-xs text-ink/50">Each card uses the {noun}'s own photo and details and links to its page. Drafts are kept but not shown until published.</p>
+            <p class="text-xs text-ink/50">{block.type === 'flights' ? 'Each airstrip shows its own details and flights.' : `Each card uses the ${noun}'s own photo and details and links to its page.`} Drafts are kept but not shown until published.</p>
           </div>
         </div>
       {:else}
@@ -372,7 +412,7 @@
     </button>
     {#if jsonOpen}
       <div class="border-t border-ink/10 p-3">
-        <p class="mb-3 text-xs leading-6 text-ink/60">For bulk editing and backups. Applying JSON replaces the guide in this form; nothing is saved until you save the destination.</p>
+        <p class="mb-3 text-xs leading-6 text-ink/60">For bulk editing and backups. Applying JSON replaces the guide in this form; nothing is saved until you save {saveNoun}.</p>
         <textarea aria-label="Guide JSON" class={`${CELL} font-mono text-xs`} rows="10" bind:value={jsonDraft}></textarea>
         {#if jsonError}
           <p class="mt-1 text-xs font-medium text-red-600">{jsonError}</p>

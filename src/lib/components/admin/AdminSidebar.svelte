@@ -2,7 +2,7 @@
   import { page } from '$app/stores';
   import { onMount, type Component } from 'svelte';
   import { slide } from 'svelte/transition';
-  import { BookOpen, Bot, CalendarDays, ChartColumnBig, ChevronDown, ChevronLeft, CircleDollarSign, CircleHelp, ClipboardList, Compass, CreditCard, FileText, FolderTree, GitCompare, Globe, Heart, Home, Hotel, Image, Images, LayoutDashboard, LayoutTemplate, Link2, ListCheck, Mail, Map, MapPin, MessageCircle, MessageCircleHeart, Newspaper, Palette, Plane, Plug, Route, ScrollText, Settings, ShieldCheck, Tags, Upload, UserCheck, Users, UsersRound } from '@lucide/svelte';
+  import { BookOpen, Bot, CalendarDays, ChartColumnBig, ChevronDown, ChevronLeft, CircleDollarSign, CircleHelp, ClipboardList, Compass, CreditCard, FileText, FolderTree, GitCompare, Globe, Heart, Home, Hotel, Image, Images, LayoutDashboard, LayoutTemplate, Link2, ListCheck, Mail, Map, MapPin, MessageCircle, MessageCircleHeart, Newspaper, Palette, Plane, PlaneLanding, PlaneTakeoff, Plug, Route, ScrollText, Settings, ShieldCheck, Tags, Upload, UserCheck, Users, UsersRound } from '@lucide/svelte';
   import { brand } from '$lib/brand';
 
   export let collapsed = false;
@@ -35,6 +35,9 @@
         { href: '/admin/lodges', label: 'Lodges & Camps', icon: Hotel },
         { href: '/admin/activities', label: 'Activities', icon: Compass },
         { href: '/admin/trip-points', label: 'Start & End Points', icon: Plane },
+        { href: '/admin/flights-page', label: 'Safari Flights Page', icon: Plane },
+        { href: '/admin/flight-routes', label: 'Flight Routes', icon: PlaneTakeoff },
+        { href: '/admin/airstrips', label: 'Airstrips', icon: PlaneLanding },
         { href: '/admin/itineraries', label: 'Itineraries', icon: Route },
         { href: '/admin/available-dates', label: 'Available Dates', icon: CalendarDays },
         { href: '/admin/pricing-options', label: 'Pricing Options', icon: CircleDollarSign },

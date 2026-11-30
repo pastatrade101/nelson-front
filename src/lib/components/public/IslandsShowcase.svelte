@@ -4,6 +4,7 @@
   import { origUrl, thumbUrl } from '$lib/img';
   import { destinationChips } from '$lib/destination-facts';
   import type { Destination, Tour } from '$lib/types';
+  import { destinationPath } from '$lib/destinationHubs';
 
   export let destinations: Destination[] = [];
   export let stats: Record<string, { count: number; from: number; currency: string; tours: Tour[] }> = {};
@@ -29,7 +30,7 @@
         {@const s = stats[d.id]}
         <a
           class={`group relative isolate flex min-h-[280px] flex-col justify-end overflow-hidden bg-deep-green p-6 text-white md:p-8 ${i === 0 ? 'lg:row-span-2 lg:min-h-[560px]' : ''}`}
-          href={`/destinations/${d.slug}`}
+          href={destinationPath(d)}
         >
           {#if img(d)}
             <ResponsiveImage

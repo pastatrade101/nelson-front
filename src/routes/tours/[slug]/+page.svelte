@@ -53,6 +53,7 @@
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import LoadingState from '$lib/components/public/LoadingState.svelte';
   import type { BlogPost, FAQ, ItineraryDay, Specialist, Testimonial, Tour } from '$lib/types';
+  import { FLIGHT_PROMISE, frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
   import TestimonialCard from '$lib/components/public/TestimonialCard.svelte';
   import SpecialistCard from '$lib/components/public/SpecialistCard.svelte';
 
@@ -104,6 +105,8 @@
   // that crawlers and AI assistants, which do not run the client fetch, read as
   // an empty page. The client still refetches (below) for live data.
   let tour: Tour | null = ($page.data?.tour as Tour | null) ?? null;
+  // Scheduled flights this safari uses, from the page load (published routes only).
+  $: tourFlights = (($page.data?.flights as FlightRouteSummary[] | undefined) ?? []);
   /** SSR-loaded copy, used for the document head. */
   $: seoTour = ($page.data?.tour as Tour | null) ?? tour;
   let loading = !tour;
@@ -155,11 +158,13 @@
       }
     : null;
 
-  // WhatsApp deep-link pre-filled with the trip name (spec §7).
-  $: waDigits = (settingText($publicSettings, 'whatsapp_number') || '+255 700 000 000').replace(/\D/g, '');
-  $: waHref = tour
+  // WhatsApp deep-link pre-filled with the trip name (spec §7). Only the number
+  // from CMS Settings is used; without one every WhatsApp button on this page
+  // (and in the price grid and request modal) is left out.
+  $: waDigits = settingText($publicSettings, 'whatsapp_number').replace(/\D/g, '');
+  $: waHref = tour && waDigits
     ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi Emnel, I'm interested in the ${tour.title}. Can you help me plan it?`)}`
-    : '#';
+    : '';
 
   // SEO schema (SRS v2.0 §7.4): TouristTrip + BreadcrumbList.
   // The canonical host (www), whichever host served this request: the
@@ -638,14 +643,16 @@
           >
             Plan this trip <ArrowRight size={16} strokeWidth={2.5} />
           </button>
-          <a
-            class="inline-flex h-[52px] items-center justify-center gap-3 border border-white/25 px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-white transition hover:border-emnel-gold hover:text-emnel-gold"
-            href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={16} strokeWidth={2.4} /> WhatsApp
-          </a>
+          {#if waHref}
+            <a
+              class="inline-flex h-[52px] items-center justify-center gap-3 border border-white/25 px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-white transition hover:border-emnel-gold hover:text-emnel-gold"
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={16} strokeWidth={2.4} /> WhatsApp
+            </a>
+          {/if}
           {#if shortlistItem}
             <div class="sm:min-w-[180px]">
               <ShortlistButton item={shortlistItem} variant="full" />
@@ -854,6 +861,20 @@
               </details>
             {/each}
           </div>
+
+          {#if tourFlights.length}
+            <div class="mt-8 border-t border-ink/10 pt-6">
+              <h3 class="type-card text-heading">Flights in this itinerary</h3>
+              <ul class="mt-3 grid gap-2">
+                {#each tourFlights as f (f.id)}
+                  <li class="text-[15px] leading-[1.6] text-ink/70">
+                    <a class="font-semibold text-forest transition hover:text-heading" href={routePath(f.slug)}>{f.name} flight</a>{#if f.flight_time} · {f.flight_time}{/if}{#if frequencyLabel(f)} · {frequencyLabel(f)}{/if}
+                  </li>
+                {/each}
+              </ul>
+              <p class="mt-3 text-sm leading-[1.6] text-ink/60">These flights are included in your quote. {FLIGHT_PROMISE}</p>
+            </div>
+          {/if}
         </section>
       {/if}
 
@@ -980,9 +1001,11 @@
         {:else}
           <BookingForm {tour} />
         {/if}
-        <a class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 border border-forest/25 bg-surface text-[12px] font-bold uppercase tracking-[0.12em] text-forest transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={15} /> Prefer to talk? WhatsApp
-        </a>
+        {#if waHref}
+          <a class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 border border-forest/25 bg-surface text-[12px] font-bold uppercase tracking-[0.12em] text-forest transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
+            <MessageCircle size={15} /> Prefer to talk? WhatsApp
+          </a>
+        {/if}
       </div>
     </aside>
   </div>
@@ -1135,15 +1158,17 @@
           Tell us what you're imagining and we'll build it around you.
         </h2>
         <p class="mt-5 max-w-[540px] text-base leading-[1.75] text-ink/68">
-          No payment is required to start. Share your email for the full itinerary, or speak directly on WhatsApp for a faster answer.
+          No payment is required to start. Share your email for the full itinerary{#if waHref}, or speak directly on WhatsApp for a faster answer{/if}.
         </p>
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
           <button class="inline-flex h-[52px] items-center justify-center gap-3 bg-emnel-gold px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-deep-green transition hover:bg-savanna" type="button" on:click={() => openPlanner('enquiry')}>
             Start a conversation <ArrowRight size={16} />
           </button>
-          <a class="inline-flex h-[52px] items-center justify-center gap-3 border border-ink/20 px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-heading transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
-            <MessageCircle size={16} /> WhatsApp us
-          </a>
+          {#if waHref}
+            <a class="inline-flex h-[52px] items-center justify-center gap-3 border border-ink/20 px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-heading transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
+              <MessageCircle size={16} /> WhatsApp us
+            </a>
+          {/if}
         </div>
       </div>
       <div class="border border-ink/10 bg-surface p-6 shadow-soft md:p-8">

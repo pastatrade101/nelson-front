@@ -69,8 +69,8 @@ const staticSeo: Record<string, Pick<ResolvedPageSeo, 'title' | 'description'>> 
     description: 'Browse and filter private Tanzania safari itineraries by destination, experience, length, price and comfort level.'
   },
   '/destinations': {
-    title: 'Tanzania Safari Destinations & National Parks | Emnel Adventures',
-    description: 'Explore Tanzania’s safari destinations — the Serengeti, Ngorongoro, Tarangire, southern parks and the islands of Zanzibar, Pemba and Mafia.'
+    title: 'Safari Destinations: Tanzania, Kilimanjaro, Zanzibar & Kenya | Emnel Adventures',
+    description: 'Where to go in East Africa: Tanzania’s parks, the Kilimanjaro routes, the Zanzibar islands and Kenya, grouped by region so you can plan one trip.'
   },
   '/experiences': {
     title: 'Safari Experiences in Tanzania | Emnel Adventures',
@@ -180,7 +180,10 @@ const entitySeo = (path: string, data: ContentRecord, brand: Branding): Resolved
   };
 
   if (/^\/tours\/[^/]+$/.test(path)) return detail(data.tour);
-  if (/^\/destinations\/[^/]+$/.test(path)) return detail(data.destination);
+  // Safari flights: the hub and each route page put their own SEO record in `flightsSeo`.
+  if (path === '/tanzania-safari-flights' || /^\/tanzania-safari-flights\/[^/]+$/.test(path)) return detail(data.flightsSeo);
+  // Hubs and places, and region pages and Kilimanjaro routes under their hub.
+  if (/^\/destinations\/[^/]+(\/[^/]+)?$/.test(path)) return detail(data.destination);
   if (/^\/accommodation\/[^/]+$/.test(path)) return detail(data.lodge);
   if (/^\/experiences\/[^/]+$/.test(path)) return detail(data.category);
   if (/^\/travel-styles\/[^/]+$/.test(path)) return detail(data.style);

@@ -47,9 +47,10 @@
     ghost: ''
   };
 
-  // Same fallback number the call sites used, so the link never breaks before
-  // settings hydrate.
-  $: waDigits = (number || settingText($publicSettings, 'whatsapp_number') || '+255 700 000 000').replace(/\D/g, '');
+  // The number comes only from the override or CMS Settings (whatsapp_number).
+  // With neither, the CTA is not rendered: a made-up number must never be
+  // shown or dialled.
+  $: waDigits = (number || settingText($publicSettings, 'whatsapp_number')).replace(/\D/g, '');
   $: href = `https://wa.me/${waDigits}?text=${encodeURIComponent(message)}`;
   $: classes = [VARIANTS[variant], className].filter(Boolean).join(' ');
 
@@ -58,21 +59,23 @@
     trackEvent('whatsapp_click', { ...meta, ...(context ? { metadata: { context } } : {}) });
 </script>
 
-<a
-  {href}
-  target="_blank"
-  rel="noopener noreferrer"
-  class={classes}
-  aria-label={ariaLabel || undefined}
-  data-wa-tracked
-  on:click={onClick}
-  on:click
->
-  <slot>
-    {#if variant === 'icon'}
-      <MessageCircle size={20} strokeWidth={2.6} />
-    {:else}
-      <MessageCircle size={18} /> {label}
-    {/if}
-  </slot>
-</a>
+{#if waDigits}
+  <a
+    {href}
+    target="_blank"
+    rel="noopener noreferrer"
+    class={classes}
+    aria-label={ariaLabel || undefined}
+    data-wa-tracked
+    on:click={onClick}
+    on:click
+  >
+    <slot>
+      {#if variant === 'icon'}
+        <MessageCircle size={20} strokeWidth={2.6} />
+      {:else}
+        <MessageCircle size={18} /> {label}
+      {/if}
+    </slot>
+  </a>
+{/if}

@@ -7,6 +7,8 @@
    */
   export let countries: string[] = [];
   export let essentialsLive = false;
+  /** Whether the safari flights hub is published. */
+  export let flightsLive = false;
   /** Whether the /safaris markets hub has anything published in it. */
   export let marketsLive = false;
   /** The published travel styles in the CMS order (root layout), so a new style is listed without a code change. */
@@ -87,6 +89,7 @@
       links: [
         { href: '/destinations', label: 'Destinations' },
         { href: '/accommodation', label: 'Accommodation' },
+        ...(flightsLive ? [{ href: '/tanzania-safari-flights', label: 'Safari flights' }] : []),
         ...(essentialsLive ? [{ href: '/safari-essentials', label: 'Safari Essentials' }] : []),
         { href: '/safety', label: 'Health & Safety' }
       ]

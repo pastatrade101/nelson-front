@@ -10,6 +10,11 @@
    * Everything is read from the destination's own records: its guide, its
    * page fields (CMS), its tours, stays and questions. A section with nothing
    * to show is left out, never filled in.
+   *
+   * One template for every type (Nelson's "Destination Hubs & Mapping"
+   * brief): a hub adds its regions with their places and "Pair it with"; a
+   * region its places; a Kilimanjaro route its facts and altitude profile.
+   * Region and route pages render this from /destinations/{hub}/{slug}.
    */
   import { ArrowRight } from '@lucide/svelte';
   import { browser } from '$app/environment';
@@ -32,13 +37,16 @@
   import DestSectionNav from '$lib/components/public/destination/DestSectionNav.svelte';
   import DestWays from '$lib/components/public/destination/DestWays.svelte';
   import MonthPicker from '$lib/components/public/destination/MonthPicker.svelte';
+  import PlaceCards from '$lib/components/public/destination/PlaceCards.svelte';
   import StaysByTier from '$lib/components/public/destination/StaysByTier.svelte';
   import { splitTourTitle } from '$lib/components/public/destination/tourTitle';
   import { breadcrumbLd, faqLd, faqPairs, plainText } from '$lib/seo';
   import { ownedFaqs } from '$lib/faqEntities';
   import { costTable, findQuickFacts, gettingThere, keyFacts, monthByMonth, nightsAdvice, parkAreas, questionsNotInGuide } from '$lib/guideLayout';
   import { TIER_LABELS, tourTierKeys } from '$lib/tiers';
+  import { breadcrumbTrail, buildHubs, destinationPath, hubLabel, hubPairs, isHubKey, type Crumb, type TreeNode } from '$lib/destinationHubs';
   import type { Destination, DestinationPage, FAQ, GuideBlock, Lodge, Tour, TripPoint } from '$lib/types';
+  import { FLIGHTS_PATH, airstripLabel, fareShort, frequencyLabel, routePath, type FlightAccessAirstrip } from '$lib/flights';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -51,7 +59,7 @@
     place.replace(/\s+(national park|conservation area|game reserve|marine park|crater|archipelago)$/i, '').trim() || place;
 
   $: origin = (SITE_URL || $page.url.origin).replace(/\/$/, '');
-  $: slug = $page.params.slug ?? '';
+  $: slug = destination?.slug ?? '';
 
   // Null when the API failed or the slug does not exist: the page shows an
   // honest error state, never made-up content.
@@ -65,6 +73,45 @@
   $: noun = fields.short_name?.trim() || name;
   $: adj = fields.short_name?.trim() ? noun.replace(/^the\s+/i, '') : shortPlace(name);
   $: money = (n: number) => formatUsdWhole(n, $currency);
+
+  // ── Place in the hierarchy ───────────────────────────────────────────────
+  $: tree = (data.tree ?? []) as TreeNode[];
+  $: kind = destination?.kind ?? null;
+  $: ownPath = destination ? destinationPath(destination) : '';
+  $: tagged = Boolean(destination && isHubKey(destination.hub));
+  // Destinations › Tanzania › Northern Circuit › Serengeti National Park.
+  $: crumbs = destination && tagged ? breadcrumbTrail(destination, tree) : ([] as Crumb[]);
+  $: hubs = buildHubs(tree);
+  $: hubGroup = tagged ? hubs.find((h) => h.key === destination?.hub) : undefined;
+  // The page's own trust line, else its hub's, else the site-wide one.
+  $: trustLine = fields.trust_line?.trim() || hubGroup?.record?.trust_line?.trim() || '';
+  $: placeLine = !destination
+    ? ''
+    : kind === 'hub' || kind === 'region'
+      ? (destination.country ?? '')
+      : kind === 'route'
+        ? [hubLabel(destination.hub), destination.country].filter(Boolean).join(' · ')
+        : '';
+  // A hub: its regions, each with its places, and records cross-listed here.
+  $: hubRegions = kind === 'hub' && hubGroup ? hubGroup.regions : [];
+  $: alsoHere = kind === 'hub' && hubGroup ? hubGroup.alsoHere : [];
+  // A region: its places.
+  $: regionPlaces = kind === 'region' && hubGroup ? (hubGroup.regions.find((r) => r.label === destination?.region)?.items ?? []) : [];
+  // A hub pairs with other hubs (Tanzania with Kilimanjaro and Zanzibar).
+  $: pairedHubs = kind === 'hub' && hubGroup ? hubPairs(hubGroup.key, fields.pair_hubs, hubs) : [];
+  // A Kilimanjaro route.
+  $: route = kind === 'route' ? (fields.route ?? null) : null;
+  $: routeFacts = route
+    ? [
+        { label: 'Days', value: route.days?.trim() ?? '' },
+        { label: 'Difficulty', value: route.difficulty?.trim() ?? '' },
+        { label: 'Success rate', value: route.success_rate?.trim() ?? '' },
+        { label: 'Best months', value: route.best_months?.trim() ?? '' }
+      ].filter((fact) => fact.value)
+    : [];
+  $: profile = (route?.profile ?? []).filter((stop) => stop?.label?.trim() && Number(stop.altitude_m) > 0);
+  $: profileTop = Math.max(1, ...profile.map((stop) => Number(stop.altitude_m)));
+  const metres = (n: number) => `${Math.round(n).toLocaleString('en-GB')} m`;
 
   // ── Read from the guide ──────────────────────────────────────────────────
   $: quickFacts = findQuickFacts(guide);
@@ -83,17 +130,39 @@
   $: popularTours = (data.popularTours ?? []) as Tour[];
   // The guide's own picks first, then the other tours through here.
   $: safariTours = [...guideTours, ...relatedTours].filter((t, i, all) => all.findIndex((x) => x.id === t.id) === i);
-  $: shownTours = (safariTours.length ? safariTours : popularTours).slice(0, 4);
+  // Popular safaris stand in only where a safari fits: never on a climb.
+  $: climbing = kind === 'route' || destination?.hub === 'kilimanjaro';
+  $: trip = climbing ? 'climb' : 'safari';
+  $: shownTours = (safariTours.length ? safariTours : climbing ? [] : popularTours).slice(0, 4);
+  $: toursHeading = !safariTours.length
+    ? 'Popular safaris'
+    : kind === 'route'
+      ? `Climbs on the ${name}`
+      : kind === 'hub' && hubGroup
+        ? `Featured ${hubGroup.label} itineraries`
+        : `Journeys through ${noun}`;
   $: lodges = (data.lodges ?? []) as Lodge[];
-  $: pairs = ((data.pairs ?? []) as Destination[]).length ? (data.pairs as Destination[]) : ((data.otherDestinations ?? []) as Destination[]).slice(0, 4);
+  // "Pairs well with": other hubs on a hub page; on a region page, not the
+  // places it already lists.
+  $: placePairs = ((data.pairs ?? []) as Destination[]).filter((d) => !regionPlaces.some((p) => p.id === d.id));
+  $: pairs = (
+    kind === 'hub'
+      ? pairedHubs.map((h) => h.record).filter(Boolean)
+      : placePairs.length
+        ? placePairs
+        : ((data.otherDestinations ?? []) as Destination[]).slice(0, 4)
+  ) as (Destination | TreeNode)[];
+  $: pairsLabel = kind === 'hub' ? 'Pair it with' : placePairs.length ? 'Pairs well with' : 'More destinations';
+  $: pairNames = kind === 'hub' ? pairedHubs.map((h) => h.label) : placePairs.slice(0, 3).map((d) => shortPlace(d.name));
   $: faqs = (data.faqs ?? []) as FAQ[];
 
 
-  // The strip under the hero: only the facts this destination has.
-  $: heroFacts = [
+  // The strip under the hero: only the facts this destination has. A route
+  // shows its own: days, difficulty, success rate and best months.
+  $: heroFacts = routeFacts.length ? routeFacts : [
     { label: 'Best time', value: facts.bestTime },
     { label: 'How long', value: facts.howLong },
-    { label: 'Pairs well with', value: ((data.pairs ?? []) as Destination[]).slice(0, 3).map((d) => shortPlace(d.name)).join(', ') },
+    { label: kind === 'hub' ? 'Pair it with' : 'Pairs well with', value: pairNames.join(', ') },
     {
       label: 'Private safaris from',
       value: cheapest?.perDay != null
@@ -154,8 +223,13 @@
     ...(nights?.source ?? []),
     ...(arrival?.source ?? []),
     ...(cost?.source ?? []),
-    ...guide.filter((b) => b?.type === 'faq' || b?.type === 'tours' || b?.type === 'lodges')
+    ...guide.filter((b) => b?.type === 'faq' || b?.type === 'tours' || b?.type === 'lodges' || b?.type === 'flights')
   ];
+
+  // Flight access (Getting there): airstrips serving this destination that
+  // have scheduled flights in, each linked to its route pages.
+  $: flightAccess = ((data.flightAccess ?? []) as FlightAccessAirstrip[]).filter((a) => a.inbound?.length);
+  $: flightBlock = (data.flightBlock ?? null) as { title: string; intro: string } | null;
 
   // Start and end points, for "getting there" when the guide has no table of its own.
   let tripPoints: TripPoint[] = [];
@@ -170,13 +244,16 @@
   const roleLabel = (role: TripPoint['role']) =>
     role === 'start' ? 'Trips start here' : role === 'end' ? 'Trips end here' : 'Start and end point';
 
-  $: hasPracticalities = Boolean(nights || arrival || tripPoints.length || safety.length);
+  $: hasPracticalities = Boolean(nights || arrival || tripPoints.length || flightAccess.length || safety.length);
   $: isPark = /national park|game reserve|conservation area/i.test(name);
 
   $: navLinks = [
     { label: 'Overview', href: '#overview' },
+    hubRegions.length ? { label: 'Where to go', href: '#regions' } : null,
+    regionPlaces.length ? { label: 'Places', href: '#places' } : null,
+    route && (route.suits?.trim() || profile.length) ? { label: 'The route', href: '#route' } : null,
     months ? { label: 'When to go', href: '#when-to-go' } : null,
-    shownTours.length ? { label: 'Safaris', href: '#safaris' } : null,
+    shownTours.length ? { label: climbing ? 'Climbs' : 'Safaris', href: '#safaris' } : null,
     ways.length ? { label: 'Your way', href: '#your-way' } : null,
     lodges.length ? { label: 'Where to stay', href: '#stays' } : null,
     costRows.length ? { label: 'Cost', href: '#cost' } : null,
@@ -203,6 +280,27 @@
         }
       : null;
 
+  // Hubs and regions: the places they hold, in the order the page shows them.
+  $: placeList = kind === 'hub' ? [...hubRegions.flatMap((r) => [...(r.record ? [r.record] : []), ...r.items]), ...alsoHere] : regionPlaces;
+  $: placesLd =
+    destination && placeList.length
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: `Places in ${destination.name}`,
+          itemListElement: placeList.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: `${origin}${destinationPath(d)}` }))
+        }
+      : null;
+  // Breadcrumbs as structured data: the levels that have a page.
+  $: ldCrumbs = destination
+    ? crumbs.length
+      ? [{ name: 'Home', path: '/' }, ...crumbs.filter((c): c is { name: string; path: string } => Boolean(c.path))]
+      : [{ name: 'Home', path: '/' }, { name: 'Destinations', path: '/destinations' }, { name: destination.name, path: ownPath }]
+    : [];
+  // The nearest level above with a page (else the one above, by name).
+  $: ancestors = crumbs.slice(1, -1);
+  $: containedIn = [...ancestors].reverse().find((c) => c.path) ?? ancestors[ancestors.length - 1] ?? null;
+
   let trackedSlug = '';
   $: if (browser && destination && slug && slug !== trackedSlug) {
     trackedSlug = slug;
@@ -215,13 +313,14 @@
     <ErrorState message="We couldn't load this destination. Please refresh in a moment, or browse our other destinations." />
   </section>
 {:else}
-  <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Destinations', path: '/destinations' }, { name: destination.name, path: `/destinations/${destination.slug}` }])} />
-  <JsonLd data={destinationStructuredData(destination, origin)} />
+  <JsonLd data={breadcrumbLd(origin, ldCrumbs)} />
+  <JsonLd data={destinationStructuredData(destination, origin, { path: ownPath, containedIn })} />
+  {#if placesLd}<JsonLd data={placesLd} />{/if}
   {#if itemListLd}<JsonLd data={itemListLd} />{/if}
   {#if questionLd.length}<JsonLd data={faqLd(questionLd)} />{/if}
 
-  <DestHero {destination} adjName={adj} facts={heroFacts} planHref={PLAN} />
-  <DestSectionNav links={navLinks} planHref={PLAN} label={`${destination.name} on this page`} />
+  <DestHero {destination} adjName={adj} facts={heroFacts} planHref={PLAN} {crumbs} {trustLine} {placeLine} {trip} />
+  <DestSectionNav links={navLinks} planHref={PLAN} {trip} label={`${destination.name} on this page`} />
 
   <div class="bg-canvas">
     <div class="container-shell grid gap-14 py-12 md:py-16 lg:grid-cols-12 lg:gap-12">
@@ -269,6 +368,67 @@
           {/if}
         </section>
 
+        {#if hubRegions.length || alsoHere.length}
+          <section id="regions" class={SECTION}>
+            <p class="dest-label">Where to go</p>
+            <h2 class="type-h2 mt-2 text-heading">Explore {hubGroup?.label ?? noun}</h2>
+            {#each hubRegions as region (region.slug)}
+              <div id={region.slug} class="mt-9 scroll-mt-[calc(var(--nav-h)+72px)]">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-ink/10 pt-5">
+                  <h3 class="font-serif text-[24px] font-normal leading-tight text-heading">{region.label}</h3>
+                  {#if region.record}
+                    <a class="group inline-flex items-center gap-1 text-[14px] font-semibold text-forest transition hover:text-heading" href={destinationPath(region.record)}>
+                      About {region.label} <ArrowRight size={15} class="transition group-hover:translate-x-0.5" />
+                    </a>
+                  {/if}
+                </div>
+                {#if region.items.length}
+                  <div class="mt-5"><PlaceCards items={region.items} headingLevel={4} /></div>
+                {/if}
+              </div>
+            {/each}
+            {#if alsoHere.length}
+              <div class="mt-9 border-t border-ink/10 pt-5">
+                <h3 class="font-serif text-[24px] font-normal leading-tight text-heading">Also on a {hubGroup?.label} trip</h3>
+                <div class="mt-5"><PlaceCards items={alsoHere} headingLevel={4} /></div>
+              </div>
+            {/if}
+          </section>
+        {/if}
+
+        {#if regionPlaces.length}
+          <section id="places" class={SECTION}>
+            <p class="dest-label">Where to go</p>
+            <h2 class="type-h2 mt-2 text-heading">Places in {noun}</h2>
+            <div class="mt-7"><PlaceCards items={regionPlaces} /></div>
+          </section>
+        {/if}
+
+        {#if route && (route.suits?.trim() || profile.length)}
+          <section id="route" class={SECTION}>
+            <p class="dest-label">The route</p>
+            <h2 class="type-h2 mt-2 text-heading">The {name}, day by day</h2>
+            {#if route.suits?.trim()}
+              <h3 class="mt-8 text-[18px] font-semibold text-heading">Who it suits</h3>
+              <p class="mt-2 max-w-[68ch] text-base leading-[1.75] text-ink/75">{route.suits}</p>
+            {/if}
+            {#if profile.length}
+              <h3 class="mt-8 text-[18px] font-semibold text-heading">Altitude profile</h3>
+              <ol class="mt-4 grid gap-3">
+                {#each profile as stop, i (i)}
+                  <li class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-[14px] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem]">
+                    <span class="truncate text-heading" title={stop.label}>{stop.label}</span>
+                    <span class="block h-2 bg-linen" aria-hidden="true">
+                      <span class="block h-full bg-forest" style={`width: ${Math.round((Number(stop.altitude_m) / profileTop) * 100)}%`}></span>
+                    </span>
+                    <span class="text-right tabular-nums text-ink/70">{metres(Number(stop.altitude_m))}</span>
+                  </li>
+                {/each}
+              </ol>
+            {/if}
+          </section>
+        {/if}
+
         {#if months}
           <section id="when-to-go" class={SECTION}>
             <p class="dest-label">When to go</p>
@@ -298,11 +458,11 @@
           <section id="safaris" class={SECTION}>
             <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div>
-                <p class="dest-label">Safaris</p>
-                <h2 class="type-h2 mt-2 text-heading">{safariTours.length ? `Journeys through ${noun}` : 'Popular safaris'}</h2>
+                <p class="dest-label">{climbing ? 'Climbs' : 'Safaris'}</p>
+                <h2 class="type-h2 mt-2 text-heading">{toursHeading}</h2>
               </div>
               <a class="group inline-flex items-center gap-1 text-[14px] font-semibold text-forest transition hover:text-heading" href={safariTours.length ? `/tours?destination=${encodeURIComponent(destination.slug)}` : '/tours'}>
-                {safariTours.length ? `All ${adj} safaris` : 'All safaris'} <ArrowRight size={15} class="transition group-hover:translate-x-0.5" />
+                {safariTours.length ? (climbing ? 'All climbs' : `All ${adj} safaris`) : 'All safaris'} <ArrowRight size={15} class="transition group-hover:translate-x-0.5" />
               </a>
             </div>
             <ul class="mt-7 grid gap-x-5 gap-y-9 sm:grid-cols-2">
@@ -321,7 +481,7 @@
                   </a>
                   <p class="mt-3 flex items-baseline justify-between gap-4 border-t border-ink/10 pt-3 text-[14px]">
                     {#if tour.price_from}<span class="text-ink/70">From <span class="font-semibold text-heading">{money(Number(tour.price_from))}</span> pp</span>{:else}<span></span>{/if}
-                    <a class="font-semibold text-forest transition hover:text-heading" href={`/tours/${tour.slug}`}>View safari →</a>
+                    <a class="font-semibold text-forest transition hover:text-heading" href={`/tours/${tour.slug}`}>View {trip} →</a>
                   </p>
                 </li>
               {/each}
@@ -332,7 +492,7 @@
         {#if ways.length}
           <section id="your-way" class={SECTION}>
             <p class="dest-label">{adj} your way</p>
-            <h2 class="type-h2 mt-2 text-heading">A {adj} safari shaped around you</h2>
+            <h2 class="type-h2 mt-2 text-heading">A {adj} {trip} shaped around you</h2>
             <div class="mt-9">
               <DestWays {ways} planHref={PLAN} />
             </div>
@@ -381,7 +541,7 @@
         {#if costRows.length}
           <section id="cost" class={SECTION}>
             <p class="dest-label">Cost</p>
-            <h2 class="type-h2 mt-2 text-heading">What a private {adj} safari costs</h2>
+            <h2 class="type-h2 mt-2 text-heading">What a private {adj} {trip} costs</h2>
             <p class="mt-4 max-w-[64ch] text-base leading-[1.75] text-ink/70">
               The price per person depends on your style of travel, the length of the trip and how many of you travel together. Set your trip below for a starting budget.
             </p>
@@ -394,7 +554,7 @@
         {#if hasPracticalities}
           <section id="practicalities" class={SECTION}>
             <p class="dest-label">Practicalities</p>
-            <h2 class="type-h2 mt-2 text-heading">Planning your {adj} safari</h2>
+            <h2 class="type-h2 mt-2 text-heading">Planning your {adj} {trip}</h2>
 
             {#if nights}
               <h3 class="mt-8 text-[18px] font-semibold text-heading">How many nights do you need?</h3>
@@ -434,6 +594,33 @@
               </ul>
             {/if}
 
+            {#if flightAccess.length}
+              <h3 class="mt-10 text-[18px] font-semibold text-heading">{flightBlock?.title?.trim() || `Flying to ${noun}`}</h3>
+              {#if flightBlock?.intro?.trim()}<p class="mt-2 max-w-[68ch] text-[14px] leading-[1.65] text-ink/70">{flightBlock.intro}</p>{/if}
+              <ul class="mt-4 grid gap-x-6 sm:grid-cols-2">
+                {#each flightAccess as strip (strip.id)}
+                  <li class="border-t border-ink/15 pb-5 pt-4">
+                    <p class="text-[15px] font-semibold text-heading">{airstripLabel(strip)}</p>
+                    {#if strip.area_served || strip.drive_time}
+                      <p class="mt-1 text-[13px] leading-[1.6] text-ink/55">{[strip.area_served, strip.drive_time ? `${strip.drive_time} to camps` : ''].filter(Boolean).join(' · ')}</p>
+                    {/if}
+                    <ul class="mt-2 grid gap-1">
+                      {#each strip.inbound.slice(0, 4) as r (r.id)}
+                        <li class="text-[14px] leading-[1.6] text-ink/70">
+                          <a class="font-semibold text-forest transition hover:text-heading" href={routePath(r.slug)}>{r.name} flight</a>{#if r.flight_time} · {r.flight_time}{/if}{#if frequencyLabel(r)} · {frequencyLabel(r)}{/if} · {fareShort(r.from_fare_usd)}
+                        </li>
+                      {/each}
+                    </ul>
+                  </li>
+                {/each}
+              </ul>
+              {#if data.flightsLive}
+                <a class="group mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-forest transition hover:text-heading" href={FLIGHTS_PATH}>
+                  All Tanzania safari flights <ArrowRight size={15} class="transition group-hover:translate-x-0.5" />
+                </a>
+              {/if}
+            {/if}
+
             {#if safety.length}
               <h3 class="mt-10 text-[18px] font-semibold text-heading">Health and safety</h3>
               <div class="mt-4">
@@ -459,7 +646,7 @@
 
       <aside class="lg:col-span-4">
         <div class="lg:sticky lg:top-[calc(var(--nav-h)+76px)]">
-          <DestEnquiry destinationName={destination.name} adjName={adj} />
+          <DestEnquiry destinationName={destination.name} adjName={adj} {trip} />
         </div>
       </aside>
     </div>
@@ -481,14 +668,14 @@
   {#if pairs.length}
     <section class="bg-canvas py-16 md:py-20">
       <div class="container-shell">
-        <p class="dest-label">{(data.pairs ?? []).length ? 'Pairs well with' : 'More destinations'}</p>
+        <p class="dest-label">{pairsLabel}</p>
         <h2 class="type-h2 mt-2 text-heading">Complete the journey</h2>
         <ul class={`mt-8 grid grid-cols-2 gap-x-4 gap-y-8 ${pairs.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           {#each pairs as item (item.id)}
             {@const photo = thumbUrl(item, 'main_image_url', 'image_url', 'banner_image_url')}
-            {@const where = item.region || item.country || ''}
+            {@const where = (item.kind === 'hub' ? '' : item.region) || item.country || ''}
             <li>
-              <a class="group block" href={`/destinations/${item.slug}`}>
+              <a class="group block" href={destinationPath(item)}>
                 <div class={`overflow-hidden bg-linen ${pairs.length === 3 ? 'aspect-[4/3]' : 'aspect-[4/5]'}`}>
                   {#if photo}<img src={photo} alt={item.name} loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />{/if}
                 </div>
@@ -509,11 +696,11 @@
         Share your dates and how you like to travel. We'll come back with a considered route, the right camps and an honest price.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <a class="inline-flex h-12 items-center bg-emnel-gold px-6 text-[15px] font-semibold text-deep-green transition hover:bg-savanna" href={PLAN}>Plan my safari</a>
+        <a class="inline-flex h-12 items-center bg-emnel-gold px-6 text-[15px] font-semibold text-deep-green transition hover:bg-savanna" href={PLAN}>Plan my {trip}</a>
         <WhatsAppCta
           variant="ghost"
           context="destination_final_cta"
-          message={`Hello Emnel, I would like help planning a ${destination.name} safari.`}
+          message={`Hello Emnel, I would like help planning a ${destination.name} ${trip}.`}
           className="inline-flex h-12 items-center border border-white/30 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10"
           label="Talk to our team"
         >Talk to our team</WhatsAppCta>
@@ -527,11 +714,11 @@
       <WhatsAppCta
         variant="ghost"
         context="destination_mobile_bar"
-        message={`Hello Emnel, I would like help planning a ${destination.name} safari.`}
+        message={`Hello Emnel, I would like help planning a ${destination.name} ${trip}.`}
         className="inline-flex h-12 w-full items-center justify-center border border-ink/20 text-[15px] font-semibold text-heading"
         label="WhatsApp"
       >WhatsApp</WhatsAppCta>
-      <a class="inline-flex h-12 items-center justify-center bg-deep-green text-[15px] font-semibold text-white" href={PLAN}>Plan my safari</a>
+      <a class="inline-flex h-12 items-center justify-center bg-deep-green text-[15px] font-semibold text-white" href={PLAN}>Plan my {trip}</a>
     </div>
   </div>
 {/if}
