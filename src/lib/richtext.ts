@@ -1,3 +1,5 @@
+import { redirectFor } from './redirects';
+
 // Shared helpers for admin-authored rich text (the TipTap HTML produced by
 // RichTextEditor). Content managers write it in the admin; the same HTML is
 // rendered on the public site — so links added for SEO carry straight through.
@@ -154,8 +156,19 @@ const isTrackingParam = (key: string): boolean => {
 // whichever host is serving the page (staging, a preview) and open in-app.
 const OWN_ORIGIN = /^(?:https?:)?\/\/(?:www\.)?emneladventures\.com(?::(?:80|443))?(?=[/?#]|$)/i;
 
-/** Make own-domain links site-relative and drop tracking parameters. Runs on an already-safe href. */
-const tidyHref = (href: string): string => {
+/** A site-relative link to an address that moved points straight at its new one. */
+const pastRedirect = (href: string): string => {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  const cut = href.search(/[?#]/);
+  const path = cut === -1 ? href : href.slice(0, cut);
+  const moved = redirectFor(path);
+  return moved ? moved + (cut === -1 ? '' : href.slice(cut)) : href;
+};
+
+/** Make own-domain links site-relative, skip retired addresses and drop tracking parameters. Runs on an already-safe href. */
+const tidyHref = (href: string): string => pastRedirect(tidyOwnHref(href));
+
+const tidyOwnHref = (href: string): string => {
   if (/^(?:mailto|tel):/i.test(href)) return href;
   let value = href;
   const own = OWN_ORIGIN.exec(value);

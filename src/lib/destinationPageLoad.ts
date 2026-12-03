@@ -5,6 +5,7 @@ import { loadFaqsFor } from '$lib/faqEntities';
 import { withImageMeta } from '$lib/responsiveImage';
 import { linkedDestinations } from '$lib/guideLayout';
 import { buildHubs, destinationPath, isHubKey, memberIds, pairsFor, type TreeNode } from '$lib/destinationHubs';
+import { formerPathsOf } from '$lib/redirects';
 
 /**
  * Everything a destination page shows, for both addresses a destination can
@@ -24,7 +25,18 @@ export async function loadDestinationPage(
   parent: () => Promise<Record<string, unknown>>
 ) {
   try {
-    const res = await fetch(`/api/destinations/${encodeURIComponent(slug)}`);
+    let res = await fetch(`/api/destinations/${encodeURIComponent(slug)}`);
+    // An address the site forwards to before its record was renamed: the
+    // record is still under its old slug (see formerPathsOf).
+    for (const former of res.status === 404 ? formerPathsOf(requestedPath) : []) {
+      const match = /^\/destinations\/([a-z0-9-]+)$/.exec(former);
+      if (!match) continue;
+      const retry = await fetch(`/api/destinations/${encodeURIComponent(match[1])}`);
+      if (retry.ok) {
+        res = retry;
+        break;
+      }
+    }
     if (res.status === 404) error(404, 'This destination could not be found.');
     if (res.ok) {
       const body = await res.json();

@@ -420,7 +420,7 @@
         if (items.length) {
           destinations = items.map((d) => ({
             label: String(d.name ?? d.slug),
-            href: `/destinations/${d.slug}`,
+            href: canonicalHref(`/destinations/${d.slug}`),
             slug: String(d.slug ?? ''),
             image: (d.main_image_url || d.image_url || d.banner_image_url || undefined) as string | undefined,
             description: d.short_description ? String(d.short_description) : undefined
@@ -434,7 +434,7 @@
           );
           featuredDestinations = withImage.slice(0, 5).map((d) => ({
             label: String(d.name ?? d.slug),
-            href: `/destinations/${d.slug}`,
+            href: canonicalHref(`/destinations/${d.slug}`),
             image: (d.image_url_thumbnail || d.image_url) as string,
             description: d.short_description ? String(d.short_description) : undefined,
             tier: (d.region || d.country) ? String(d.region || d.country) : undefined

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { canonicalHref } from '$lib/redirects';
   import { fade, scale } from 'svelte/transition';
   import { ArrowRight, CalendarDays, Camera, ChevronLeft, ChevronRight, Compass, Film, ImageOff, MapPin, Quote, Route, X } from '@lucide/svelte';
   import { cdnUrl, origUrl, thumbUrl } from '$lib/img';
@@ -262,7 +263,7 @@
         <div class="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] font-semibold text-white/70">
           {#if month}<span class="inline-flex items-center gap-1"><CalendarDays size={13} /> {month}</span>{/if}
           {#if d?.name}
-            <a class="inline-flex items-center gap-1 transition hover:text-emnel-gold" href={d.slug ? `/destinations/${d.slug}` : '/destinations'}><MapPin size={13} /> {d.name}</a>
+            <a class="inline-flex items-center gap-1 transition hover:text-emnel-gold" href={d.slug ? canonicalHref(`/destinations/${d.slug}`) : '/destinations'}><MapPin size={13} /> {d.name}</a>
           {/if}
           {#if t?.slug}
             <a class="inline-flex items-center gap-1 transition hover:text-emnel-gold" href={`/tours/${t.slug}`}><Camera size={13} /> {t.title ?? 'View safari'}</a>

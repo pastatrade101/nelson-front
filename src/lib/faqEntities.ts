@@ -1,5 +1,6 @@
 import { api } from '$lib/api/client';
 import type { FAQ, FaqEntityType } from '$lib/types';
+import { canonicalHref } from '$lib/redirects';
 
 /**
  * Lengths the public accordion is designed around — the same numbers the API
@@ -27,7 +28,7 @@ export const faqEntityLabel = (type?: string | null) =>
 
 /** Where an attached record lives on the public site, for the admin's preview link. */
 const ENTITY_PATH: Record<FaqEntityType, (slug: string) => string> = {
-  destinations: (slug) => `/destinations/${slug}`,
+  destinations: (slug) => canonicalHref(`/destinations/${slug}`),
   tours: (slug) => `/tours/${slug}`,
   // Categories and lodges are published under the visitor-facing words for
   // them, not the table names.

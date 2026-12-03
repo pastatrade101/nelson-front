@@ -10,6 +10,7 @@
  * change both together.
  */
 import type { Destination } from './types';
+import { canonicalHref } from './redirects';
 
 export const HUBS = [
   { key: 'tanzania', label: 'Tanzania', country: 'Tanzania' },
@@ -66,11 +67,19 @@ export const regionSlug = (label: string): string =>
  * Where a destination lives. Hubs and places keep the flat address they have
  * always had (`/destinations/{slug}`); region pages and Kilimanjaro routes sit
  * under their hub (`/destinations/kilimanjaro/lemosho-route`).
+ *
+ * Through `canonicalHref`: a record whose slug has a forward (the Tanzania hub
+ * still at `tanzania-safari`, Arusha National Park at `arusha`) is linked at
+ * the address it forwards to, which the page loader resolves back to it. So a
+ * link never lands on a redirect, and the slug can be renamed in the CMS
+ * without breaking anything.
  */
 export const destinationPath = (d: Pick<Destination, 'slug' | 'kind' | 'hub'>): string =>
-  (d.kind === 'region' || d.kind === 'route') && isHubKey(d.hub)
-    ? `/destinations/${d.hub}/${d.slug}`
-    : `/destinations/${d.slug}`;
+  canonicalHref(
+    (d.kind === 'region' || d.kind === 'route') && isHubKey(d.hub)
+      ? `/destinations/${d.hub}/${d.slug}`
+      : `/destinations/${d.slug}`
+  );
 
 /** The directory filtered to a hub (and region): shareable, canonical to /destinations. */
 export const directoryPath = (hub: HubKey, region?: string): string =>

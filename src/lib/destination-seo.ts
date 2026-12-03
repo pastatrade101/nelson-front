@@ -1,5 +1,6 @@
 import { toMetaText } from './richtext';
 import type { Destination } from './types';
+import { canonicalHref } from './redirects';
 
 export function destinationSeo(destination: Destination) {
   return {
@@ -25,7 +26,7 @@ export function destinationStructuredData(
 ) {
   const seo = destinationSeo(destination);
   const base = origin.replace(/\/$/, '');
-  const url = `${base}${options.path ?? `/destinations/${destination.slug}`}`;
+  const url = `${base}${options.path ?? canonicalHref(`/destinations/${destination.slug}`)}`;
   const latitude = destination.latitude == null ? NaN : Number(destination.latitude);
   const longitude = destination.longitude == null ? NaN : Number(destination.longitude);
   const attraction = destination.kind === 'place' || destination.kind === 'route';

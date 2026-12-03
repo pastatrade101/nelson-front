@@ -20,6 +20,7 @@
     X
   } from '@lucide/svelte';
   import { onMount } from 'svelte';
+  import { canonicalHref } from '$lib/redirects';
   import { fade, fly } from 'svelte/transition';
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
@@ -456,7 +457,7 @@
   // Linked only when the destination still exists — a tour can point at a deleted one.
   $: destinationHref = (() => {
     const d = tour?.destinations as { slug?: string | null; deleted_at?: string | null } | null | undefined;
-    return d?.slug && !d.deleted_at ? `/destinations/${d.slug}` : '';
+    return d?.slug && !d.deleted_at ? canonicalHref(`/destinations/${d.slug}`) : '';
   })();
   // The properties this route sleeps at, once each, in the order of the nights.
   $: stayLodges = (() => {

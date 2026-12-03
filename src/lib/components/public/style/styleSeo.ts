@@ -1,5 +1,6 @@
 import { plainText } from '$lib/seo';
 import type { Section } from './styleContent';
+import { canonicalHref } from '$lib/redirects';
 
 /** Describe only content the page actually renders; no invented offers or ratings. */
 export function styleStructuredData(input: {
@@ -36,7 +37,7 @@ export function styleStructuredData(input: {
     if (section.kind === 'tours' || section.kind === 'destinations') {
       const items = section.kind === 'tours'
         ? section.tours.map((tour) => ({ name: tour.title, url: `${origin}/tours/${tour.slug}` }))
-        : section.destinations.map((place) => ({ name: place.name, url: `${origin}/destinations/${place.slug}` }));
+        : section.destinations.map((place) => ({ name: place.name, url: `${origin}${canonicalHref(`/destinations/${place.slug}`)}` }));
       parts.push({
         '@type': 'ItemList', '@id': `${url}#${section.id}`, name: section.title,
         numberOfItems: items.length,

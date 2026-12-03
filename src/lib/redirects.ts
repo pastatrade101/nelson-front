@@ -43,6 +43,16 @@ export const redirectFor = (pathname: string): string | null => {
   return REDIRECTS[path] ?? null;
 };
 
+/**
+ * The old addresses that forward to `path`. A page whose record has not been
+ * renamed yet (the hubs brief moved two slugs, to be done in the CMS) is found
+ * under one of these, so its new address works before and after the rename.
+ */
+export const formerPathsOf = (path: string): string[] => {
+  const target = path.length > 1 ? path.replace(/\/+$/, '').toLowerCase() : path;
+  return Object.keys(REDIRECTS).filter((from) => REDIRECTS[from] === target);
+};
+
 /** A path the site links to, resolved past any redirect. */
 export const canonicalHref = (path: string): string => redirectFor(path) ?? path;
 

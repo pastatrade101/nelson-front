@@ -1,6 +1,7 @@
 <script lang="ts">
   import FinalCtaSection from '$lib/components/public/FinalCtaSection.svelte';
   import { onMount } from 'svelte';
+  import { canonicalHref } from '$lib/redirects';
   import {
     ArrowRight,
     FileCheck,
@@ -134,7 +135,7 @@
         {#each destinations as dest (dest.id)}
           <a
             class="group flex h-full flex-col rounded-2xl border border-ink/10 bg-surface p-6 shadow-soft transition hover:border-emnel-gold/40 hover:shadow-md"
-            href={`/destinations/${dest.slug}`}
+            href={canonicalHref(`/destinations/${dest.slug}`)}
           >
             <h3 class="type-card text-ink">{dest.name}</h3>
             <p class="mt-2 line-clamp-4 text-sm leading-[1.6] text-ink/65">{dest.safety_overview}</p>

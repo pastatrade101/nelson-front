@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { canonicalHref } from '$lib/redirects';
   import { page } from '$app/stores';
   import { SITE_URL } from '$lib/config/env';
   import { accommodationSeo, accommodationStructuredData } from '$lib/accommodation-seo';
@@ -420,7 +421,7 @@
             </a>
           {/if}
           {#if data.destinationLive && l.destinations?.slug}
-            <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={`/destinations/${l.destinations.slug}`}>
+            <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={canonicalHref(`/destinations/${l.destinations.slug}`)}>
               About {destinationName} <ArrowRight size={14} />
             </a>
           {/if}

@@ -10,9 +10,13 @@
   import TourCardRich from '$lib/components/public/TourCardRich.svelte';
   import { breadcrumbLd, faqLd, faqPairs } from '$lib/seo';
   import { ownedFaqs } from '$lib/faqEntities';
+  import { canonicalHref } from '$lib/redirects';
   import FAQAccordion from '$lib/components/public/FAQAccordion.svelte';
   import type { Tour } from '$lib/types';
   import type { PageData } from './$types';
+
+  // The experiences index now lives at its own address; link there directly.
+  const allExperiences = canonicalHref('/experiences');
 
   export let data: PageData;
 
@@ -69,7 +73,7 @@
 {#if loading}
   <section class="container-shell py-20"><LoadingState message="Loading experience..." /></section>
 {:else if exp}
-  <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Experiences', path: '/experiences' }, { name, path: `/experiences/${slug}` }])} />
+  <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Experiences', path: allExperiences }, { name, path: `/experiences/${slug}` }])} />
   {#if ownFaqPairs.length}<JsonLd data={faqLd(ownFaqPairs)} />{/if}
   <section class="relative overflow-hidden bg-deep-green text-white">
     {#if image}
@@ -78,7 +82,7 @@
     <div class="absolute inset-0 bg-gradient-to-t from-deep-green via-deep-green/80 to-deep-green/40"></div>
     <div class="container-shell relative py-14 md:py-20">
       <nav class="mb-5 flex items-center gap-2 text-sm text-white/70">
-        <a class="font-medium transition hover:text-white" href="/experiences">Experiences</a>
+        <a class="font-medium transition hover:text-white" href={allExperiences}>Experiences</a>
         <span class="text-white/30">/</span>
         <span class="font-medium text-white">{name}</span>
       </nav>
@@ -147,6 +151,6 @@
 {:else}
   <section class="container-shell py-20 text-center">
     <h1 class="type-h1 text-heading">Experience not found</h1>
-    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href="/experiences">All experiences <ArrowRight size={16} /></a>
+    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href={allExperiences}>All experiences <ArrowRight size={16} /></a>
   </section>
 {/if}
