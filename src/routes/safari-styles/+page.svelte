@@ -9,6 +9,10 @@
   import type { Destination, TravelStyle } from '$lib/types';
   import { safariStyleHref } from '$lib/styleLinks';
   import { canonicalHref } from '$lib/redirects';
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { collectionLd } from '$lib/seo';
+  import { page } from '$app/stores';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -119,7 +123,17 @@
 
   const heroChips = ['Luxury', 'Family', 'Honeymoon', 'Photography', 'Private', 'Great Migration'];
   const trust = ['Private vehicles only', 'Tailor-made itineraries', 'Tanzania-born guides', 'Arusha-based since 2016', 'A specialist through your trip'];
+
+  // The styles in the order the page shows them: the featured one, then the rest.
+  $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
+  $: listed = (featured ? [featured, ...rest] : rest)
+    .map((style) => ({ name: style.name, path: hrefFor(style) }))
+    .filter((item) => item.path.startsWith('/'));
 </script>
+
+{#if listed.length}
+  <JsonLd data={collectionLd(origin, '/safari-styles', 'Find the safari that fits the way you travel', listed)} />
+{/if}
 
 <!-- ── cinematic hero ─────────────────────────────────────────────────────── -->
 <section class="relative overflow-hidden bg-deep-green text-white">

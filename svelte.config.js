@@ -5,7 +5,10 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const config = {
   preprocess: vitePreprocess(),
   kit: {
-    adapter: adapter()
+    adapter: adapter(),
+    // Small stylesheets go inline in the first HTML instead of blocking the
+    // first paint as separate requests (the main sheet stays a cached file).
+    inlineStyleThreshold: 16384
   }
 };
 

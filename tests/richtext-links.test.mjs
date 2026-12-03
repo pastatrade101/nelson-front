@@ -25,3 +25,13 @@ test('script URLs and handlers never survive', () => {
   assert.equal(sanitizeRichText('<p><a href="javascript:alert(1)">h</a></p>'), '<p>h</p>');
   assert.equal(sanitizeRichText('<a href="/x" onclick="alert(1)">x</a><script>alert(1)</script>'), '<a href="/x">x</a>');
 });
+
+test('an article body keeps one h1 on the page: empty headings go, a body Heading 1 becomes a Heading 2', async () => {
+  const { articleBodyHtml } = await import('../src/lib/richtext.ts');
+  assert.equal(articleBodyHtml('<h1></h1><p></p><p>There are few wildlife spectacles</p>'), '<p>There are few wildlife spectacles</p>');
+  assert.equal(articleBodyHtml('<h1 class="x">The river</h1><p>Text</p>'), '<h2 class="x">The river</h2><p>Text</p>');
+  assert.equal(articleBodyHtml('<h2> &nbsp; <br></h2><h3>Keep</h3>'), '<h3>Keep</h3>');
+  const untouched = '<p><img src="https://cdn/x.jpg" alt="Herd"></p><table><tr><td>1</td></tr></table>';
+  assert.equal(articleBodyHtml(untouched), untouched, 'images and tables pass through');
+  assert.equal(articleBodyHtml(null), '');
+});

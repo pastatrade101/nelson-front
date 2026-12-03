@@ -1,5 +1,7 @@
 import { disallowsIndexing } from '$lib/seo-policy';
 import { destinationPath } from './destinationHubs';
+import { recordImages } from './sitemap-images';
+import { cdnUrl } from './img';
 
 // ---------------------------------------------------------------------------
 // Sitemap config + builders. Google's current guidance: <lastmod> is the only
@@ -113,7 +115,7 @@ export const SITEMAP_KEYS: string[] = [
   ...LOCAL_COLLECTIONS.map((c) => c.key)
 ];
 
-export type SitemapEntry = { path: string; lastmod?: string };
+export type SitemapEntry = { path: string; lastmod?: string; images?: string[] };
 export type PageSeoIndexingRule = { path?: string; canonical_url?: string | null; robots?: string | null };
 
 export const xmlEscape = (value: string): string =>
@@ -182,7 +184,9 @@ export const collectDb = async (
       const path = pathOf ? pathOf(it) : `${prefix}/${slug}`;
       if (seen.has(path)) continue; // no duplicate URLs
       seen.add(path);
-      entries.push({ path, lastmod: toLastmod(it) });
+      // The record's own photos, as the page shows them (through the CDN), for image search.
+      const images = recordImages(it, cdnUrl);
+      entries.push({ path, lastmod: toLastmod(it), ...(images.length ? { images } : {}) });
     }
     return entries;
   } catch {
@@ -230,7 +234,7 @@ export const applyPageSeoIndexingRules = (
   });
 };
 
-/** A <urlset> — lastmod only, deduped, XML-escaped, UTF-8. */
+/** A <urlset> — lastmod and image entries, deduped, XML-escaped, UTF-8. */
 export const renderUrlset = (origin: string, entries: SitemapEntry[]): string => {
   const seen = new Set<string>();
   const urls = entries
@@ -239,9 +243,13 @@ export const renderUrlset = (origin: string, entries: SitemapEntry[]): string =>
       seen.add(e.path);
       return true;
     })
-    .map((e) => `<url><loc>${xmlEscape(origin + e.path)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}</url>`)
+    .map((e) => {
+      const images = (e.images ?? []).map((src) => `<image:image><image:loc>${xmlEscape(src)}</image:loc></image:image>`).join('');
+      return `<url><loc>${xmlEscape(origin + e.path)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}${images}</url>`;
+    })
     .join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+  const imageNs = urls.includes('<image:image>') ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${imageNs}>${urls}</urlset>`;
 };
 
 /** The <sitemapindex> pointing at each per-type sub-sitemap. */

@@ -1,4 +1,5 @@
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { Destination, FAQ } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { loadFaqsFor } from '$lib/faqEntities';
@@ -21,7 +22,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
   try {
     const body = await cachedJson<{ data?: { items?: Destination[] } }>('/api/destinations?status=published&limit=100', fetch);
     const destinations = body?.data?.items ?? [];
-    return { destinations, loadFailed: false, faqs: await faqsFor(destinations) };
+    return withImageMeta(fetch, { destinations, loadFailed: false, faqs: await faqsFor(destinations) });
   } catch {
     // fall through to the error state
   }

@@ -1,5 +1,6 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { BlogPost } from '$lib/types';
 
 /**
@@ -16,7 +17,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
     const body = (await response.json()) as { data?: BlogPost };
     const post = body.data?.status === 'published' ? body.data : null;
     if (!post) error(404, 'This article could not be found.');
-    return { post, notFound: false };
+    return withImageMeta(fetch, { post, notFound: false }, [post.featured_image_url]);
   } catch (e) {
     if (isHttpError(e)) throw e;
     // The client retains its retry behaviour for a temporary upstream failure.

@@ -4,8 +4,9 @@
   // URL otherwise (external images, or before the backfill has run). Adds
   // width/height, decoding, loading and fetchpriority, plus a dominant-colour
   // placeholder to avoid a flash of empty space.
+  import { page } from '$app/stores';
   import { imgUrl } from '$lib/img';
-  import { imageMeta, requestImageMeta, variantBase, srcsetFor } from '$lib/responsiveImage';
+  import { imageMeta, requestImageMeta, variantBase, srcsetFor, type ImageVariantMeta } from '$lib/responsiveImage';
 
   export let src: string | null | undefined = ''; // the ORIGINAL upload URL (variants derive from it)
   export let fallbackSrc: string | null | undefined = undefined; // small fallback (e.g. thumbnail) for the <img>
@@ -18,8 +19,11 @@
   export let width = 1280; // render width for the fallback <img>
 
   $: base = variantBase(src);
-  $: if (src) requestImageMeta(src); // batched + cached; no-op on server / non-uploads
-  $: meta = src ? $imageMeta[src] : null;
+  // A page's lead photos come with their metadata in the page data (read in its
+  // load), so the server renders their srcset; everything else asks in the browser.
+  $: preloaded = src ? ($page.data?.imageMeta as Record<string, ImageVariantMeta> | undefined)?.[src] : undefined;
+  $: if (src && !preloaded) requestImageMeta(src); // batched + cached; no-op on server / non-uploads
+  $: meta = src ? (preloaded ?? $imageMeta[src]) : null;
   $: widths = meta?.widths?.length ? meta.widths : null;
   // The <img> is the fallback: a small thumbnail when given, else the (sized) src.
   // Responsive AVIF/WebP <source>s always derive from the original `src`.

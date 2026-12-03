@@ -1,4 +1,8 @@
 <script lang="ts">
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { companyPageLd } from '$lib/seo';
+  import { page } from '$app/stores';
   import { ArrowRight, Check, ChevronDown } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
@@ -79,6 +83,8 @@
     return `text-base leading-[1.75] ${body}`;
   };
 </script>
+
+<JsonLd data={companyPageLd((SITE_URL || $page.url.origin).replace(/\/+$/, ''), '/about', 'AboutPage')} />
 
 <!-- ── Hero (original design, now CMS-driven) ────────────────────────────── -->
 {#if on('about_hero')}

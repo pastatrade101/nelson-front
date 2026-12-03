@@ -12,6 +12,9 @@
   import RangeSlider from '$lib/components/public/RangeSlider.svelte';
   import TourCardRich from '$lib/components/public/TourCardRich.svelte';
   import type { Tour } from '$lib/types';
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { collectionLd } from '$lib/seo';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -213,7 +216,16 @@
   const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
   $: catName = (slug: string) => categoryOptions.find((c) => c.slug === slug)?.name ?? slug;
   $: destName = destinationOptions.find((d) => d.slug === destSlug)?.name ?? destSlug;
+
+  // The itineraries the page lists, in its order, under its own heading. The
+  // persona views share the /tours canonical and describe what they show.
+  $: listOrigin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
+  $: listName = personaCfg?.headline ?? 'Private Tanzania Safari Itineraries';
 </script>
+
+{#if sorted.length}
+  <JsonLd data={collectionLd(listOrigin, '/tours', listName, sorted.map((t) => ({ name: t.title, path: `/tours/${t.slug}` })))} />
+{/if}
 
 <section class="container-shell py-10 md:py-14">
   {#if personaCfg}

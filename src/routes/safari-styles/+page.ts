@@ -1,4 +1,5 @@
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import { cachedJson } from '$lib/cache';
 
 // SSR-load the categories (styles), tours (for per-style stats) and destinations
@@ -16,11 +17,18 @@ export const load: PageLoad = async ({ fetch }) => {
     // The copy written for each style card; a card opens it (see $lib/styleLinks).
     pick('/api/travel-styles?status=published&limit=100')
   ]);
-  return {
-    categories: cat ?? [],
-    tours: tour ?? [],
-    destinations: dest ?? [],
-    travelStyles: styles ?? [],
-    failed: cat === null
-  };
+  // Photo sizes for the hero (the page's featured destination) and the style cards.
+  const photo = (d: Record<string, unknown>) => d.banner_image_url || d.main_image_url || d.image_url;
+  const hero = (dest ?? []).find((d) => d.is_featured && photo(d)) ?? (dest ?? []).find((d) => photo(d));
+  return withImageMeta(
+    fetch,
+    {
+      categories: cat ?? [],
+      tours: tour ?? [],
+      destinations: dest ?? [],
+      travelStyles: styles ?? [],
+      failed: cat === null
+    },
+    [hero?.banner_image_url, hero?.main_image_url, hero?.image_url, cat ?? []]
+  );
 };

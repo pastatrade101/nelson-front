@@ -52,18 +52,39 @@ export const googleTagHead = (ids: GoogleTagIds): string => {
     `gtag('consent','default',${DENIED});`,
     `try{if(localStorage.getItem('${CONSENT_KEY}')==='granted')gtag('consent','update',${GRANTED});}catch(e){}`
   ];
-  if (gtm) lines.push('window.emnelGtm=true;');
+  // Tag Manager's own start event goes in at once, as in Google's snippet, so
+  // it stays ahead of the page_view and other events the site pushes.
+  if (gtm) lines.push("window.emnelGtm=true;dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});");
   if (ga4 || ads) {
     lines.push("gtag('js',new Date());");
     // Page views come from the site's own router hook, once per navigation.
     if (ga4) lines.push(`gtag('config','${ga4}',{anonymize_ip:true,send_page_view:false});`);
     if (ads) lines.push(`gtag('config','${ads}');`);
   }
+  // The scripts themselves load once the page has finished loading (and the
+  // browser is idle), or at the visitor's first tap, key press or scroll if
+  // that comes sooner. Everything above runs at once, so consent, config,
+  // page views and conversions queue in dataLayer and are sent when the
+  // script arrives; nothing is lost for a visitor who interacts. The deferral
+  // keeps about 350 KB of tag code out of the page's first seconds.
+  const loaders: string[] = [];
   // One gtag.js serves both GA4 and Ads: a second copy would double-count.
-  if (ga4 || ads) lines.push(`var g=document.createElement('script');g.async=true;g.id='ga4-src';g.src='https://www.googletagmanager.com/gtag/js?id=${ga4 || ads}';document.head.appendChild(g);`);
+  if (ga4 || ads) loaders.push(`var g=document.createElement('script');g.async=true;g.id='ga4-src';g.src='https://www.googletagmanager.com/gtag/js?id=${ga4 || ads}';document.head.appendChild(g);`);
   if (gtm) {
-    lines.push(`dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});var t=document.createElement('script');t.async=true;t.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.appendChild(t);`);
+    loaders.push(`var t=document.createElement('script');t.async=true;t.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.appendChild(t);`);
   }
+  // A landing from an ad or a tagged link loads the tags at once: they read
+  // the click id and campaign from the address bar, and a quick move to a
+  // second page would replace it before a deferred script arrived.
+  // In its own function scope, so none of these names become page globals.
+  lines.push(
+    `(function(){var ev=['pointerdown','keydown','scroll','touchstart'],done=false,` +
+      `load=function(){if(done)return;done=true;for(var i=0;i<ev.length;i++)removeEventListener(ev[i],load,true);${loaders.join('')}},` +
+      `idle=function(){window.requestIdleCallback?requestIdleCallback(load,{timeout:3000}):setTimeout(load,300)};` +
+      `for(var i=0;i<ev.length;i++)addEventListener(ev[i],load,{capture:true,passive:true,once:true});` +
+      `if(/[?&](gclid|gbraid|wbraid|dclid|utm_[a-z]+)=/i.test(location.search))load();` +
+      `else if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});})();`
+  );
   // Guarded: if the page re-renders its <head>, the tags must not load twice.
   return `<script>if(!window.emnelGoogleTag){window.emnelGoogleTag=true;${lines.join('')}}</script>`;
 };

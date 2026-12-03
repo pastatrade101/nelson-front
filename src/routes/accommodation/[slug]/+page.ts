@@ -1,5 +1,6 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { Lodge, Tour, TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { similarLodges, stylesForLodge } from '$lib/lodgeLinks';
@@ -79,5 +80,5 @@ export const load: PageLoad = async ({ params, fetch }) => {
       }
     : null;
 
-  return { lodge, relatedLodges, safaris, staysHere, destinationLive, faqs, travelStyles, nearestAirstrip };
+  return withImageMeta(fetch, { lodge, relatedLodges, safaris, staysHere, destinationLive, faqs, travelStyles, nearestAirstrip }, [lodge]);
 };

@@ -2,6 +2,7 @@ import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import type { Destination, Lodge, Tour } from '$lib/types';
 import type { FlightAccessAirstrip } from '$lib/flights';
 import { loadFaqsFor } from '$lib/faqEntities';
+import { withImageMeta } from '$lib/responsiveImage';
 import { linkedDestinations } from '$lib/guideLayout';
 import { buildHubs, destinationPath, isHubKey, memberIds, pairsFor, type TreeNode } from '$lib/destinationHubs';
 
@@ -130,7 +131,7 @@ export async function loadDestinationPage(
             return [];
           }
         })();
-        return {
+        return withImageMeta(fetch, {
           destination,
           faqs,
           lodges: regionLodges.length ? regionLodges : lodges,
@@ -143,7 +144,7 @@ export async function loadDestinationPage(
           flightAccess,
           flightBlock: flightBlock ? { title: flightBlock.title ?? '', intro: flightBlock.intro ?? '' } : null,
           tree
-        };
+        }, [destination.banner_image_url, destination.main_image_url, destination.image_url, destination]);
       }
     }
   } catch (cause) {

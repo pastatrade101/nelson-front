@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { MarketPage, MarketPageBlock, Testimonial, Tour } from '$lib/types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -90,5 +91,5 @@ export const load: PageLoad = async ({ params, fetch }) => {
     testimonials = asArray<Testimonial>(data?.items);
   }
 
-  return { page, tours, testimonials };
+  return withImageMeta(fetch, { page, tours, testimonials }, [page.hero_image_url, page]);
 };

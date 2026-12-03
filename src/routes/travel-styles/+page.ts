@@ -1,4 +1,5 @@
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 
@@ -19,7 +20,7 @@ export const load: PageLoad = async ({ fetch }) => {
     const styles = [...(body?.data?.items ?? [])].sort(
       (a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || String(a.name).localeCompare(String(b.name))
     );
-    return { styles, loadFailed: false };
+    return withImageMeta(fetch, { styles, loadFailed: false });
   } catch {
     // fall through to the error state
   }

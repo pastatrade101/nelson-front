@@ -424,3 +424,14 @@ export const toMetaText = (value: unknown, max = 300): string => {
 
 /** Is there anything a reader would actually see (vs an empty `<p></p>`)? */
 export const hasRichContent = (value: unknown): boolean => toPlainText(value).trim().length > 0;
+
+/**
+ * An article body as the page shows it. The page title is the page's one h1,
+ * so a Heading 1 written in the body is shown as a Heading 2, and headings or
+ * paragraphs the editor left empty (a bare `<h1></h1>`) are left out. Only
+ * those tags change; every other part of the body is passed through as is.
+ */
+export const articleBodyHtml = (html: string | null | undefined): string =>
+  String(html ?? '')
+    .replace(/<(h[1-6]|p)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, '')
+    .replace(/<(\/?)h1\b/gi, '<$1h2');

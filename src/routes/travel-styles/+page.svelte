@@ -4,6 +4,10 @@
   import EmptyState from '$lib/components/public/EmptyState.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { collectionLd } from '$lib/seo';
+  import { page } from '$app/stores';
   import type { TravelStyle } from '$lib/types';
   import type { PageData } from './$types';
 
@@ -11,11 +15,16 @@
 
   $: styles = (data.styles ?? []) as TravelStyle[];
   $: loadFailed = data.loadFailed;
+  $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
 
   const title = 'Travel Styles | Emnel Adventures';
   const description =
     'Honeymoon, family, luxury, photography, group and solo — we shape a Tanzania safari around how you travel, not only where you go.';
 </script>
+
+{#if styles.length}
+  <JsonLd data={collectionLd(origin, '/travel-styles', 'Travel Styles', styles.map((s) => ({ name: s.name, path: `/travel-styles/${s.slug}` })))} />
+{/if}
 
 <section class="bg-deep-green text-white">
   <div class="container-shell py-20 md:py-28">

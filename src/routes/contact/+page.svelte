@@ -1,4 +1,8 @@
 <script lang="ts">
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { companyPageLd } from '$lib/seo';
+  import { page } from '$app/stores';
   import { Clock, MessageSquare, ShieldCheck } from '@lucide/svelte';
   import ContactChannels from '$lib/components/public/ContactChannels.svelte';
   import ContactForm from '$lib/components/public/ContactForm.svelte';
@@ -9,6 +13,8 @@
     { icon: ShieldCheck, text: 'No obligation, no pressure — just honest advice' }
   ];
 </script>
+
+<JsonLd data={companyPageLd((SITE_URL || $page.url.origin).replace(/\/+$/, ''), '/contact', 'ContactPage')} />
 
 <!-- Header band -->
 <section class="relative overflow-hidden bg-deep-green text-white">

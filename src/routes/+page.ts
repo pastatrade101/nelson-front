@@ -1,5 +1,6 @@
 import type { PageLoad } from './$types';
 import { cachedJson } from '$lib/cache';
+import { collectImageUrls, preloadImageMeta } from '$lib/responsiveImage';
 import { generalFaqQuery } from '$lib/faqEntities';
 import type { BlogPost, Destination, FAQ, GalleryItem, Paginated, Testimonial, Tour, TravelStyle } from '$lib/types';
 
@@ -106,7 +107,23 @@ export const load: PageLoad = async ({ fetch }) => {
     .slice(0, 3)
     .map(({ testimonial }) => testimonial);
 
+  // Photo sizes for the srcsets in the first HTML, top of the page first: the
+  // hero, the styles and safaris below it, then the rest of the sections.
+  // The style cards' own photos (Admin › Homepage) come before the style
+  // records' photos they replace.
+  const hero = sectionRows.find((row) => row.section_key === 'hero');
+  const cardImages = (sectionRows.find((row) => row.section_key === 'travel_styles')?.extra_data as { card_images?: unknown } | undefined)?.card_images;
+  const cardImageUrls = cardImages && typeof cardImages === 'object' && !Array.isArray(cardImages)
+    ? Object.values(cardImages).filter((value): value is string => typeof value === 'string' && value.length > 0)
+    : [];
+  const imageMeta = await preloadImageMeta(fetch, [
+    ...collectImageUrls(hero),
+    ...cardImageUrls,
+    ...collectImageUrls(stylePage.items, tourPage.items, sectionRows, destinations, testimonials, galleryPage.items, blogPage.items)
+  ]);
+
   return {
+    imageMeta,
     // Every row, for the section order; `sections` keyed for field lookups.
     sectionRows,
     sections,

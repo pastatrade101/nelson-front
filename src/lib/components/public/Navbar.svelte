@@ -446,7 +446,28 @@
         // keep fallback
       }
     };
-    void loadNav();
+    // The menu panels stay hidden until opened, and the server HTML already
+    // carries their fallback links, so their catalogue data (about 700 KB)
+    // waits for the page to finish loading — or for a visitor to reach for the
+    // menu first — instead of competing with the hero photo.
+    let navStarted = false;
+    let idleHandle: number | undefined;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const startNav = () => {
+      if (navStarted) return;
+      navStarted = true;
+      headerEl?.removeEventListener('pointerover', startNav);
+      headerEl?.removeEventListener('focusin', startNav);
+      void loadNav();
+    };
+    const startWhenIdle = () => {
+      if (typeof window.requestIdleCallback === 'function') idleHandle = window.requestIdleCallback(startNav, { timeout: 3000 });
+      else idleTimer = setTimeout(startNav, 300);
+    };
+    headerEl.addEventListener('pointerover', startNav, { passive: true });
+    headerEl.addEventListener('focusin', startNav);
+    if (document.readyState === 'complete') startWhenIdle();
+    else window.addEventListener('load', startWhenIdle, { once: true });
 
     const onClick = (event: MouseEvent) => {
       if (!(event.target as HTMLElement)?.closest?.('.nav-dropdown')) openDropdown = '';
@@ -474,6 +495,11 @@
       window.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('load', startWhenIdle);
+      headerEl?.removeEventListener('pointerover', startNav);
+      headerEl?.removeEventListener('focusin', startNav);
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleHandle);
+      clearTimeout(idleTimer);
       sizeWatcher.disconnect();
     };
   });
@@ -492,7 +518,7 @@
     </button>
 
     <a href="/" class="flex min-w-0 flex-1 items-center justify-center" aria-label="Emnel Adventures home">
-      <img src={logoSrc} alt={siteName} class="h-10 w-full max-w-[150px] object-contain sm:h-12" />
+      <img src={logoSrc} alt={siteName} width="574" height="226" class="h-10 w-full max-w-[150px] object-contain sm:h-12" />
     </a>
 
     <div class="flex shrink-0 items-center gap-2">
@@ -510,7 +536,7 @@
       <!-- logo: left, oversized -->
       <!-- The logo file has ~9% transparent padding; the negative margin puts the mark on the content edge. -->
       <a href="/" class="-ml-[17px] flex shrink-0 items-center py-2 2xl:-ml-[19px]" aria-label="Emnel Adventures home">
-        <img src={logoSrc} alt={siteName} class="h-[72px] w-auto object-contain 2xl:h-20" />
+        <img src={logoSrc} alt={siteName} width="574" height="226" class="h-[72px] w-auto object-contain 2xl:h-20" />
       </a>
 
       <!-- nav links + CTA, aligned right. The links run the bar's full height, so
@@ -589,7 +615,7 @@
           <!-- Logo sits on a deep-green chip so the gold wordmark stays legible on the light drawer. -->
           <a href="/" class="flex shrink-0 items-center" on:click={() => (menuOpen = false)} aria-label="Emnel Adventures home">
             <span class="inline-flex items-center rounded-lg bg-deep-green px-3 py-1.5">
-              <img src={logoSrc} alt={siteName} class="h-9 w-auto object-contain" />
+              <img src={logoSrc} alt={siteName} width="574" height="226" class="h-9 w-auto object-contain" />
             </span>
           </a>
           <button class="grid h-11 w-11 place-items-center rounded-xl border border-ink/15 bg-surface text-ink" type="button" aria-label="Close menu" on:click={() => (menuOpen = false)}>

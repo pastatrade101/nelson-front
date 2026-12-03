@@ -4,6 +4,7 @@
   import { page } from '$app/stores';
   import { api } from '$lib/api/client';
   import { thumbUrl } from '$lib/img';
+  import { articleBodyHtml } from '$lib/richtext';
   import { staggeredCardReveal } from '$lib/animations/motion';
   import BlogCard from '$lib/components/public/BlogCard.svelte';
   import DestinationCard from '$lib/components/public/DestinationCard.svelte';
@@ -12,13 +13,15 @@
   import LoadingState from '$lib/components/public/LoadingState.svelte';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import SectionHeader from '$lib/components/public/SectionHeader.svelte';
-  import { breadcrumbLd } from '$lib/seo';
+  import { blogPostingLd, breadcrumbLd } from '$lib/seo';
+  import { SITE_URL } from '$lib/config/env';
   import type { BlogPost, Destination } from '$lib/types';
   import type { PageData } from './$types';
 
   export let data: PageData;
 
-  $: origin = $page.url.origin;
+  // The same base as the canonical, so @id links reach the company node.
+  $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
 
   // New posts are stored as rich HTML (admin editor); legacy posts are plain
   // text. Detect block-level markup to decide how to render each safely.
@@ -92,7 +95,9 @@
     <h1 class="type-h1 sr-only">Article not available</h1>
     <ErrorState message="This article is not available. Please refresh in a moment or browse our other stories." />
   {:else}
-    <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Expert Advice', path: '/expert-advice' }, { name: post.title, path: `/blog/${post.slug}` }])} />
+    <!-- The trail as the page shows it: Blog / article. -->
+    <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${post.slug}` }])} />
+    <JsonLd data={blogPostingLd(origin, post)} />
     <nav class="mb-6 flex items-center gap-2 text-sm">
       <a class="font-medium text-ink/70 transition hover:text-forest" href="/blog">Blog</a>
       <span class="text-ink/30">/</span>
@@ -111,7 +116,7 @@
       {#if isHtml(post.content)}
         <!-- Body is authored via the admin rich-text editor (trusted CMS input),
              whose TipTap schema constrains output to safe formatting nodes. -->
-        {@html post.content}
+        {@html articleBodyHtml(post.content)}
       {:else}
         {#each String(post.content ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) as para}
           <p style="white-space: pre-line;">{para}</p>

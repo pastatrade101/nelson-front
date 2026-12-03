@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { Specialist, Testimonial, Tour } from '$lib/types';
 import type { FlightRouteSummary } from '$lib/flights';
 import { loadFaqsFor } from '$lib/faqEntities';
@@ -79,5 +80,5 @@ export const load: PageLoad = async ({ params, fetch }) => {
   ]);
   const specialist = [...specialists].sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)))[0] ?? null;
 
-  return { tour, faqs, reviews: reviews.filter((r) => r.tour_id === tour?.id && r.message), specialist, flights };
+  return withImageMeta(fetch, { tour, faqs, reviews: reviews.filter((r) => r.tour_id === tour?.id && r.message), specialist, flights }, [tour?.banner_image_url, tour?.main_image_url]);
 };

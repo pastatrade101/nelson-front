@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "seo:audit": "node scripts/seo-audit.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.74.0",

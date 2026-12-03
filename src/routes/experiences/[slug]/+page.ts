@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import { loadFaqsFor } from '$lib/faqEntities';
 
 /**
@@ -41,5 +42,5 @@ export const load: PageLoad = async ({ fetch, params }) => {
       ? await loadFaqsFor(fetch, { type: 'tour_categories', id: category.id }, { fill: 6 })
       : [];
 
-  return { category, faqs };
+  return withImageMeta(fetch, { category, faqs }, [category]);
 };

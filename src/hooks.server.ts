@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { findRedirect, loadSitePages, type SitePage } from '$lib/siteIndex';
 import { redirectFor, wwwRedirectFor } from '$lib/redirects';
+import { withSafetyHeaders } from '$lib/response-headers';
 
 /**
  * A safety net for addresses that 404.
@@ -43,7 +44,7 @@ const isCandidate = (pathname: string): boolean => {
   return !last.includes('.') || /\.(?:html?|php|aspx?)$/i.test(last);
 };
 
-export const handle: Handle = async ({ event, resolve }) => {
+const route: Handle = async ({ event, resolve }) => {
   // One domain: the bare domain sends every page to www (canonicals and
   // sitemaps already use www).
   const www = wwwRedirectFor(event.url, event.request.method);
@@ -73,3 +74,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   // real analytics, and the destination page should still see them.
   return new Response(null, { status: 301, headers: { location: `${target}${event.url.search}` } });
 };
+
+// Every response, redirects included, leaves with the safety headers and the
+// noindex rules for the CMS, private trip links and the API proxy.
+export const handle: Handle = async (input) => withSafetyHeaders(await route(input), input.event.url.pathname);

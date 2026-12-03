@@ -1,5 +1,6 @@
 import { SITE_URL } from '$lib/config/env';
 import { safeSiteOrigin } from '$lib/seo-policy';
+import { robotsTxt } from '$lib/robots';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -16,53 +17,10 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
     // Fall through to the configured public origin and the safe default of indexing.
   }
   const origin = safeSiteOrigin(canonicalBase || SITE_URL, url.origin);
-  const body = indexingEnabled
-    ? `User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /api/
-Disallow: /trip/
-Disallow: /shortlist
-Disallow: /enquiry
-Disallow: /booking/
-Disallow: /quote/
-Disallow: /guest-details/
-
-Sitemap: ${origin}/sitemap.xml
-
-# AI assistants are welcome to read the public site: an answer about a Tanzania
-# safari that cites our pages is worth more than hiding them. Same rules as above.
-User-agent: GPTBot
-User-agent: OAI-SearchBot
-User-agent: ChatGPT-User
-User-agent: ClaudeBot
-User-agent: Claude-SearchBot
-User-agent: anthropic-ai
-User-agent: PerplexityBot
-User-agent: Google-Extended
-User-agent: Applebot-Extended
-User-agent: Amazonbot
-User-agent: Bytespider
-User-agent: CCBot
-Allow: /
-Disallow: /admin
-Disallow: /api/
-Disallow: /trip/
-Disallow: /shortlist
-Disallow: /enquiry
-Disallow: /booking/
-Disallow: /quote/
-Disallow: /guest-details/
-`
-    : `User-agent: *
-Disallow: /
-`;
-  return new Response(
-    body,
-    {
-      headers: {
-        'Content-Type': 'text/plain'
-      }
+  return new Response(robotsTxt(origin, indexingEnabled), {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600'
     }
-  );
+  });
 };

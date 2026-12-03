@@ -1,4 +1,5 @@
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { Lodge } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 
@@ -7,7 +8,7 @@ import { cachedJson } from '$lib/cache';
 export const load: PageLoad = async ({ fetch }) => {
   try {
     const body = await cachedJson<{ data?: { items?: Lodge[] } }>('/api/lodges?status=published&limit=200', fetch);
-    return { lodges: body?.data?.items ?? [], loadFailed: false };
+    return withImageMeta(fetch, { lodges: body?.data?.items ?? [], loadFailed: false });
   } catch {
     // fall through to the error state
   }

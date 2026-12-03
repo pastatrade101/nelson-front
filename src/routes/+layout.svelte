@@ -20,6 +20,7 @@
   import { cdnUrl } from '$lib/img';
   import { SITE_URL } from '$lib/config/env';
   import { canonicalForPath, isPrivateOrUtilityPath, resolvePageSeo, safeSiteOrigin } from '$lib/seo-policy';
+  import { CARD_DESCRIPTION_MAX, clampDescription, fitTitle } from '$lib/seo-text';
   import type { LayoutData } from './$types';
 
   export let data: LayoutData;
@@ -35,6 +36,7 @@
   import { initCurrency } from '$lib/currency';
   import { trackEvent, trackPageView } from '$lib/analytics';
   import { loadClarity } from '$lib/clarity';
+  import { afterLoad } from '$lib/afterLoad';
   import { googleTagBody, googleTagHead, tagId, verificationCode, type GoogleTagIds } from '$lib/googleTag';
   import { openEnquiry } from '$lib/enquiry';
   import { captureAttribution } from '$lib/attribution';
@@ -71,6 +73,13 @@
   $: seoDescription = seoOverride?.meta_description?.trim() || defaultSeo.description;
   $: seoOgTitle = seoOverride?.og_title?.trim() || seoOverride?.title?.trim() || defaultSeo.title;
   $: seoOgDescription = seoOverride?.og_description?.trim() || seoOverride?.meta_description?.trim() || defaultSeo.description;
+  // What search results show: the same words, fitted to their length limits
+  // (a long title loses its brand suffix; a long description ends at a sentence
+  // or word). Social cards keep the full title and up to 200 characters.
+  // The homepage keeps its whole title: it is where searches for the brand land.
+  $: searchTitle = path === '/' ? seoTitle.replace(/\s+/g, ' ').trim() : fitTitle(seoTitle, siteName);
+  $: searchDescription = clampDescription(seoDescription);
+  $: cardDescription = clampDescription(seoOgDescription, CARD_DESCRIPTION_MAX);
   $: canonicalUrl = canonicalForPath(siteOrigin, path, seoOverride?.canonical_url);
   $: defaultOgImage = settingText(publicSettings, 'default_og_image_url') || '/emnel-icon.png';
   $: socialImage = absoluteUrl(seoOverride?.og_image_url?.trim() || defaultSeo.image || defaultOgImage, siteOrigin);
@@ -97,6 +106,13 @@
   $: googleHead = !isAdmin && productionHost ? googleTagHead(tagIds) : '';
   $: googleBody = !isAdmin && productionHost ? googleTagBody(tagIds) : '';
   $: orgUrl = `${siteOrigin}/`;
+  const mediaOrigin = (() => {
+    try {
+      return publicEnv.PUBLIC_MEDIA_CDN_URL ? new URL(publicEnv.PUBLIC_MEDIA_CDN_URL).origin : '';
+    } catch {
+      return '';
+    }
+  })();
   $: seoStructured = seoOverride?.structured_data && !Array.isArray(seoOverride.structured_data)
     ? seoOverride.structured_data
     : null;
@@ -230,7 +246,9 @@
 
   // Clarity records sessions, so unlike the Google tag it stays fully gated on
   // an explicit grant — it has no cookieless mode to fall back to.
-  $: if (browser && $consent === 'granted') loadClarityIfReady();
+  // It waits for the page to finish loading (or the first tap/scroll), as the
+  // Google tags do, so its script is not part of the first screen.
+  $: if (browser && $consent === 'granted') afterLoad(loadClarityIfReady);
 
   // One page_view per navigation (initial + every client-side route change,
   // incl. back/forward). Deduped + query-stripped inside trackPageView. Public
@@ -292,10 +310,10 @@
 
 <svelte:head>
   {#if !isAdmin && !isPrivateOrUtility}
-    <title>{seoTitle}</title>
-    <meta name="description" content={seoDescription} />
+    <title>{searchTitle}</title>
+    <meta name="description" content={searchDescription} />
     <meta property="og:title" content={seoOgTitle} />
-    <meta property="og:description" content={seoOgDescription} />
+    <meta property="og:description" content={cardDescription} />
     <meta property="og:type" content={defaultSeo.type ?? 'website'} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:url" content={canonicalUrl} />
@@ -303,7 +321,7 @@
     <meta property="og:image:alt" content={defaultSeo.imageAlt || seoOgTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={seoOgTitle} />
-    <meta name="twitter:description" content={seoOgDescription} />
+    <meta name="twitter:description" content={cardDescription} />
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={defaultSeo.imageAlt || seoOgTitle} />
     <link rel="canonical" href={canonicalUrl} />
@@ -315,6 +333,9 @@
     <meta name="google-site-verification" content={gscCode} />
   {/if}
   {#if googleHead}{@html googleHead}{/if}
+  <!-- Photos and the hero video come from the media CDN: open that connection
+       early (no crossorigin: images are plain requests). -->
+  {#if mediaOrigin}<link rel="preconnect" href={mediaOrigin} />{/if}
   {#if $branding.favicon_url}
     <link rel="icon" href={cdnUrl($branding.favicon_url)} />
   {/if}

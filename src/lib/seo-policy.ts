@@ -63,7 +63,8 @@ export const canonicalForPath = (origin: string, path: string, override?: string
   return `${origin}${path === '/' ? '/' : path.replace(/\/+$/, '')}`;
 };
 
-const staticSeo: Record<string, Pick<ResolvedPageSeo, 'title' | 'description'>> = {
+/** Search titles and descriptions of the fixed pages (also the lines llms.txt gives them). */
+export const staticSeo: Record<string, Pick<ResolvedPageSeo, 'title' | 'description'>> = {
   '/tours': {
     title: 'Safari Itineraries | Emnel Adventures',
     description: 'Browse and filter private Tanzania safari itineraries by destination, experience, length, price and comfort level.'

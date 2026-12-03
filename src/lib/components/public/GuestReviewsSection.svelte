@@ -52,7 +52,7 @@
       <div class={`grid ${gridCols}`}>
         {#each reviews as review}
           <article class="review-card min-h-[430px] border-b border-ink/10 p-8 lg:border-b-0 lg:border-r lg:p-10">
-            <div class="flex gap-1 text-emnel-gold" aria-label={`${review.rating} star review`}>
+            <div class="flex gap-1 text-emnel-gold" role="img" aria-label={`${review.rating} star review`}>
               {#each Array(5) as _, i}
                 <Star size={18} fill={i < review.rating ? 'currentColor' : 'none'} strokeWidth={1.7} />
               {/each}

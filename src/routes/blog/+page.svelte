@@ -4,6 +4,10 @@
   import SectionHeader from '$lib/components/public/SectionHeader.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import EmptyState from '$lib/components/public/EmptyState.svelte';
+  import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { SITE_URL } from '$lib/config/env';
+  import { collectionLd } from '$lib/seo';
+  import { page } from '$app/stores';
   import type { BlogPost } from '$lib/types';
   import type { PageData } from './$types';
 
@@ -12,7 +16,12 @@
   // posts + loadFailed are SSR-loaded in +page.ts.
   $: posts = (data.posts ?? []) as BlogPost[];
   $: loadFailed = data.loadFailed;
+  $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
 </script>
+
+{#if posts.length}
+  <JsonLd data={collectionLd(origin, '/blog', 'Travel Notes', posts.map((p) => ({ name: p.title, path: `/blog/${p.slug}` })))} />
+{/if}
 
 
 <section class="container-shell py-14">

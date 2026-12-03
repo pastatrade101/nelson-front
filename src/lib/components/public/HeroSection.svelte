@@ -61,7 +61,6 @@
   // client's video plays.
   $: providedImage =
     imageUrl && /^(https?:\/\/|\/\/|\/|data:)/i.test(imageUrl.trim()) ? imageUrl.trim() : '';
-  $: posterImage = providedImage;
 
   // Background video can be either a direct, browser-playable file OR a
   // YouTube/Vimeo link. A raw <video> element can only play a file — pasting a
@@ -75,10 +74,13 @@
   // The embed is added after hydration (it is decoration, not content) so the
   // player can be told this page's origin and report its progress.
   let origin = '';
+  // YouTube's privacy-enhanced player: no YouTube cookies on the visitor's browser
+  // (browsers flag third-party cookies), same player and same postMessage API.
+  const YT_HOST = 'https://www.youtube-nocookie.com';
   $: embedVideo = !origin
     ? ''
     : ytId
-      ? `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&enablejsapi=1&origin=${encodeURIComponent(origin)}`
+      ? `${YT_HOST}/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&enablejsapi=1&origin=${encodeURIComponent(origin)}`
       : vimeoId
         ? `https://player.vimeo.com/video/${vimeoId}?autoplay=1&muted=1&loop=1&background=1`
         : '';
@@ -100,7 +102,7 @@
     // Ask the player to report its state (the protocol its own IFrame API uses),
     // and to say when it loads a module — captions arrive that way, sometimes
     // well after playback starts and again when the video loops.
-    videoFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com');
+    videoFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_HOST);
     playerCommand('addEventListener', ['onApiChange']);
     playerCommand('addEventListener', ['onStateChange']);
     // A player that never reports (scripts blocked) is shown once its chrome has surely gone.
@@ -109,14 +111,14 @@
   // It also shows the video's captions over the hero ("as the sun rises in
   // Tanzania you…"); a background video has no use for them.
   const playerCommand = (func: string, args: unknown[] = []) =>
-    videoFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), 'https://www.youtube.com');
+    videoFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), YT_HOST);
   const hideCaptions = () => {
     playerCommand('unloadModule', ['captions']);
     playerCommand('unloadModule', ['cc']);
   };
   let lastCaptionCheck = -Infinity;
   const onPlayerMessage = (event: MessageEvent) => {
-    if (event.origin !== 'https://www.youtube.com' || typeof event.data !== 'string') return;
+    if (event.origin !== YT_HOST || typeof event.data !== 'string') return;
     try {
       const message = JSON.parse(event.data) as { event?: string; info?: unknown };
       heard = true;
@@ -139,9 +141,28 @@
     } catch { /* not the player's message */ }
   };
   onMount(() => {
-    origin = window.location.origin;
+    // The player (about 900 KB of YouTube script) starts once the page has
+    // loaded and the browser is idle, so it never competes with the photo,
+    // text and app code. The photo shows until the video has played cleanly.
+    let idle: number | undefined;
+    const start = () => {
+      const begin = () => { origin = window.location.origin; };
+      idle = typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback(begin, { timeout: 3000 })
+        : (setTimeout(begin, 300) as unknown as number);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
     window.addEventListener('message', onPlayerMessage);
-    return () => { window.removeEventListener('message', onPlayerMessage); clearTimeout(revealTimer); };
+    return () => {
+      window.removeEventListener('load', start);
+      if (idle !== undefined) {
+        if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+        else clearTimeout(idle);
+      }
+      window.removeEventListener('message', onPlayerMessage);
+      clearTimeout(revealTimer);
+    };
   });
 
   // Scroll roughly one viewport down when the "scroll" cue is tapped.
@@ -166,17 +187,23 @@
   {/if}
   <!-- A direct video file plays over the image. -->
   {#if fileVideo}
-    <!-- svelte-ignore a11y-media-has-caption -->
-    <video
-      class="absolute inset-0 h-full w-full object-cover"
-      style={`object-position:${imagePosition}`}
-      src={cdnUrl(fileVideo)}
-      poster={cdnUrl(posterImage) || undefined}
-      autoplay
-      muted
-      loop
-      playsinline
-    ></video>
+    <!-- Starts after the page has loaded (see onMount) and fades in once it is
+         actually playing; the photo beneath is the poster, at its right size. -->
+    {#if origin}
+      <!-- svelte-ignore a11y-media-has-caption -->
+      <video
+        class={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${videoShown ? 'opacity-100' : 'opacity-0'}`}
+        style={`object-position:${imagePosition}`}
+        src={cdnUrl(fileVideo)}
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        aria-hidden="true"
+        on:playing={() => (videoShown = true)}
+      ></video>
+    {/if}
   {:else if embedVideo}
     <!-- A YouTube/Vimeo link embeds as a background iframe, scaled to cover — and
          a quarter larger again, so the bands where YouTube can still flash its

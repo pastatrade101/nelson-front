@@ -3,11 +3,8 @@
   import type { PageData } from './$types';
   export let data: PageData;
 </script>
-<svelte:head>
-  <title>Request a free tailor-made safari quote | Emnel Adventures</title>
-  <meta name="description" content="Request a free, tailor-made safari quote from Emnel Adventures in four quick steps: your trip, travellers, budget and contact details. No obligation to book." />
-  <link rel="canonical" href="https://www.emneladventures.com/plan-my-trip" />
-</svelte:head>
+<!-- Title, description and canonical come from the layout: the CMS page-SEO
+     entry for /plan-my-trip is what editors change. -->
 <section class="bg-savanna/35">
   <div class="container-shell py-10 md:py-16">
     <header class="mb-8 max-w-3xl md:mb-10">

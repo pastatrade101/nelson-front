@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
+import { withImageMeta } from '$lib/responsiveImage';
 import type { Destination, Lodge, Tour, TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { categoryForStyle } from '$lib/styleLinks';
@@ -83,5 +84,5 @@ export const load: PageLoad = async ({ fetch, params }) => {
   // that style's tours rather than a looser persona match.
   const category = categoryForStyle(style, categories);
 
-  return { style, others, tours, lodges, destinations, faqs, categorySlug: category?.slug ?? null };
+  return withImageMeta(fetch, { style, others, tours, lodges, destinations, faqs, categorySlug: category?.slug ?? null }, [style.hero_image_url, style]);
 };
