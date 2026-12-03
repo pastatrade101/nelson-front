@@ -1,5 +1,7 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleFetch } from '@sveltejs/kit';
+import { env as privateEnv } from '$env/dynamic/private';
 import { findRedirect, loadSitePages, type SitePage } from '$lib/siteIndex';
+import { isApiCall, visitorAddress } from '$lib/visitor-address';
 import { redirectFor, wwwRedirectFor } from '$lib/redirects';
 import { withSafetyHeaders } from '$lib/response-headers';
 
@@ -78,3 +80,30 @@ const route: Handle = async ({ event, resolve }) => {
 // Every response, redirects included, leaves with the safety headers and the
 // noindex rules for the CMS, private trip links and the API proxy.
 export const handle: Handle = async (input) => withSafetyHeaders(await route(input), input.event.url.pathname);
+
+const backendOrigin = (() => {
+  try {
+    return new URL(privateEnv.BACKEND_ORIGIN || 'http://127.0.0.1:5000').origin;
+  } catch {
+    return '';
+  }
+})();
+
+// Each API call made while a page renders names the visitor it is for, so the
+// API's per-address limit applies per visitor, not to the whole site at once
+// (see $lib/visitor-address).
+export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
+  if (!request.headers.has('x-forwarded-for') && isApiCall(new URL(request.url), event.url.origin, backendOrigin)) {
+    const address = visitorAddress(event.request.headers, () => event.getClientAddress());
+    if (address) {
+      try {
+        request.headers.set('x-forwarded-for', address);
+      } catch {
+        const headers = new Headers(request.headers);
+        headers.set('x-forwarded-for', address);
+        request = new Request(request, { headers });
+      }
+    }
+  }
+  return fetch(request);
+};
