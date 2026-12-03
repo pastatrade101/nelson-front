@@ -7,6 +7,8 @@ import {
   hubPairs,
   memberIds,
   menuColumns,
+  menuCountries,
+  menuHubs,
   pairsFor,
   regionSlug
 } from '../src/lib/destinationHubs.ts';
@@ -76,6 +78,34 @@ test('a published region page takes over its region\'s link', () => {
   const tree = [...TREE, rec('northern-circuit', 'region', 'tanzania', 'Northern Circuit', 'tanzania', 1, { name: 'Northern Circuit' })];
   const tz = menuColumns(buildHubs(tree))[0];
   assert.equal(tz.links[0].href, '/destinations/tanzania/northern-circuit');
+});
+
+test('menu rows carry their own photo and text; regions list their places', () => {
+  const photo = (slug, text) => ({ main_image_url: `https://cdn.test/${slug}.jpg`, main_image_url_thumbnail: `https://cdn.test/${slug}-t.webp`, short_description: text });
+  const tree = TREE.map((d) =>
+    d.slug === 'tarangire-national-park' ? { ...d, ...photo(d.slug, 'Elephants  and baobabs.') }
+      : d.slug === 'mafia-island' ? { ...d, ...photo(d.slug, 'Whale sharks.') }
+        : d.slug === 'tanzania' ? { ...d, ...photo(d.slug, 'The Serengeti and more.') }
+          : d
+  );
+  const [tz] = menuHubs(buildHubs(tree));
+  const northern = tz.links[0];
+  assert.equal(northern.note, 'Arusha, Tarangire, Serengeti', 'park names shortened, gateway left out');
+  assert.equal(northern.description, 'Arusha National Park, Tarangire National Park, Serengeti National Park');
+  assert.equal(northern.image, 'https://cdn.test/tarangire-national-park.jpg', 'the first place with a photo covers the region');
+  assert.equal(northern.thumb, 'https://cdn.test/tarangire-national-park-t.webp');
+  const mafia = tz.links.find((l) => l.label === 'Mafia Island');
+  assert.equal(mafia.note, 'Whale sharks.');
+  assert.equal(tz.links[1].image, '', 'no photo on file: none invented');
+  assert.equal(tz.image, 'https://cdn.test/tanzania.jpg');
+  assert.equal(tz.description, 'The Serengeti and more.');
+  assert.equal(tz.count, 7);
+  assert.equal(new Set(tz.links.map((l) => l.key)).size, tz.links.length, 'keys are unique');
+});
+
+test('the menu groups hubs by country, in order', () => {
+  const groups = menuCountries(menuHubs(buildHubs(TREE)));
+  assert.deepEqual(groups.map((g) => [g.country, g.hubs.map((h) => h.key)]), [['Tanzania', ['tanzania', 'zanzibar']], ['Kenya', ['kenya']]]);
 });
 
 test('breadcrumbs: Destinations › Hub › Region › Place, unpublished levels as text', () => {

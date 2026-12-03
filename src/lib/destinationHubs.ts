@@ -132,30 +132,111 @@ export const regionHref = (hub: HubGroup, region: RegionGroup): string =>
 
 export type MenuColumn = { key: HubKey; label: string; href: string; links: { label: string; href: string }[] };
 
+/** One link in the Destinations menu, with what its row and preview show. */
+export type MenuLink = {
+  key: string;
+  label: string;
+  href: string;
+  /** The original photo (its smaller sizes derive from it) and its thumbnail. */
+  image: string;
+  thumb: string;
+  /** One line under the name: a region's places, or a place's own short description. */
+  note: string;
+  /** The preview's text: the record's short description, or a region's places. */
+  description: string;
+};
+
+/** A hub in the Destinations menu: its own photo and text for the preview, and its links. */
+export type MenuHub = {
+  key: HubKey;
+  label: string;
+  href: string;
+  country: string;
+  /** Places, routes and gateways published in the hub. */
+  count: number;
+  image: string;
+  thumb: string;
+  description: string;
+  links: MenuLink[];
+};
+
+const photoOf = (d: TreeNode | null | undefined) => ({
+  image: d?.main_image_url || d?.image_url || '',
+  thumb: d?.main_image_url_thumbnail || d?.image_url_thumbnail || ''
+});
+const hasPhoto = (d: TreeNode) => Boolean(d.main_image_url || d.image_url);
+const text = (value: string | null | undefined) => (value ?? '').replace(/\s+/g, ' ').trim();
+/** "Serengeti National Park" -> "Serengeti", for a list of names on one line. */
+const shortName = (name: string) => name.replace(/\s+(National Park|National Reserve|Game Reserve|Conservation Area)$/i, '');
+
 /**
- * The Destinations menu: one column per hub with something published. A
+ * The Destinations menu: one entry per hub with something published. A
  * region with several places is one link; a region with one place links that
  * place; gateways (Arusha, Moshi, Nairobi) are listed by name at the end.
+ * Photos and text come from the same records, so nothing is written here.
  */
-export function menuColumns(hubs: HubGroup[]): MenuColumn[] {
+export function menuHubs(hubs: HubGroup[]): MenuHub[] {
   return hubs
-    .map((hub) => {
-      const links: { label: string; href: string }[] = [];
+    .map((hub): MenuHub => {
+      const links: MenuLink[] = [];
       const gateways: TreeNode[] = [];
+      const placeLink = (d: TreeNode): MenuLink => ({
+        key: `p:${d.id}`,
+        label: d.name,
+        href: destinationPath(d),
+        ...photoOf(d),
+        note: text(d.short_description),
+        description: text(d.short_description)
+      });
       for (const region of hub.regions) {
         const places = region.items.filter((d) => {
           if (d.kind !== 'gateway') return true;
           gateways.push(d);
           return false;
         });
-        if (region.record || places.length > 1) links.push({ label: region.label, href: regionHref(hub, region) });
-        else if (places.length === 1) links.push({ label: places[0].name, href: destinationPath(places[0]) });
+        if (region.record || places.length > 1) {
+          const cover = region.record && hasPhoto(region.record) ? region.record : places.find(hasPhoto) ?? null;
+          links.push({
+            key: `r:${hub.key}:${region.slug}`,
+            label: region.label,
+            href: regionHref(hub, region),
+            ...photoOf(cover),
+            note: places.map((d) => shortName(d.name)).join(', '),
+            description: text(region.record?.short_description) || places.map((d) => d.name).join(', ')
+          });
+        } else if (places.length === 1) links.push(placeLink(places[0]));
       }
-      for (const gateway of gateways) links.push({ label: gateway.name, href: destinationPath(gateway) });
-      return { key: hub.key, label: hub.label, href: hubHref(hub), links };
+      for (const gateway of gateways) links.push(placeLink(gateway));
+      const cover = hub.record && hasPhoto(hub.record) ? photoOf(hub.record) : links.find((l) => l.image) ?? { image: '', thumb: '' };
+      return {
+        key: hub.key,
+        label: hub.label,
+        href: hubHref(hub),
+        country: hub.country,
+        count: hub.count,
+        image: cover.image,
+        thumb: cover.thumb,
+        description: text(hub.record?.short_description),
+        links
+      };
     })
-    .filter((column) => column.links.length || hubs.find((h) => h.key === column.key)?.record);
+    .filter((entry) => entry.links.length || hubs.find((h) => h.key === entry.key)?.record);
 }
+
+/** The menu as plain links: one column per hub. */
+export const menuColumns = (hubs: HubGroup[]): MenuColumn[] =>
+  menuHubs(hubs).map(({ key, label, href, links }) => ({ key, label, href, links: links.map(({ label, href }) => ({ label, href })) }));
+
+/** The hubs grouped by country, in the brief's order: one menu column per country. */
+export const menuCountries = (entries: MenuHub[]): { country: string; hubs: MenuHub[] }[] => {
+  const groups: { country: string; hubs: MenuHub[] }[] = [];
+  for (const entry of entries) {
+    const group = groups.find((g) => g.country === entry.country);
+    if (group) group.hubs.push(entry);
+    else groups.push({ country: entry.country, hubs: [entry] });
+  }
+  return groups;
+};
 
 export type Crumb = { name: string; path: string | null };
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { browser } from '$app/environment';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -7,7 +7,7 @@
   import { fade, fly } from 'svelte/transition';
   import MegaMenu from './MegaMenu.svelte';
   import DestinationsMenu from './DestinationsMenu.svelte';
-  import { buildHubs, menuColumns, type TreeNode } from '$lib/destinationHubs';
+  import { buildHubs, menuHubs, type TreeNode } from '$lib/destinationHubs';
   import { TIER_KEYS, TIER_LABELS, tierLabel, tourTierLabel } from '$lib/tiers';
   import CurrencySelector from './CurrencySelector.svelte';
   import { canonicalHref } from '$lib/redirects';
@@ -200,7 +200,9 @@
   export let countries: string[] = [];
   /** Published destinations with their hub and region (layout data): the Destinations menu. */
   export let destinationTree: TreeNode[] = [];
-  $: destinationMenu = menuColumns(buildHubs(destinationTree));
+  $: destinationMenu = menuHubs(buildHubs(destinationTree));
+  // Every place, route and gateway (hubs and regions are groupings, not places).
+  $: destinationTotal = destinationTree.filter((d) => d.kind !== 'hub' && d.kind !== 'region').length;
   $: countryHubs = countries.map((c) => ({
     label: `${c} Safaris`,
     href: canonicalHref(`/${c.toLowerCase().replace(/\s+/g, '-')}-safaris`),
@@ -296,8 +298,59 @@
   $: supportEmail = settingText(s, 'contact_email') || 'hello@emneladventures.com';
   $: supportPhone = settingText(s, 'contact_phone') || waNumber;
 
+  // ── Desktop dropdowns ───────────────────────────────────────────────────
+  // A mouse opens a menu after a short pause on it (90ms, so crossing the bar
+  // opens nothing) and closes it 200ms after leaving (so a corner cut on the
+  // way down does not). With one menu already open, the next opens at once.
+  // Clicking the chevron pins the menu open until it is clicked again, Escape
+  // is pressed, focus or a click goes elsewhere, or a page opens. Touch never
+  // opens on hover: a tap on the chevron does.
+  let pinned = false;
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  $: if (!openDropdown) pinned = false;
+
+  const hoverOpen = (event: PointerEvent, key: DropdownKey) => {
+    if (event.pointerType !== 'mouse') return;
+    clearTimeout(hoverTimer);
+    if (openDropdown === key) return;
+    if (openDropdown) {
+      pinned = false;
+      openDropdown = key;
+      return;
+    }
+    hoverTimer = setTimeout(() => (openDropdown = key), 90);
+  };
+  const hoverClose = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    clearTimeout(hoverTimer);
+    if (!pinned) hoverTimer = setTimeout(() => (openDropdown = ''), 200);
+  };
+
   const toggleDropdown = (key: DropdownKey) => {
+    clearTimeout(hoverTimer);
+    if (openDropdown === key && !pinned) {
+      pinned = true;
+      return;
+    }
+    pinned = openDropdown !== key;
     openDropdown = openDropdown === key ? '' : key;
+  };
+
+  // ArrowDown on a chevron opens its menu and moves into it.
+  const chevronKeydown = async (event: KeyboardEvent, key: DropdownKey) => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    clearTimeout(hoverTimer);
+    openDropdown = key;
+    pinned = true;
+    await tick();
+    document.getElementById(`dd-${key}`)?.querySelector<HTMLElement>('a[href]:not([tabindex="-1"])')?.focus();
+  };
+
+  // Tabbing out of an open menu closes it.
+  const dropdownFocusout = (event: FocusEvent, key: DropdownKey) => {
+    const next = event.relatedTarget as Node | null;
+    if (openDropdown === key && next && !(event.currentTarget as HTMLElement).contains(next)) openDropdown = '';
   };
 
   // Always close the mobile drawer (and any open dropdowns) after a navigation,
@@ -334,7 +387,10 @@
     }
   };
   $: setScrollLock(menuOpen);
-  onDestroy(() => setScrollLock(false));
+  onDestroy(() => {
+    setScrollLock(false);
+    clearTimeout(hoverTimer);
+  });
 
   let headerEl: HTMLElement;
 
@@ -474,6 +530,9 @@
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Back to the chevron when focus was inside the menu being closed.
+        const within = (document.activeElement as HTMLElement | null)?.closest?.('.nav-dropdown');
+        if (openDropdown && within) within.querySelector<HTMLElement>('[aria-controls]')?.focus();
         openDropdown = '';
         menuOpen = false;
       }
@@ -548,7 +607,15 @@
           {@const active = isActive(path, item.href)}
           {#if item.dropdown}
             <!-- svelte-ignore a11y-no-static-element-interactions -->
-            <div class="nav-dropdown relative flex after:absolute after:inset-x-0 after:top-full after:h-px after:content-['']" on:mouseenter={() => (openDropdown = item.dropdown ?? '')} on:mouseleave={() => (openDropdown = '')}>
+            <!-- The Destinations menu hangs from the header itself (centred on the
+                 page), so its item is not a positioning box; the others hang from
+                 their item, with a 1px bridge over the bar's border. -->
+            <div
+              class={`nav-dropdown flex ${item.dropdown === 'destinations' && destinationMenu.length ? '' : "relative after:absolute after:inset-x-0 after:top-full after:h-px after:content-['']"}`}
+              on:pointerenter={(event) => item.dropdown && hoverOpen(event, item.dropdown)}
+              on:pointerleave={hoverClose}
+              on:focusout={(event) => item.dropdown && dropdownFocusout(event, item.dropdown)}
+            >
               <div class="flex items-stretch">
                 <a
                   class={`relative inline-flex items-center gap-1 rounded whitespace-nowrap px-2 py-8 text-[15px] 2xl:px-2.5 font-medium transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40 ${active ? 'text-emnel-gold' : 'text-white/70'}`}
@@ -566,13 +633,14 @@
                   aria-controls={`dd-${item.dropdown}`}
                   aria-label={`${item.label} menu`}
                   on:click|stopPropagation={() => item.dropdown && toggleDropdown(item.dropdown)}
+                  on:keydown={(event) => item.dropdown && chevronKeydown(event, item.dropdown)}
                 >
                   <ChevronDown size={15} strokeWidth={2.6} class={`transition-transform ${openDropdown === item.dropdown ? 'rotate-180' : ''}`} />
                 </button>
               </div>
 
               {#if item.dropdown === 'destinations' && destinationMenu.length}
-                <DestinationsMenu columns={destinationMenu} open={openDropdown === 'destinations'} />
+                <DestinationsMenu hubs={destinationMenu} total={destinationTotal} open={openDropdown === 'destinations'} onClose={() => (openDropdown = '')} />
               {:else if openDropdown === item.dropdown && megaConfig[item.dropdown]}
                 <MegaMenu {...megaConfig[item.dropdown]} />
               {/if}
