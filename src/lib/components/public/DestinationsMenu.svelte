@@ -236,8 +236,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - var(--nav-h, 96px) - 28px);
-    max-height: calc(100dvh - var(--nav-h, 96px) - 28px);
+    max-height: calc(100vh - var(--header-h, var(--nav-h, 96px)) - 28px);
+    max-height: calc(100dvh - var(--header-h, var(--nav-h, 96px)) - 28px);
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid rgb(var(--c-ink) / 0.08);

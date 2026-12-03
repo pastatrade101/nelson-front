@@ -10,6 +10,8 @@
   export let languages: SiteLanguage[] = [];
   /** Full width, for the mobile menu. */
   export let mobile = false;
+  /** Borderless and small, for the thin bar above the main menu. */
+  export let slim = false;
 
   let open = false;
   let root: HTMLElement;
@@ -86,7 +88,9 @@
     <button
       type="button"
       bind:this={trigger}
-      class={`inline-flex min-w-0 items-center gap-2 rounded-none border pl-2.5 pr-2 transition
+      class={slim
+        ? `inline-flex h-8 min-w-0 items-center gap-1.5 px-2 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40 ${open ? 'text-white' : 'text-white/75 hover:text-white'}`
+        : `inline-flex min-w-0 items-center gap-2 rounded-none border pl-2.5 pr-2 transition
         ${mobile ? 'h-11 w-full justify-between bg-surface text-heading shadow-sm' : 'h-10 bg-transparent text-white'}
         ${open ? 'border-emnel-gold ring-2 ring-emnel-gold/25' : mobile ? 'border-ink/12 hover:border-emnel-gold/60' : 'border-white/30 hover:border-emnel-gold/70'}`}
       aria-haspopup="true"
@@ -103,13 +107,17 @@
         }
       }}
     >
-      <span class="text-base leading-none" aria-hidden="true">{localeFlag(selected.locale)}</span>
-      <span class="min-w-0 truncate text-sm font-extrabold">{selected.code.toUpperCase()}</span>
+      <span class={slim ? 'text-sm leading-none' : 'text-base leading-none'} aria-hidden="true">{localeFlag(selected.locale)}</span>
+      {#if slim}
+        <span class="min-w-0 truncate">{selected.native_name}</span>
+      {:else}
+        <span class="min-w-0 truncate text-sm font-extrabold">{selected.code.toUpperCase()}</span>
+      {/if}
       {#if mobile}
         <span class="ml-1 min-w-0 flex-1 truncate text-left text-sm font-medium text-ink/50">{selected.native_name}</span>
       {/if}
-      <span class={`ml-auto shrink-0 ${mobile ? 'text-ink/40' : 'text-white/70'}`}>
-        <ChevronDown size={15} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      <span class={`ml-auto shrink-0 ${mobile ? 'text-ink/40' : slim ? 'text-white/55' : 'text-white/70'}`}>
+        <ChevronDown size={slim ? 14 : 15} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </span>
     </button>
 

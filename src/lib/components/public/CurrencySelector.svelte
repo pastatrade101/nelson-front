@@ -5,6 +5,8 @@
 
   export let compact = false;
   export let mobile = false;
+  /** Borderless and small, for the thin bar above the main menu. */
+  export let slim = false;
 
   const flags: Record<string, string> = {
     USD: '🇺🇸',
@@ -159,7 +161,9 @@
   <button
     type="button"
     bind:this={trigger}
-    class={`inline-flex min-w-0 items-center gap-2 rounded-none border pl-2.5 pr-2 transition
+    class={slim
+      ? `inline-flex h-8 min-w-0 items-center gap-1.5 px-2 text-[13px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40 ${open ? 'text-white' : 'text-white/75 hover:text-white'}`
+      : `inline-flex min-w-0 items-center gap-2 rounded-none border pl-2.5 pr-2 transition
       ${mobile ? 'bg-surface text-heading shadow-sm' : 'bg-transparent text-white'}
       ${open
         ? 'border-emnel-gold ring-2 ring-emnel-gold/25'
@@ -176,19 +180,19 @@
     on:keydown={onTriggerKeydown}
     on:focus={ensureReady}
   >
-    <span class="text-base leading-none" aria-hidden="true">{selected ? flagFor(selected.code, selected.locale) : '🌍'}</span>
-    <span class="min-w-0 truncate text-sm font-extrabold">{selected?.code ?? 'USD'}</span>
+    <span class={slim ? 'text-sm leading-none' : 'text-base leading-none'} aria-hidden="true">{selected ? flagFor(selected.code, selected.locale) : '🌍'}</span>
+    <span class={`min-w-0 truncate ${slim ? '' : 'text-sm font-extrabold'}`}>{selected?.code ?? 'USD'}</span>
     {#if !compact && !mobile && selected?.symbol}
       <span class="text-sm font-semibold text-ink/40">{selected.symbol}</span>
     {/if}
     {#if mobile && selected?.name}
       <span class="ml-1 min-w-0 flex-1 truncate text-left text-sm font-medium text-ink/50">{selected.name}</span>
     {/if}
-    <span class={`ml-auto shrink-0 ${mobile ? 'text-ink/40' : 'text-white/70'}`}>
+    <span class={`ml-auto shrink-0 ${mobile ? 'text-ink/40' : slim ? 'text-white/55' : 'text-white/70'}`}>
       {#if $currency.loading}
         <RefreshCw size={14} class="animate-spin" />
       {:else}
-        <ChevronDown size={15} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={slim ? 14 : 15} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       {/if}
     </span>
   </button>

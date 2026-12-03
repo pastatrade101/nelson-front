@@ -28,6 +28,7 @@
   import { branding } from '$lib/branding';
   import { cdnUrl } from '$lib/img';
   import { publicSettings, settingText } from '$lib/settings';
+  import { businessHours } from '$lib/businessHours';
   import SocialIcon from './SocialIcon.svelte';
   import WhatsAppCta from './WhatsAppCta.svelte';
 
@@ -59,7 +60,7 @@
   $: waOwnRow = Boolean(waNumber) && waNumber.replace(/\D/g, '') !== contactPhone.replace(/\D/g, '');
   $: office = [settingText(s, 'office_address'), settingText(s, 'city'), settingText(s, 'country')].filter(Boolean).join(', ');
   $: mapsUrl = settingText(s, 'google_maps_url');
-  $: hours = settingText(s, 'business_hours');
+  $: hours = $businessHours(settingText(s, 'business_hours'));
   $: responseNote = settingText(s, 'default_response_time_message');
   $: tripadvisorUrl = settingText(s, 'tripadvisor_url');
 

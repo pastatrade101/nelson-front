@@ -5,7 +5,7 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { stripLocale } from '$lib/i18n/locale';
-  import { ArrowDownToLine, ArrowRight, BadgeCheck, BedDouble, Binoculars, Camera, ChevronDown, Compass, Gem, Handshake, Headphones, Heart, Home, MapPin, Menu, MessageCircle, Mountain, Plane, Route, Search, ShieldCheck, Sparkles, Tent, Users, Wallet, Waves, X } from '@lucide/svelte';
+  import { ArrowDownToLine, ArrowRight, BadgeCheck, BedDouble, Binoculars, Camera, ChevronDown, Clock, Compass, Gem, Handshake, Headphones, Heart, Home, Mail, MapPin, Menu, MessageCircle, Mountain, Phone, Plane, Route, Search, ShieldCheck, Sparkles, Tent, Users, Wallet, Waves, X } from '@lucide/svelte';
   import { fade, fly } from 'svelte/transition';
   import MegaMenu from './MegaMenu.svelte';
   import DestinationsMenu from './DestinationsMenu.svelte';
@@ -13,6 +13,7 @@
   import { TIER_KEYS, TIER_LABELS, tierLabel, tourTierLabel } from '$lib/tiers';
   import CurrencySelector from './CurrencySelector.svelte';
   import LanguageMenu from './LanguageMenu.svelte';
+  import { businessHours } from '$lib/businessHours';
   import { canonicalHref } from '$lib/redirects';
   import WhatsAppCta from './WhatsAppCta.svelte';
   import { api } from '$lib/api/client';
@@ -303,6 +304,13 @@
   $: supportEmail = settingText(s, 'contact_email') || 'hello@emneladventures.com';
   $: supportPhone = settingText(s, 'contact_phone') || waNumber;
 
+  // ── Desktop top bar: quick contact details, straight from CMS › Settings ──
+  // Each item shows only when it is set; nothing here is a placeholder.
+  $: barPhone = settingText(s, 'contact_phone') || waNumber;
+  $: barPhoneHref = barPhone ? `tel:${barPhone.replace(/[^\d+]/g, '')}` : '';
+  $: barEmail = settingText(s, 'contact_email');
+  $: barHours = $businessHours(settingText(s, 'business_hours'));
+
   // ── Desktop dropdowns ───────────────────────────────────────────────────
   // A mouse opens a menu after a short pause on it (90ms, so crossing the bar
   // opens nothing) and closes it 200ms after leaving (so a corner cut on the
@@ -398,6 +406,7 @@
   });
 
   let headerEl: HTMLElement;
+  let topBarEl: HTMLElement;
 
   onMount(() => {
     /**
@@ -407,12 +416,14 @@
      * just invisible. Measuring rather than hardcoding also covers the header
      * growing when nav labels wrap at middling widths.
      */
+    // --nav-h is the part that stays pinned (the thin top bar above the main
+    // menu scrolls away on desktop); --header-h is the whole header as first seen.
     const publishHeight = () => {
       if (!headerEl) return;
-      document.documentElement.style.setProperty(
-        '--nav-h',
-        `${Math.round(headerEl.getBoundingClientRect().height)}px`
-      );
+      const full = Math.round(headerEl.getBoundingClientRect().height);
+      const root = document.documentElement.style;
+      root.setProperty('--nav-h', `${full - (topBarEl?.offsetHeight ?? 0)}px`);
+      root.setProperty('--header-h', `${full}px`);
     };
     publishHeight();
     const sizeWatcher = new ResizeObserver(publishHeight);
@@ -569,11 +580,49 @@
   });
 </script>
 
-<header bind:this={headerEl} class={`${isHome ? 'fixed' : 'sticky'} inset-x-0 top-0 z-40 border-b text-white transition-[background-color,box-shadow,border-color] duration-[400ms] ease-out ${
+<!-- Desktop: the thin top bar scrolls away and the main menu stays pinned (sticky
+     with its top 36px above the screen; on the homepage the fixed header moves up
+     once scrolled). `top`, not a transform: the entrance animation owns transform. -->
+<header bind:this={headerEl} class={`${isHome ? `fixed top-0 ${scrolled ? 'xl:-top-9' : ''}` : 'sticky top-0 xl:-top-9'} inset-x-0 z-40 border-b text-white transition-[background-color,box-shadow,border-color,top] duration-[400ms] ease-out ${
   transparentHeader
     ? 'border-transparent bg-transparent'
     : `bg-deep-green ${scrolled ? 'border-transparent shadow-[0_8px_28px_rgba(28,26,22,0.20)]' : 'border-white/10'}`
 }`} use:navbarEntrance>
+  <!-- ── desktop top bar: quick contact left · language + currency right ──── -->
+  <div bind:this={topBarEl} class="hidden h-9 border-b border-white/10 xl:block">
+    <div class="container-shell flex h-full items-center justify-between gap-6 text-[13px] text-white/75">
+      <ul class="flex min-w-0 items-center gap-7">
+        {#if barPhone}
+          <li>
+            <a class="inline-flex items-center gap-2 whitespace-nowrap transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40" href={barPhoneHref} aria-label={`${$t('contact_channels.call_us')}: ${barPhone}`}>
+              <Phone size={14} strokeWidth={2} class="shrink-0 text-emnel-gold" aria-hidden="true" />
+              {barPhone}
+            </a>
+          </li>
+        {/if}
+        {#if barEmail}
+          <li>
+            <a class="inline-flex items-center gap-2 whitespace-nowrap transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40" href={`mailto:${barEmail}`} aria-label={`${$t('contact_channels.email_us')}: ${barEmail}`}>
+              <Mail size={14} strokeWidth={2} class="shrink-0 text-emnel-gold" aria-hidden="true" />
+              {barEmail}
+            </a>
+          </li>
+        {/if}
+        {#if barHours}
+          <li class="inline-flex min-w-0 items-center gap-2 whitespace-nowrap">
+            <Clock size={14} strokeWidth={2} class="shrink-0 text-emnel-gold" aria-hidden="true" />
+            <span class="sr-only">{$t('footer.hours')}:</span>
+            <span class="truncate">{barHours}</span>
+          </li>
+        {/if}
+      </ul>
+      <div class="-mr-2 flex shrink-0 items-center gap-1">
+        <LanguageMenu {languages} slim />
+        <CurrencySelector compact slim />
+      </div>
+    </div>
+  </div>
+
   <!-- ── mobile top bar ─────────────────────────────────────────────────── -->
   <!-- 24px sides: the same edges as the page content (.container-shell). -->
   <div class="flex h-[70px] min-w-0 items-center justify-between gap-2 px-6 sm:gap-3 xl:hidden">
@@ -662,9 +711,6 @@
           {/if}
         {/each}
         </nav>
-
-        <LanguageMenu {languages} />
-        <CurrencySelector compact />
 
         <!-- Begin Your Journey CTA — opens the enquiry modal -->
         <button
