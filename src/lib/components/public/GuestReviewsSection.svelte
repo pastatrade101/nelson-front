@@ -10,6 +10,7 @@
     message: string;
     label: string;
     rating: number;
+    translated: boolean;
   };
 
   export let eyebrow: string | undefined = undefined;
@@ -26,7 +27,8 @@
     country: testimonial.client_country ?? $t('guest_reviews.guest'),
     message: testimonial.message,
     label: testimonial.tours?.title ?? $t('guest_reviews.default_label'),
-    rating: testimonial.rating ?? 5
+    rating: testimonial.rating ?? 5,
+    translated: Boolean(testimonial.translated_from)
   });
 
   // Only ever real, approved testimonials. This used to top up with three
@@ -59,10 +61,11 @@
               {/each}
             </div>
             <blockquote class="mt-10 font-serif text-[22px] italic leading-[1.65] text-heading/88">"{review.message}"</blockquote>
+            {#if review.translated}<p class="mt-4 text-[13px] font-medium text-ink/50">{$t('guest_reviews.translated_from_english')}</p>{/if}
             <div class="mt-10 border-t border-ink/10 pt-6">
               <p class="font-bold text-heading">{review.name}</p>
               <p class="mt-1 text-sm font-medium text-ink/62">{review.country}</p>
-              <p class="mt-4 inline-flex bg-linen px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emnel-gold">{review.label}</p>
+              <p class="mt-4 inline-flex bg-linen px-3 py-1.5 text-[13px] font-semibold leading-snug text-heading/80">{review.label}</p>
             </div>
           </article>
         {/each}

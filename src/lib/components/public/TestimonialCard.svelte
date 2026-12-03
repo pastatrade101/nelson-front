@@ -51,6 +51,7 @@
 
   <!-- quote -->
   <blockquote class="flex-1 text-sm leading-6 text-ink/70">"{testimonial.message}"</blockquote>
+  {#if testimonial.translated_from}<p class="-mt-2 text-xs font-medium text-ink/50">{$t('guest_reviews.translated_from_english')}</p>{/if}
 
   <!-- linked trip -->
   {#if tourTitle}

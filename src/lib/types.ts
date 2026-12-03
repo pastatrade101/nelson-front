@@ -713,6 +713,8 @@ export type Testimonial = {
   status?: 'draft' | 'published' | 'archived';
   is_featured?: boolean;
   sort_order?: number;
+  /** Set by the API when the review is shown translated (the source language, "en"). */
+  translated_from?: string;
 };
 
 // Named travel specialists (SRS v2.0 §5 trust / type 25) — the human face of the

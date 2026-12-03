@@ -150,6 +150,7 @@
                     </div>
                   {/if}
                   <blockquote class="mt-5 line-clamp-5 flex-1 font-serif text-lg italic leading-7 text-white/86">“{review.message}”</blockquote>
+                  {#if review.translated_from}<p class="mt-3 text-xs font-medium text-white/55">{$t('guest_reviews.translated_from_english')}</p>{/if}
                   <footer class="mt-6 border-t border-white/12 pt-5">
                     <div class="flex items-center gap-3">
                       {#if review.client_image_url}
