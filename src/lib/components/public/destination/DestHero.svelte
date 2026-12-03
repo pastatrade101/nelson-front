@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   /**
    * The top of a destination page: name, the short description and the two
    * ways to start (plan, or chat on WhatsApp) beside the photograph, then a
@@ -35,23 +36,23 @@
 <section class="bg-deep-green text-white">
   <div class="container-shell grid gap-0 lg:grid-cols-2 lg:gap-12 lg:py-14">
     <div class="order-2 py-10 lg:order-1 lg:py-4">
-      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-white/75">
+      <nav aria-label={$t('a11y.breadcrumb')} class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-white/75">
         {#if crumbs.length}
           {#each crumbs as crumb, i (i)}
             {#if i > 0}<span aria-hidden="true">›</span>{/if}
             {#if i === crumbs.length - 1}
               <span class="text-white" aria-current="page">{crumb.name}</span>
             {:else if crumb.path}
-              <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href={crumb.path}>{crumb.name}</a>
+              <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href={$lh(crumb.path)}>{crumb.name}</a>
             {:else}
               <span>{crumb.name}</span>
             {/if}
           {/each}
         {:else}
-          <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href="/destinations">Destinations</a>
+          <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href={$lh('/destinations')}>{$t('nav.destinations')}</a>
           {#if destination.country}
             <span aria-hidden="true">›</span>
-            <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href={countryHub}>{destination.country}</a>
+            <a class="underline decoration-white/30 underline-offset-2 transition hover:text-white" href={$lh(countryHub)}>{destination.country}</a>
           {/if}
           <span aria-hidden="true">›</span>
           <span class="text-white" aria-current="page">{destination.name}</span>
@@ -64,15 +65,15 @@
       {/if}
       <div class="mt-8 hidden flex-wrap gap-3 sm:flex">
         <a class="inline-flex h-12 items-center bg-emnel-gold px-6 text-[15px] font-semibold text-deep-green transition hover:bg-savanna" href={planHref}>
-          Plan my {adjName} {trip}
+          {$t('dest_hero.plan_my', { place: adjName, trip })}
         </a>
         <WhatsAppCta
           variant="ghost"
           context="destination_hero"
           message={`Hello Emnel, I would like help planning a ${destination.name} ${trip}.`}
           className="inline-flex h-12 items-center border border-white/30 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10"
-          label="Chat on WhatsApp"
-        >Chat on WhatsApp</WhatsAppCta>
+          label={$t('dest_hero.chat_whatsapp')}
+        >{$t('dest_hero.chat_whatsapp')}</WhatsAppCta>
       </div>
       {#if shownTrustLine}<p class="mt-6 max-w-[52ch] text-[13px] leading-[1.6] text-white/65">{shownTrustLine}</p>{/if}
     </div>

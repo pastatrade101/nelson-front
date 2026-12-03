@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { ArrowUpRight, MapPin, Timer } from '@lucide/svelte';
   import { fadeUpOnScroll, revealHeading, staggeredCardReveal, tilt } from '$lib/animations';
@@ -20,68 +21,68 @@
   };
 
   // On-brand fallback shown until the Activities CMS content loads (or if empty).
-  const fallbackActivities: ActivityCard[] = [
+  $: fallbackActivities = [
     {
-      badge: 'Popular',
+      badge: $t('popular_activities.badge_popular'),
       badgeTone: 'yellow',
-      duration: 'Approx. 1 hour',
+      duration: $t('popular_activities.a1_duration'),
       image: 'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?auto=format&fit=crop&w=900&q=85',
-      location: 'Serengeti, Tanzania',
+      location: $t('popular_activities.a1_location'),
       price: 599,
-      priceLabel: 'Per person',
-      title: 'Hot Air Balloon Safari',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a1_title'),
+      href: $lh('/destinations')
     },
     {
-      duration: 'Full day',
+      duration: $t('popular_activities.a2_duration'),
       image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=85',
-      location: 'Ngorongoro, Tanzania',
+      location: $t('popular_activities.a2_location'),
       price: 250,
-      priceLabel: 'Per person',
-      title: 'Ngorongoro Crater Game Drive',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a2_title'),
+      href: $lh('/destinations')
     },
     {
-      badge: 'Iconic',
+      badge: $t('popular_activities.badge_iconic'),
       badgeTone: 'red',
-      duration: 'Half to full day',
+      duration: $t('popular_activities.a3_duration'),
       image: 'https://images.unsplash.com/photo-1534177616072-ef7dc120449d?auto=format&fit=crop&w=900&q=85',
-      location: 'Serengeti, Tanzania',
+      location: $t('popular_activities.a1_location'),
       price: 250,
-      priceLabel: 'Per person',
-      title: 'Great Migration Game Drive',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a3_title'),
+      href: $lh('/destinations')
     },
     {
-      duration: 'Half day',
+      duration: $t('popular_activities.a4_duration'),
       image: 'https://images.unsplash.com/photo-1558998708-ce92a9c8da00?auto=format&fit=crop&w=900&q=85',
-      location: 'Zanzibar, Tanzania',
+      location: $t('popular_activities.a4_location'),
       price: 45,
-      priceLabel: 'Per person',
-      title: 'Stone Town & Spice Tour',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a4_title'),
+      href: $lh('/destinations')
     },
     {
-      badge: 'Popular',
+      badge: $t('popular_activities.badge_popular'),
       badgeTone: 'yellow',
-      duration: 'Full day',
+      duration: $t('popular_activities.a2_duration'),
       image: 'https://images.unsplash.com/photo-1534177616072-ef7dc120449d?auto=format&fit=crop&w=900&q=85',
-      location: 'Maasai Mara, Kenya',
+      location: $t('popular_activities.a5_location'),
       price: 40,
-      priceLabel: 'Per person',
-      title: 'Maasai Village Cultural Visit',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a5_title'),
+      href: $lh('/destinations')
     },
     {
-      duration: 'Full day',
+      duration: $t('popular_activities.a2_duration'),
       image: 'https://images.unsplash.com/photo-1589553416260-f586c8f1514f?auto=format&fit=crop&w=900&q=85',
-      location: 'Kilimanjaro, Tanzania',
+      location: $t('popular_activities.a6_location'),
       price: 180,
-      priceLabel: 'Per person',
-      title: 'Kilimanjaro Foothills Day Hike',
-      href: '/destinations'
+      priceLabel: $t('popular_activities.per_person'),
+      title: $t('popular_activities.a6_title'),
+      href: $lh('/destinations')
     }
-  ];
+  ] as ActivityCard[];
 
   const toCard = (a: ActivityRecord): ActivityCard => ({
     badge: a.badge ?? undefined,
@@ -90,18 +91,19 @@
     image: a.image_url || a.hero_image_url || '',
     location: a.location_label || a.destinations?.name || '',
     price: a.price_from ?? undefined,
-    priceLabel: a.price_unit || 'Per person',
+    priceLabel: a.price_unit || $t('popular_activities.per_person'),
     title: a.name,
-    href: a.destinations?.slug ? `/destinations?d=${a.destinations.slug}` : '/tours'
+    href: a.destinations?.slug ? $lh(`/destinations?d=${a.destinations.slug}`) : $lh('/tours')
   });
 
-  let activities: ActivityCard[] = fallbackActivities;
+  let loaded: ActivityCard[] | null = null;
+  $: activities = loaded ?? fallbackActivities;
 
   const loadActivities = async () => {
     try {
       const res = await api.activities.list({ status: 'published', limit: 6 });
       const items = (res.data.items ?? []) as ActivityRecord[];
-      if (items.length) activities = items.map(toCard).slice(0, 6);
+      if (items.length) loaded = items.map(toCard).slice(0, 6);
     } catch {
       // keep the fallback list
     }
@@ -113,10 +115,10 @@
 <section class="bg-surface py-14 md:py-20" use:fadeUpOnScroll={{ y: 18 }}>
   <div class="container-shell">
     <div class="mx-auto max-w-2xl text-center">
-      <p class="font-serif text-xl italic text-clay">Things to do</p>
-      <h2 class="type-h2 mt-2 text-heading" use:revealHeading>Popular Activities</h2>
+      <p class="font-serif text-xl italic text-clay">{$t('popular_activities.eyebrow')}</p>
+      <h2 class="type-h2 mt-2 text-heading" use:revealHeading>{$t('popular_activities.title')}</h2>
       <p class="mx-auto mt-3 max-w-[620px] text-base leading-[1.75] text-ink/70">
-        A curated list of the most-loved experiences across our Tanzania, Kenya & Zanzibar destinations.
+        {$t('popular_activities.intro')}
       </p>
     </div>
 
@@ -171,7 +173,7 @@
                 href={activity.href}
                 class="inline-flex items-center gap-1.5 rounded-none bg-forest px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-deep-green"
               >
-                Explore
+                {$t('cta.explore')}
                 <ArrowUpRight size={16} strokeWidth={2.6} class="transition-transform duration-300 group-hover:translate-x-0.5" />
               </a>
 
@@ -190,9 +192,9 @@
     <div class="mt-10 flex justify-center">
       <a
         class="inline-flex h-12 items-center gap-2 rounded-full bg-forest px-7 font-bold text-white shadow-sm transition hover:bg-deep-green"
-        href="/tours"
+        href={$lh('/tours')}
       >
-        View all activities <ArrowUpRight size={18} strokeWidth={2.6} />
+        {$t('popular_activities.view_all')} <ArrowUpRight size={18} strokeWidth={2.6} />
       </a>
     </div>
   </div>

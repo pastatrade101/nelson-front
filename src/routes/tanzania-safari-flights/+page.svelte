@@ -19,10 +19,11 @@
   import FlightMap from '$lib/components/public/flights/FlightMap.svelte';
   import FlightRouteTable from '$lib/components/public/flights/FlightRouteTable.svelte';
   import FlyInTours from '$lib/components/public/flights/FlyInTours.svelte';
-  import { FLIGHTS_PATH, FLIGHT_PROMISE, TIMEZONE_NOTE, dayMonthYear, guideFaqs, splitGuide, validityText } from '$lib/flights';
+  import { FLIGHTS_PATH, dayMonthYear, guideFaqs, splitGuide, validityText } from '$lib/flights';
   import { hubLd } from '$lib/flightsLd';
   import type { GuideBlock } from '$lib/types';
   import type { PageData } from './$types';
+  import { t, lh } from '$lib/i18n/ui';
 
   export let data: PageData;
 
@@ -34,11 +35,11 @@
 
   $: validity = validityText(hub.valid_from, hub.valid_to);
   $: reviewed = dayMonthYear(hub.reviewed_at);
-  $: dateLine = [validity ? `Schedules ${validity}` : '', reviewed ? `Last reviewed ${reviewed}` : ''].filter(Boolean).join(' · ');
+  $: dateLine = [validity ? $t('flights_page.schedules', { validity }) : '', reviewed ? $t('flights_page.last_reviewed', { date: reviewed }) : ''].filter(Boolean).join(' · ');
 
   $: facts = [
-    flights.airstrips.length ? { label: 'Airstrips served', value: String(flights.airstrips.length) } : null,
-    flights.routes.length ? { label: 'Scheduled routes', value: String(flights.routes.length) } : null,
+    flights.airstrips.length ? { label: $t('flights_page.fact_airstrips'), value: String(flights.airstrips.length) } : null,
+    flights.routes.length ? { label: $t('flights_page.fact_routes'), value: String(flights.routes.length) } : null,
     ...(hub.key_facts ?? []).filter((f) => f?.label && f?.value)
   ]
     .filter((f): f is { label: string; value: string } => Boolean(f))
@@ -79,7 +80,7 @@
 />
 
 <FlightHero
-  crumbs={[{ name: 'Home', path: '/' }, { name: 'Safari flights' }]}
+  crumbs={[{ name: $t('nav.home'), path: '/' }, { name: $t('flights_page.crumb') }]}
   {title}
   answer={hub.answer ?? ''}
   {dateLine}
@@ -95,9 +96,9 @@
       <div class="container-shell max-w-[1100px]">
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:items-start lg:gap-14">
           <div>
-            <h2 id="route-finder-title" class="type-h2 text-heading">Which safari flight do you need?</h2>
+            <h2 id="route-finder-title" class="type-h2 text-heading">{$t('flights_page.finder_title')}</h2>
             <p class="mt-3 max-w-[64ch] text-[15px] leading-[1.7] text-ink/70">
-              Scheduled light-aircraft routes between Arusha, the parks and the coast. {TIMEZONE_NOTE}
+              {$t('flights_page.finder_lead')} {$t('flights.timezone_note')}
             </p>
           </div>
           <div class="mt-8 max-w-[560px] lg:mt-0">
@@ -107,7 +108,7 @@
         <div class="mt-10">
           <FlightRouteTable routes={flights.routes} bind:airstripId={picked} labelledBy="route-finder-title" />
         </div>
-        <p class="mt-6 max-w-[64ch] text-[15px] leading-[1.7] text-ink/75">{FLIGHT_PROMISE}</p>
+        <p class="mt-6 max-w-[64ch] text-[15px] leading-[1.7] text-ink/75">{$t('flights.promise')}</p>
       </div>
     </section>
   {/if}
@@ -116,8 +117,8 @@
     <!-- 5. The airstrips. -->
     <section id="airstrips" class={`${SECTION} border-t border-ink/10 py-14 md:py-20`}>
       <div class="container-shell max-w-[1100px]">
-        <h2 class="type-h2 text-heading">Which airstrip serves which park?</h2>
-        <p class="mt-3 max-w-[64ch] text-[15px] leading-[1.7] text-ink/70">Each airstrip with the area it serves, the drive to camp and the stays nearby.</p>
+        <h2 class="type-h2 text-heading">{$t('flights_page.airstrips_title')}</h2>
+        <p class="mt-3 max-w-[64ch] text-[15px] leading-[1.7] text-ink/70">{$t('flights_page.airstrips_lead')}</p>
         <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {#each flights.airstrips as airstrip (airstrip.id)}
             <li><AirstripCard {airstrip} /></li>
@@ -136,8 +137,8 @@
           <div class={guide.before.length ? 'mt-16' : ''}>
             <FlyInTours
               tours={flights.tours}
-              title={marker?.title?.trim() || 'Which safaris use these flights?'}
-              intro={marker?.intro?.trim() || 'Itineraries that fly between the parks, so you spend the time on game drives rather than on the road.'}
+              title={marker?.title?.trim() || $t('flights_page.tours_title')}
+              intro={marker?.intro?.trim() || $t('flights_page.tours_intro')}
             />
           </div>
         {/if}
@@ -157,12 +158,12 @@
   {#if hub.sources_note || reviewed || validity}
     <section class="border-t border-ink/10 py-10">
       <div class="container-shell max-w-[760px] text-[14px] leading-[1.7] text-ink/65">
-        <h2 class="text-[15px] font-semibold text-heading">Where these schedules come from</h2>
+        <h2 class="text-[15px] font-semibold text-heading">{$t('flights_page.sources_title')}</h2>
         {#if hub.sources_note}<p class="mt-2 whitespace-pre-line">{hub.sources_note}</p>{/if}
         <p class="mt-2">
-          {#if validity}Schedules valid {validity}.{/if}
-          {#if reviewed}Last reviewed {reviewed}.{/if}
-          Times and fares can change; we confirm both when we quote.
+          {#if validity}{$t('flights_page.valid', { validity })}{/if}
+          {#if reviewed}{$t('flights_page.reviewed', { date: reviewed })}{/if}
+          {$t('flights_page.times_change')}
         </p>
       </div>
     </section>
@@ -176,11 +177,11 @@
       variant="ghost"
       context="flights_mobile_bar"
       meta={{ page: 'flights' }}
-      message="Hello Emnel, I would like to plan a fly-in safari."
+      message={$t('flights_page.wa_message')}
       className="inline-flex h-12 w-full items-center justify-center border border-ink/20 text-[15px] font-semibold text-heading"
-      label="WhatsApp"
-    >WhatsApp</WhatsAppCta>
-    <a class="inline-flex h-12 items-center justify-center bg-deep-green text-[15px] font-semibold text-white" href="#plan" on:click={cta(13)}>Plan a fly-in safari</a>
+      label={$t('cta.whatsapp')}
+    >{$t('cta.whatsapp')}</WhatsAppCta>
+    <a class="inline-flex h-12 items-center justify-center bg-deep-green text-[15px] font-semibold text-white" href="#plan" on:click={cta(13)}>{$t('flights_page.plan_fly_in')}</a>
   </div>
 </div>
 

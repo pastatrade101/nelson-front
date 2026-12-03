@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   // "Choose your journey": one card per published travel style, straight from
   // Admin › Travel Styles, so a new or renamed style appears here on its own.
   // The price is the lowest "from" price among the style's real itineraries
@@ -11,11 +12,11 @@
   import ResponsiveImage from './ResponsiveImage.svelte';
   import type { Tour, TravelStyle } from '$lib/types';
 
-  export let eyebrow = 'Travel Styles';
-  export let title = 'Choose Your';
-  export let accentTitle = 'Journey';
-  export let subtitle = 'Start with the kind of trip you have in mind. Every journey is private and planned around your dates, pace and budget.';
-  export let ctaLabel = 'Compare Travel Styles';
+  export let eyebrow: string | undefined = undefined;
+  export let title: string | undefined = undefined;
+  export let accentTitle: string | undefined = undefined;
+  export let subtitle: string | undefined = undefined;
+  export let ctaLabel: string | undefined = undefined;
   export let ctaHref = '/travel-styles';
   export let styles: TravelStyle[] = [];
   /** Published tours, for each style's "from" price. */
@@ -39,14 +40,14 @@
     <div class="container-shell">
       <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
         <div class="max-w-[720px]">
-          <p class="brand-eyebrow">{eyebrow}</p>
+          <p class="brand-eyebrow">{eyebrow ?? $t('journey_styles.eyebrow')}</p>
           <h2 class="type-h2 mt-5 text-heading">
-            {title}{#if accentTitle} <span class="italic text-emnel-gold">{accentTitle}</span>{/if}
+            {title ?? $t('journey_styles.title')}{#if accentTitle !== ''} <span class="italic text-emnel-gold">{accentTitle ?? $t('journey_styles.accent_title')}</span>{/if}
           </h2>
-          {#if subtitle}<p class="mt-5 text-base leading-[1.75] text-ink/70">{subtitle}</p>{/if}
+          {#if subtitle !== ''}<p class="mt-5 text-base leading-[1.75] text-ink/70">{subtitle ?? $t('journey_styles.subtitle')}</p>{/if}
         </div>
-        <a class="inline-flex shrink-0 items-center gap-2 pb-1 text-[12px] font-bold uppercase tracking-[0.18em] text-emnel-gold transition hover:text-heading" href={ctaHref}>
-          {ctaLabel} <ArrowRight size={15} strokeWidth={2.5} />
+        <a class="inline-flex shrink-0 items-center gap-2 pb-1 text-[12px] font-bold uppercase tracking-[0.18em] text-emnel-gold transition hover:text-heading" href={$lh(ctaHref)}>
+          {ctaLabel ?? $t('journey_styles.cta')} <ArrowRight size={15} strokeWidth={2.5} />
         </a>
       </div>
 
@@ -59,7 +60,7 @@
           <li class="journey-card w-[78%] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none">
             <a
               class="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden bg-deep-green p-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold focus-visible:ring-offset-2 lg:p-6"
-              href={`/travel-styles/${card.slug}`}
+              href={$lh(`/travel-styles/${card.slug}`)}
               on:click={() => trackEvent('cta_click', { cta_name: `travel_style_${card.slug}`, cta_location: 'home_choose_journey' })}
             >
               {#if card.image}
@@ -77,7 +78,7 @@
               {#if card.line}<p class="mt-2 line-clamp-2 text-sm leading-[1.6] text-white/80">{card.line}</p>{/if}
               <div class="mt-4 flex items-center justify-between gap-3 border-t border-white/20 pt-4">
                 <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-emnel-gold">
-                  {card.from ? `From ${formatUsd(card.from, $currency)} per person` : 'Price on request'}
+                  {card.from ? $t('journey_styles.from_price', { price: formatUsd(card.from, $currency) }) : $t('journey_styles.price_on_request')}
                 </span>
                 <ArrowRight size={16} strokeWidth={2.4} class="shrink-0 text-white/80 transition group-hover:translate-x-1 group-hover:text-emnel-gold" />
               </div>
@@ -88,15 +89,15 @@
         <li class="journey-card w-[78%] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none">
           <a
             class="group flex aspect-[4/5] flex-col justify-between border border-ink/15 bg-surface p-5 transition hover:border-emnel-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold lg:p-6"
-            href="/plan-my-trip"
+            href={$lh('/plan-my-trip')}
             on:click={() => trackEvent('cta_click', { cta_name: 'travel_style_unsure', cta_location: 'home_choose_journey' })}
           >
-            <p class="eyebrow text-emnel-gold">Not sure yet?</p>
+            <p class="eyebrow text-emnel-gold">{$t('journey_styles.unsure_eyebrow')}</p>
             <div>
-              <h3 class="type-card text-heading">Tell us what you have in mind</h3>
-              <p class="mt-2 text-sm leading-[1.6] text-ink/70">Share your dates, group and budget, and a local specialist will suggest the right journey.</p>
+              <h3 class="type-card text-heading">{$t('journey_styles.unsure_title')}</h3>
+              <p class="mt-2 text-sm leading-[1.6] text-ink/70">{$t('journey_styles.unsure_text')}</p>
               <span class="mt-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-emnel-gold transition group-hover:text-heading">
-                Plan My Safari <ArrowRight size={15} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
+                {$t('cta.plan_my_safari')} <ArrowRight size={15} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
               </span>
             </div>
           </a>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   /**
    * The Destinations menu (desktop). The same links as the hub brief
    * ($lib/destinationHubs.menuHubs): a column per country with its hubs, their
@@ -33,7 +34,7 @@
     'minmax(0, 1.05fr)'
   ].join(' ');
 
-  const places = (n: number) => `${n} ${n === 1 ? 'destination' : 'destinations'}`;
+  const places = (n: number, tr: (key: string, params?: Record<string, number>) => string) => tr('destinations_menu.places', { count: n });
 
   // ── The photograph: the row pointed at, else the first hub ───────────────
   type Shown = Pick<MenuLink, 'key' | 'label' | 'href' | 'image' | 'thumb' | 'description'>;
@@ -119,7 +120,7 @@
   <a
     class="dm-row"
     class:is-shown={pointed?.key === link.key}
-    href={link.href}
+    href={$lh(link.href)}
     on:pointerenter={() => point(link)}
     on:focus={() => point(link)}
   >
@@ -137,16 +138,16 @@
 {#snippet hubBlock(hub: MenuHub, level: 'main' | 'sub', two: boolean)}
   <section class="dm-hub" aria-labelledby={`${id}-${hub.key}`}>
     <svelte:element this={level === 'main' ? 'h2' : 'h3'} class="dm-title" class:dm-title-sub={level === 'sub'} id={`${id}-${hub.key}`}>
-      <a href={hub.href} on:pointerenter={() => point(hub)} on:focus={() => point(hub)}>{hub.label}</a>
-      {#if hub.count}<span class="dm-count">{places(hub.count)}</span>{/if}
+      <a href={$lh(hub.href)} on:pointerenter={() => point(hub)} on:focus={() => point(hub)}>{hub.label}</a>
+      {#if hub.count}<span class="dm-count">{places(hub.count, $t)}</span>{/if}
     </svelte:element>
     {#if hub.links.length}
       <ul class="dm-list" class:dm-list-2={two}>
         {#each hub.links as link (link.key)}<li>{@render row(link)}</li>{/each}
       </ul>
     {/if}
-    <a class="dm-more" href={hub.href}>
-      All {hub.label}
+    <a class="dm-more" href={$lh(hub.href)}>
+      {$t('destinations_menu.all_hub', { name: hub.label })}
       <span class="dm-arrow" aria-hidden="true"><ArrowRight size={14} strokeWidth={2.4} /></span>
     </a>
   </section>
@@ -161,7 +162,7 @@
   class:is-open={open}
   style:--notch-x={notchX ? `${notchX}px` : undefined}
   role="region"
-  aria-label="Destinations"
+  aria-label={$t('nav.destinations')}
   on:keydown={onKeydown}
   on:click={onClick}
 >
@@ -182,13 +183,13 @@
 
       <div class="dm-aside">
         {#if shown}
-          <a class="dm-preview" href={shown.href} tabindex="-1" aria-hidden="true">
+          <a class="dm-preview" href={$lh(shown.href)} tabindex="-1" aria-hidden="true">
             {#key shown.key}
               {#if armed}{@render photo(shown.image, shown.thumb, '380px', 'dm-preview-img')}{/if}
               <span class="dm-caption">
                 <span class="dm-caption-title">{shown.label}</span>
                 {#if shown.description}<span class="dm-caption-text">{shown.description}</span>{/if}
-                <span class="dm-cta">Explore <ArrowRight size={14} strokeWidth={2.4} /></span>
+                <span class="dm-cta">{$t('cta.explore')} <ArrowRight size={14} strokeWidth={2.4} /></span>
               </span>
             {/key}
           </a>
@@ -197,15 +198,15 @@
     </div>
 
     <div class="dm-strip">
-      <a class="dm-strip-link" href="/destinations">
+      <a class="dm-strip-link" href={$lh('/destinations')}>
         <span class="dm-strip-icon" aria-hidden="true"><Compass size={17} strokeWidth={1.8} /></span>
-        {total ? `All ${total} destinations` : 'Every destination'}
+        {total ? $t('destinations_menu.all_total', { total }) : $t('destinations_menu.every_destination')}
         <span class="dm-arrow" aria-hidden="true"><ArrowRight size={15} strokeWidth={2.4} /></span>
       </a>
       <span class="dm-strip-end">
-        <span class="dm-muted">Not sure where to go?</span>
-        <a class="dm-strip-cta" href="/plan-my-trip">
-          Begin your journey
+        <span class="dm-muted">{$t('destinations_menu.not_sure')}</span>
+        <a class="dm-strip-cta" href={$lh('/plan-my-trip')}>
+          {$t('cta.begin_your_journey')}
           <span class="dm-arrow" aria-hidden="true"><ArrowRight size={15} strokeWidth={2.4} /></span>
         </a>
       </span>

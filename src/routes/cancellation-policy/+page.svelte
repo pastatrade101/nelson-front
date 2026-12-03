@@ -1,39 +1,40 @@
 <script lang="ts">
   import LegalLayout from '$lib/components/public/LegalLayout.svelte';
+  import { t, lh } from '$lib/i18n/ui';
 </script>
 
 <LegalLayout
-  title="Cancellation &amp; Refund Policy"
-  updated="October 2026"
-  intro="We keep things fair and transparent. Planning requests are free to cancel, and once your trip is confirmed the exact cancellation terms are always shared with you in writing before any payment."
+  title={$t('cancellation_policy.title')}
+  updated={$t('cancellation_policy.updated')}
+  intro={$t('cancellation_policy.intro')}
 >
-  <h2 class="type-h2">Cancelling a planning request or enquiry</h2>
-  <p>If you have only submitted a planning request or enquiry, there is <strong>nothing to cancel and no charge</strong>. A request is not a booking. If you no longer wish to proceed, simply let your specialist know, or <a href="/contact">contact us</a>, and we will close the enquiry.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_enquiry')}</h2>
+  <p>{$t('cancellation_policy.p_enquiry_a')} <strong>{$t('cancellation_policy.p_enquiry_strong')}</strong>{$t('cancellation_policy.p_enquiry_b')} <a href={$lh('/contact')}>{$t('cancellation_policy.p_enquiry_link')}</a>{$t('cancellation_policy.p_enquiry_c')}</p>
 
-  <h2 class="type-h2">Once your trip is confirmed</h2>
-  <p>When you decide to go ahead, your specialist sends you a written quote and booking confirmation. That document sets out the <strong>specific cancellation and refund terms for your trip</strong>, which depend on the lodges, parks, permits, flights and other suppliers involved. Those confirmed terms govern your booking. The points below explain how cancellations generally work so there are no surprises.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_confirmed')}</h2>
+  <p>{$t('cancellation_policy.p_confirmed_a')} <strong>{$t('cancellation_policy.p_confirmed_strong')}</strong>{$t('cancellation_policy.p_confirmed_b')}</p>
 
-  <h2 class="type-h2">Deposits and supplier costs</h2>
-  <p>Most Tanzania safaris require a deposit to secure lodges, vehicles and permits. Because suppliers commit resources on your behalf, some costs may be non-refundable once paid — for example:</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_deposits')}</h2>
+  <p>{$t('cancellation_policy.p_deposits')}</p>
   <ul>
-    <li><strong>Kilimanjaro park and rescue fees</strong>, which are set by the national park authority and are typically non-refundable once booked.</li>
-    <li><strong>Peak-season lodge deposits</strong> and domestic or international flights, which often carry supplier cancellation charges.</li>
-    <li>Cancellations made closer to your departure date, which usually attract higher charges as suppliers can no longer resell the space.</li>
+    <li><strong>{$t('cancellation_policy.li_kili_strong')}</strong>{$t('cancellation_policy.li_kili_a')}</li>
+    <li><strong>{$t('cancellation_policy.li_peak_strong')}</strong> {$t('cancellation_policy.li_peak_a')}</li>
+    <li>{$t('cancellation_policy.li_late')}</li>
   </ul>
-  <p>Your written quote always states the deposit, the balance due date, and the cancellation charges that apply at each stage.</p>
+  <p>{$t('cancellation_policy.p_quote')}</p>
 
-  <h2 class="type-h2">Changing your trip</h2>
-  <p>Plans change — we understand. We will always do our best to accommodate changes to dates, routing or party size, subject to availability and any supplier fees. Reach out to your specialist as early as possible and we will let you know what is possible and any cost involved.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_changing')}</h2>
+  <p>{$t('cancellation_policy.p_changing')}</p>
 
-  <h2 class="type-h2">Refunds</h2>
-  <p>Where a refund is due under your confirmed terms, we process it promptly and transparently, returning any amounts that suppliers refund to us less any non-recoverable costs already incurred. We will always show you a clear breakdown.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_refunds')}</h2>
+  <p>{$t('cancellation_policy.p_refunds')}</p>
 
-  <h2 class="type-h2">Travel insurance</h2>
-  <p>We strongly recommend comprehensive travel insurance that covers cancellation, curtailment, medical care and repatriation. It is the best protection against unexpected costs if you need to cancel or change your trip.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_insurance')}</h2>
+  <p>{$t('cancellation_policy.p_insurance')}</p>
 
-  <h2 class="type-h2">Circumstances beyond our control</h2>
-  <p>Occasionally events outside anyone's control — extreme weather, park or border closures, or similar — may force a change or cancellation. In those cases we will work with you and our suppliers to reschedule or recover what we can on your behalf.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_beyond')}</h2>
+  <p>{$t('cancellation_policy.p_beyond')}</p>
 
-  <h2 class="type-h2">Contact us</h2>
-  <p>To cancel, change a trip, or ask about refunds, please <a href="/contact">contact us</a> — an Emnel specialist will help you directly.</p>
+  <h2 class="type-h2">{$t('cancellation_policy.h_contact')}</h2>
+  <p>{$t('cancellation_policy.p_contact_a')} <a href={$lh('/contact')}>{$t('cancellation_policy.p_contact_link')}</a> {$t('cancellation_policy.p_contact_b')}</p>
 </LegalLayout>

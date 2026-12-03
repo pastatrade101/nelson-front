@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import { withImageMeta } from '$lib/responsiveImage';
 import { loadFaqsFor } from '$lib/faqEntities';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * Check the experience exists before the page renders, so a dead address
@@ -13,7 +14,9 @@ import { loadFaqsFor } from '$lib/faqEntities';
  * the API itself is unreachable the page still renders and its own fetch
  * retries in the browser.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let res: Response | null = null;
   try {
     res = await fetch(`/api/categories/${encodeURIComponent(params.slug)}`);

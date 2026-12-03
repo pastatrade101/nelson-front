@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   /**
    * The route map (hub block 3): an inline SVG drawn from the airstrips' own
    * latitude and longitude, airstrips as small labelled dots and routes as
@@ -102,9 +103,9 @@
 {#if map.points.length >= 2}
   <figure class="flight-map">
     <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-labelledby="flight-map-title flight-map-desc">
-      <title id="flight-map-title">Safari flight routes between {map.points.length} airstrips</title>
+      <title id="flight-map-title">{$t('flight_map.title', { count: map.points.length })}</title>
       <desc id="flight-map-desc">
-        {map.points.map((p) => airstripLabel(p)).join(', ')}. Positions are drawn to scale from each airstrip's latitude and longitude.
+        {$t('flight_map.desc', { list: map.points.map((p) => airstripLabel(p)).join(', ') })}
       </desc>
       <rect x={view.x} y={view.y} width={view.w} height={view.h} class="land" />
       {#each groups as g (g.id)}
@@ -115,7 +116,7 @@
         <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} class:on={selected && l.touches.includes(selected)} class:off={selected && !l.touches.includes(selected)} />
       {/each}
       {#each map.points as p, i (p.id)}
-        <a href={`#airstrip-${p.slug}`} on:click={(e) => pick(e, p.id)} aria-label={`${airstripLabel(p)}: show its routes`}>
+        <a href={`#airstrip-${p.slug}`} on:click={(e) => pick(e, p.id)} aria-label={$t('flight_map.show_routes', { name: airstripLabel(p) })}>
           <circle cx={p.x} cy={p.y} r="20" class="hit" />
           <circle cx={p.x} cy={p.y} r={selected === p.id ? 9 : 7} class="dot" class:picked={selected === p.id} />
           <text x={labels[i].x} y={labels[i].y} text-anchor={labels[i].anchor} class="label">
@@ -125,7 +126,7 @@
       {/each}
     </svg>
     <figcaption>
-      Tap an airstrip to see its routes in the table below. <a href="#airstrips">Show all airstrips →</a>
+      {$t('flight_map.caption')} <a href="#airstrips">{$t('flight_map.show_all')}</a>
     </figcaption>
   </figure>
 {/if}

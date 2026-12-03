@@ -8,17 +8,18 @@
   import { onMount } from 'svelte';
   import { ArrowRight } from '@lucide/svelte';
   import { page } from '$app/stores';
+  import { t, lh } from '$lib/i18n/ui';
   import { KIND_LABEL, loadSitePages, rankSuggestions, type SitePage } from '$lib/siteIndex';
 
   $: status = $page.status;
   $: notFound = status === 404;
 
-  const HUBS = [
-    { label: 'Safaris', href: '/tours' },
-    { label: 'Travel styles', href: '/travel-styles' },
-    { label: 'Destinations', href: '/destinations' },
-    { label: 'Accommodation', href: '/accommodation' },
-    { label: 'Plan my trip', href: '/plan-my-trip' }
+  $: HUBS = [
+    { label: $t('error_page.hub_safaris'), href: '/tours' },
+    { label: $t('nav.travel_styles'), href: '/travel-styles' },
+    { label: $t('nav.destinations'), href: '/destinations' },
+    { label: $t('error_page.hub_accommodation'), href: '/accommodation' },
+    { label: $t('error_page.hub_plan'), href: '/plan-my-trip' }
   ];
 
   let suggestions: SitePage[] = [];
@@ -37,36 +38,36 @@
 </script>
 
 <svelte:head>
-  <title>{notFound ? 'Page not found' : 'Something went wrong'} | Emnel Adventures</title>
+  <title>{notFound ? $t('error_page.title_not_found') : $t('error_page.title_error')} | Emnel Adventures</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
 <section class="bg-canvas py-20 md:py-28">
   <div class="container-shell grid gap-12 lg:grid-cols-12 lg:gap-16">
     <div class="lg:col-span-5">
-      <p class="eyebrow text-clay">{notFound ? 'Error 404' : `Error ${status}`}</p>
+      <p class="eyebrow text-clay">{notFound ? $t('error_page.code_404') : $t('error_page.code_n', { status })}</p>
       <h1 class="type-h1 mt-4 text-heading">
-        {notFound ? 'This page has moved, or never existed' : 'Something went wrong on our side'}
+        {notFound ? $t('error_page.h_not_found') : $t('error_page.h_error')}
       </h1>
       <p class="type-lead mt-6 max-w-[48ch] text-ink/70">
         {#if notFound}
-          The address may be old or mistyped. The pages below are the closest matches we have — or start from one of the main sections.
+          {$t('error_page.lead_not_found')}
         {:else}
-          Please try again in a moment. If it keeps happening, the sections below will still get you where you were going.
+          {$t('error_page.lead_error')}
         {/if}
       </p>
-      <a class="mt-9 inline-flex h-12 items-center gap-2 bg-deep-green px-7 text-sm font-semibold text-white transition hover:bg-forest" href="/">
-        Back to the home page <ArrowRight size={16} />
+      <a class="mt-9 inline-flex h-12 items-center gap-2 bg-deep-green px-7 text-sm font-semibold text-white transition hover:bg-forest" href={$lh('/')}>
+        {$t('error_page.back_home')} <ArrowRight size={16} />
       </a>
     </div>
 
     <div class="lg:col-span-7">
       {#if notFound && suggestions.length}
-        <p class="eyebrow text-heading">Did you mean</p>
+        <p class="eyebrow text-heading">{$t('error_page.did_you_mean')}</p>
         <ul class="mt-4 divide-y divide-ink/10 border-y border-ink/10">
           {#each suggestions as s (s.href)}
             <li>
-              <a class="group flex items-center justify-between gap-6 py-5 transition hover:bg-linen/40" href={s.href}>
+              <a class="group flex items-center justify-between gap-6 py-5 transition hover:bg-linen/40" href={$lh(s.href)}>
                 <span class="min-w-0">
                   <span class="eyebrow block text-clay">{KIND_LABEL[s.kind]}</span>
                   <span class="mt-1 block truncate font-serif text-[22px] leading-snug text-heading">{s.title}</span>
@@ -77,14 +78,14 @@
           {/each}
         </ul>
       {:else if notFound && !looked}
-        <p class="border-y border-ink/10 py-8 text-sm text-ink/50">Looking for the closest pages…</p>
+        <p class="border-y border-ink/10 py-8 text-sm text-ink/50">{$t('error_page.looking')}</p>
       {/if}
 
-      <p class={`eyebrow text-heading ${notFound && (suggestions.length || !looked) ? 'mt-12' : ''}`}>Main sections</p>
+      <p class={`eyebrow text-heading ${notFound && (suggestions.length || !looked) ? 'mt-12' : ''}`}>{$t('error_page.main_sections')}</p>
       <ul class="mt-4 flex flex-wrap gap-x-7 gap-y-3">
         {#each HUBS as hub (hub.href)}
           <li>
-            <a class="inline-flex items-center gap-1.5 border-b border-deep-green/30 pb-0.5 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={hub.href}>
+            <a class="inline-flex items-center gap-1.5 border-b border-deep-green/30 pb-0.5 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh(hub.href)}>
               {hub.label} <ArrowRight size={14} />
             </a>
           </li>

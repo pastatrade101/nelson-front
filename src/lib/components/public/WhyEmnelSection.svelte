@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { ArrowRight, Check } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import { isHtml } from '$lib/richtext';
@@ -68,7 +69,7 @@
           <div class={`why-emnel-item flex min-h-[92px] items-center gap-4 border-b px-6 py-5 last:border-b-0 md:px-8 ${dark ? 'border-white/[0.08]' : 'border-ink/10'}`}>
             <span class="grid h-9 w-9 shrink-0 place-items-center border border-emnel-gold/45 text-emnel-gold"><Check size={16} strokeWidth={2.8} /></span>
             <div>
-              <p class={`eyebrow ${dark ? 'text-white/35' : 'text-ink/45'}`}>Emnel promise {String(index + 1).padStart(2, '0')}</p>
+              <p class={`eyebrow ${dark ? 'text-white/35' : 'text-ink/45'}`}>{$t('why_emnel.promise_n', { n: String(index + 1).padStart(2, '0') })}</p>
               <p class={`mt-1.5 text-base font-semibold leading-6 ${dark ? 'text-white/82' : 'text-ink/80'}`}>{promise}</p>
             </div>
           </div>

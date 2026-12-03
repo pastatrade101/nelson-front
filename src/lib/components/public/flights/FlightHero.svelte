@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   /**
    * The top of the flights hub and route pages: breadcrumb, the H1, the short
    * answer, the review and validity line, the two ways to start, and a strip
@@ -13,7 +14,7 @@
   export let answer = '';
   /** "Schedules Mar 2027 – May 2028 · Last reviewed 1 Dec 2026". */
   export let dateLine = '';
-  export let ctaLabel = 'Plan a fly-in safari';
+  export let ctaLabel = '';
   export let ctaHref = '#plan';
   export let whatsappMessage = 'Hello Emnel, I would like to plan a fly-in safari.';
   export let imageUrl: string | null = null;
@@ -26,13 +27,13 @@
   <div class={`container-shell grid gap-0 ${imageUrl ? 'lg:grid-cols-2 lg:gap-12' : ''} lg:py-14`}>
     <div class={`order-2 py-10 lg:order-1 lg:py-4 ${imageUrl ? '' : 'max-w-3xl'}`}>
       {#if crumbs.length}
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-white/75">
+        <nav aria-label={$t('a11y.breadcrumb')} class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-white/75">
           {#each crumbs as crumb, i (i)}
             {#if i > 0}<span aria-hidden="true">›</span>{/if}
             {#if i === crumbs.length - 1}
               <span class="text-white" aria-current="page">{crumb.name}</span>
             {:else if crumb.path}
-              <a class="transition hover:text-white" href={crumb.path}>{crumb.name}</a>
+              <a class="transition hover:text-white" href={$lh(crumb.path)}>{crumb.name}</a>
             {:else}
               <span>{crumb.name}</span>
             {/if}
@@ -47,15 +48,15 @@
           class="inline-flex h-12 items-center bg-emnel-gold px-6 text-[15px] font-semibold text-deep-green transition hover:bg-savanna"
           href={ctaHref}
           on:click={() => trackEvent('flights_cta_click', { block: 1, page: 'flights', route_slug: routeSlug || undefined })}
-        >{ctaLabel}</a>
+        >{ctaLabel || $t('flight_hero.plan')}</a>
         <WhatsAppCta
           variant="ghost"
           context="flights_hero"
           meta={{ page: 'flights', route_slug: routeSlug || undefined }}
           message={whatsappMessage}
           className="inline-flex h-12 items-center border border-white/30 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10"
-          label="Chat on WhatsApp"
-        >Chat on WhatsApp</WhatsAppCta>
+          label={$t('dest_hero.chat_whatsapp')}
+        >{$t('dest_hero.chat_whatsapp')}</WhatsAppCta>
       </div>
     </div>
 

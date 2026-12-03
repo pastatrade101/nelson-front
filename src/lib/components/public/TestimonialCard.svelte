@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { MapPin, Star } from '@lucide/svelte';
   import { thumbUrl } from '$lib/img';
   import type { Testimonial } from '$lib/types';
@@ -35,7 +36,7 @@
     </div>
     {#if featured}
       <span class="flex shrink-0 items-center gap-1 rounded-full bg-emnel-gold px-2 py-0.5 text-[11px] font-bold text-heading">
-        <Star size={10} fill="currentColor" />Featured
+        <Star size={10} fill="currentColor" />{$t('testimonial_card.featured')}
       </span>
     {/if}
   </div>

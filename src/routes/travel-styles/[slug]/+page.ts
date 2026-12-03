@@ -5,6 +5,7 @@ import type { Destination, Lodge, Tour, TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { categoryForStyle } from '$lib/styleLinks';
 import { loadFaqsFor } from '$lib/faqEntities';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * A travel style, server-rendered.
@@ -18,7 +19,9 @@ import { loadFaqsFor } from '$lib/faqEntities';
  * the draft check happens here; otherwise an unpublished style would be readable
  * at its URL.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let style: TravelStyle | null = null;
 
   // An API outage is temporary, not evidence that a published page disappeared.

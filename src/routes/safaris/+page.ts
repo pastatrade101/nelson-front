@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { MarketPage } from '$lib/types';
 import { cachedJson } from '$lib/cache';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * The markets hub — the index for /safaris/[slug].
@@ -14,7 +15,9 @@ import { cachedJson } from '$lib/cache';
  * page, not whether a person may see it — a paid-only market page still belongs
  * in the list. The sitemap makes the opposite choice, and both are correct.
  */
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let markets: MarketPage[] = [];
 
   try {

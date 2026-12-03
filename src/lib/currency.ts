@@ -5,6 +5,9 @@ import { api } from '$lib/api/client';
 import type { CurrencyApiState, CurrencyConfig } from '$lib/types';
 
 const STORAGE_KEY = 'emnel_selected_currency';
+import { DEFAULT_LOCALE, LOCALE_TAGS } from '$lib/i18n/locale';
+import { locale as pageLocale } from '$lib/i18n/ui';
+
 const COOKIE_KEY = 'emnel_currency';
 const CACHE_KEY = 'emnel_currency_state';
 
@@ -152,10 +155,14 @@ const hydrateCurrencyState = () => {
 };
 
 const formatter = (config: CurrencyConfig) => {
-  const key = `${config.locale}:${config.code}:${config.decimalDigits}`;
+  // A page in another language writes numbers its own way (3.500,00 $ in German);
+  // English pages keep each currency's own format.
+  const lang = get(pageLocale);
+  const tag = lang === DEFAULT_LOCALE ? config.locale : LOCALE_TAGS[lang];
+  const key = `${tag}:${config.code}:${config.decimalDigits}`;
   const cached = formatterCache.get(key);
   if (cached) return cached;
-  const next = new Intl.NumberFormat(config.locale, {
+  const next = new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: config.code,
     minimumFractionDigits: config.decimalDigits,

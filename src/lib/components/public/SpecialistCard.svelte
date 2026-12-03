@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { MessageCircle } from '@lucide/svelte';
   import { thumbUrl } from '$lib/img';
   import type { Specialist } from '$lib/types';
   import WhatsAppCta from './WhatsAppCta.svelte';
 
   export let specialist: Specialist;
-  export let heading = 'Your trip specialist';
+  export let heading: string | null = null;
 
   // Prefer the specialist's own WhatsApp number; WhatsAppCta falls back to the
   // site number from settings when the specialist has none.
@@ -18,10 +19,11 @@
       .map((p) => p[0]?.toUpperCase())
       .join('') || '?';
   $: firstName = specialist.name.split(' ')[0];
+  $: shownHeading = heading === null ? $t('specialist_card.heading') : heading;
 </script>
 
 <div class="rounded-2xl border border-ink/10 bg-surface p-5 shadow-soft">
-  {#if heading}<p class="eyebrow text-clay">{heading}</p>{/if}
+  {#if shownHeading}<p class="eyebrow text-clay">{shownHeading}</p>{/if}
   <div class="mt-3 flex items-center gap-3">
     {#if specialist.photo_url || specialist.photo}
       <img class="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" src={thumbUrl(specialist, 'photo_url', 'photo')} alt={specialist.name} />
@@ -41,6 +43,6 @@
     number={specialist.whatsapp_number}
     context="specialist_card"
   >
-    <MessageCircle size={16} /> Message {firstName}
+    <MessageCircle size={16} /> {$t('specialist_card.message_name', { name: firstName })}
   </WhatsAppCta>
 </div>

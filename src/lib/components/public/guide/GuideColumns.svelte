@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, fmt } from '$lib/i18n/ui';
   /**
    * A short guide table shown as columns side by side: one column per row of
    * the table, its first cell as the column's title. A month-by-month table
@@ -21,7 +22,7 @@
   $: perRow = count === 6 ? 3 : count;
 
   const span = (list: number[]) =>
-    list.length === 1 ? MONTH_NAMES[list[0]] : `${MONTH_NAMES[list[0]]} to ${MONTH_NAMES[list[list.length - 1]]}`;
+    list.length === 1 ? $fmt.month(list[0]) : $t('guide_columns.range', { from: $fmt.month(list[0]), to: $fmt.month(list[list.length - 1]) });
 </script>
 
 <div>
@@ -43,8 +44,8 @@
               {/each}
             </div>
             <div class="mt-1.5 grid grid-cols-12 gap-[3px] text-center text-[10px] leading-none" aria-hidden="true">
-              {#each MONTH_INITIALS as letter, m (m)}
-                <span class={on.includes(m) ? 'font-semibold text-heading' : 'text-ink/35'}>{letter}</span>
+              {#each MONTH_INITIALS as _letter, m (m)}
+                <span class={on.includes(m) ? 'font-semibold text-heading' : 'text-ink/35'}>{$fmt.month(m, 'narrow')}</span>
               {/each}
             </div>
           </div>

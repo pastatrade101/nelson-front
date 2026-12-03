@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount, onDestroy } from 'svelte';
   import { ArrowRight, ChevronDown, MapPin, Star } from '@lucide/svelte';
   import { goto } from '$app/navigation';
@@ -33,7 +34,7 @@
     if (!s.length) return null;
     return Math.round((s.reduce((a, b) => a + b, 0) / s.length / 2) * 10) / 10; // 0–10 → /5
   };
-  const taglineOf = (d: Destination) => d.region || d.short_description || 'Tailor-made safaris';
+  const taglineOf = (d: Destination) => d.region || d.short_description || $t('popular_destinations.tagline_fallback');
 
   const registerCard = (node: HTMLElement, index: number) => {
     cards[index] = node;
@@ -65,7 +66,7 @@
     if (typeof window !== 'undefined') window.removeEventListener('resize', syncVisibleCount);
   });
 
-  const bookNow = () => goto(dest ? `/plan-my-trip?destination=${dest}` : '/plan-my-trip');
+  const bookNow = () => goto($lh(dest ? `/plan-my-trip?destination=${dest}` : '/plan-my-trip'));
 
   onMount(async () => {
     try {
@@ -92,17 +93,17 @@
         <div class="absolute inset-0 bg-gradient-to-br from-deep-green/90 via-deep-green/80 to-forest/70"></div>
 
         <div class="relative max-w-md">
-          <p class="font-serif text-3xl italic text-savanna">discover</p>
-          <p class="eyebrow mt-4 text-white/80">Limited green-season departures</p>
+          <p class="font-serif text-3xl italic text-savanna">{$t('popular_destinations.discover')}</p>
+          <p class="eyebrow mt-4 text-white/80">{$t('popular_destinations.eyebrow')}</p>
           <p class="mt-5 flex items-baseline gap-2 font-extrabold leading-none text-emnel-gold">
-            <span class="text-6xl">20%</span><span class="text-xl text-white/85">better value</span>
+            <span class="text-6xl">20%</span><span class="text-xl text-white/85">{$t('popular_destinations.better_value')}</span>
           </p>
-          <p class="mt-4 text-xl font-bold">New safari experiences in Tanzania</p>
+          <p class="mt-4 text-xl font-bold">{$t('popular_destinations.headline')}</p>
 
           <div class="mt-7 flex h-14 items-center gap-2 rounded-lg bg-surface/95 px-3 shadow-lg">
             <MapPin size={18} class="shrink-0 text-forest" />
-            <select class="h-12 w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold text-ink outline-none" bind:value={dest} aria-label="Choose a destination">
-              <option value="">Where do you want to go?</option>
+            <select class="h-12 w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold text-ink outline-none" bind:value={dest} aria-label={$t('popular_destinations.choose_destination')}>
+              <option value="">{$t('popular_destinations.where_to')}</option>
               {#each destinations as d (d.slug)}
                 <option value={d.slug}>{d.name}</option>
               {/each}
@@ -115,7 +116,7 @@
             type="button"
             on:click={bookNow}
           >
-            Book Now <ArrowRight size={18} strokeWidth={2.6} />
+            {$t('popular_destinations.book_now')} <ArrowRight size={18} strokeWidth={2.6} />
           </button>
         </div>
       </div>
@@ -124,14 +125,14 @@
       <div class="relative bg-sand/30 px-6 py-14 md:px-10 md:py-20">
         <span class="pointer-events-none absolute inset-0 opacity-[0.04]" style="background-image: radial-gradient(circle, #1C1A16 1px, transparent 1.5px); background-size: 24px 24px;" aria-hidden="true"></span>
         <div class="relative">
-          <p class="font-serif text-xl italic text-clay">Top Destinations</p>
-          <h2 class="type-h2 mt-2 text-heading" use:revealHeading>Explore Popular Destinations</h2>
+          <p class="font-serif text-xl italic text-clay">{$t('popular_destinations.top_destinations')}</p>
+          <h2 class="type-h2 mt-2 text-heading" use:revealHeading>{$t('popular_destinations.title')}</h2>
           <p class="mt-3 max-w-xl text-base leading-[1.75] text-ink/70">
-            From the Serengeti's endless plains to Zanzibar's white-sand shores — handpicked places our local specialists know inside out.
+            {$t('popular_destinations.intro')}
           </p>
 
           <!-- auto-sliding cards (hover to reveal info) -->
-          <div class="mt-8 overflow-hidden" role="group" aria-label="Popular destinations" bind:this={viewport} on:mouseenter={() => (paused = true)} on:mouseleave={() => (paused = false)}>
+          <div class="mt-8 overflow-hidden" role="group" aria-label={$t('popular_destinations.group_label')} bind:this={viewport} on:mouseenter={() => (paused = true)} on:mouseleave={() => (paused = false)}>
             <div class="dest-track">
               {#each destinations as d, i (d.slug)}
                 {@const rating = ratingOf(d)}
@@ -152,11 +153,11 @@
 
                   <!-- info panel: name peeks; full info on hover -->
                   <div class="absolute inset-x-0 bottom-0 translate-y-[calc(100%-4rem)] bg-gradient-to-t from-deep-green via-deep-green/85 to-deep-green/0 p-4 text-white transition-transform duration-300 ease-out group-hover:translate-y-0">
-                    <p class="eyebrow text-savanna">Destination</p>
+                    <p class="eyebrow text-savanna">{$t('common.destination')}</p>
                     <h3 class="type-card">{d.name}</h3>
                     <p class="mt-1.5 line-clamp-2 text-sm leading-[1.6] text-white/80">{taglineOf(d)}</p>
                     <span class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/40 px-4 py-1.5 text-sm font-bold transition group-hover:bg-surface group-hover:text-heading">
-                      Discover <ArrowRight size={14} strokeWidth={2.6} />
+                      {$t('popular_destinations.discover_cta')} <ArrowRight size={14} strokeWidth={2.6} />
                     </span>
                   </div>
                 </a>
@@ -171,7 +172,7 @@
                 <button
                   class={`h-2.5 rounded-full transition-all ${i === page ? 'w-7 bg-forest' : 'w-2.5 bg-black/15 hover:bg-black/30'}`}
                   type="button"
-                  aria-label={`Go to slide ${i + 1}`}
+                  aria-label={$t('popular_destinations.go_to_slide', { n: i + 1 })}
                   aria-current={i === page}
                   on:click={() => goTo(i)}
                 ></button>

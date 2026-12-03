@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   import { ArrowRight } from '@lucide/svelte';
   import ResponsiveImage from './ResponsiveImage.svelte';
   import { origUrl, thumbUrl } from '$lib/img';
@@ -8,9 +9,9 @@
 
   export let destinations: Destination[] = [];
   export let stats: Record<string, { count: number; from: number; currency: string; tours: Tour[] }> = {};
-  export let eyebrow = 'The islands';
-  export let title = "Tanzania's islands";
-  export let intro = 'Every northern-circuit safari can end on the Indian Ocean. Tanzania has three distinct islands — each with a different character, a different pace.';
+  export let eyebrow: string | undefined = undefined;
+  export let title: string | undefined = undefined;
+  export let intro: string | undefined = undefined;
 
   const img = (d: Destination) => thumbUrl(d, 'banner_image_url', 'main_image_url', 'image_url');
   // Zanzibar (or the first island) takes the large tile; the rest stack beside it.
@@ -20,9 +21,9 @@
 
 {#if lead}
   <section class="container-shell py-14 md:py-20">
-    <p class="eyebrow text-clay">{eyebrow}</p>
-    <h2 class="type-h2 mt-3 max-w-3xl lowercase text-heading">{title}</h2>
-    <p class="mt-4 max-w-2xl text-base leading-[1.75] text-ink/70">{intro}</p>
+    <p class="eyebrow text-clay">{eyebrow ?? $t('islands.eyebrow')}</p>
+    <h2 class="type-h2 mt-3 max-w-3xl lowercase text-heading">{title ?? $t('islands.title')}</h2>
+    <p class="mt-4 max-w-2xl text-base leading-[1.75] text-ink/70">{intro ?? $t('islands.intro')}</p>
 
     <div class="mt-10 grid gap-4 lg:grid-cols-2 lg:grid-rows-2">
       {#each [lead, ...rest] as d, i (d.id)}
@@ -30,7 +31,7 @@
         {@const s = stats[d.id]}
         <a
           class={`group relative isolate flex min-h-[280px] flex-col justify-end overflow-hidden bg-deep-green p-6 text-white md:p-8 ${i === 0 ? 'lg:row-span-2 lg:min-h-[560px]' : ''}`}
-          href={destinationPath(d)}
+          href={$lh(destinationPath(d))}
         >
           {#if img(d)}
             <ResponsiveImage
@@ -47,7 +48,7 @@
           <span class="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,32,40,0.15)_0%,rgba(11,26,32,0.55)_55%,rgba(11,22,28,0.92)_100%)]"></span>
 
           <div class="relative z-10">
-            <p class="eyebrow text-emnel-gold">{d.region || 'Indian Ocean'}</p>
+            <p class="eyebrow text-emnel-gold">{d.region || $t('islands.region_fallback')}</p>
             <h3 class={`mt-2 lowercase ${i === 0 ? 'type-h3' : 'type-card'}`}>{d.name}</h3>
             {#if d.short_description}
               <p class={`mt-2 max-w-lg text-white/80 ${i === 0 ? 'text-base leading-[1.75]' : 'line-clamp-2 text-sm leading-[1.6]'}`}>{d.short_description}</p>
@@ -60,10 +61,10 @@
               </div>
             {/if}
             <span class="mt-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition group-hover:text-emnel-gold">
-              Explore {d.name} <ArrowRight size={14} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
+              {$t('islands.explore', { name: d.name })} <ArrowRight size={14} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
             </span>
             {#if s?.count}
-              <span class="mt-2 block text-[11px] text-white/60">{s.count} itinerar{s.count === 1 ? 'y' : 'ies'}{#if s.from} · from {s.currency} {s.from.toLocaleString()}{/if}</span>
+              <span class="mt-2 block text-[11px] text-white/60">{$t('islands.itineraries', { count: s.count })}{#if s.from} · {$t('islands.from_price', { currency: s.currency, price: $fmt.number(s.from) })}{/if}</span>
             {/if}
           </div>
         </a>

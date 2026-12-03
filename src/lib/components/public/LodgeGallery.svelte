@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   /**
    * Property gallery — a large lead image with supporting shots beside it, and a
    * lightbox for the rest.
@@ -39,7 +40,7 @@
   $: extra = Math.max(0, ordered.length - 3);
 
   const alt = (image: LodgeImage, position: number) =>
-    image.alt_text || image.caption || (propertyName ? `${propertyName} — photo ${position + 1}` : '');
+    image.alt_text || image.caption || (propertyName ? $t('lodge_gallery.photo_alt', { name: propertyName, n: position + 1 }) : '');
 
   const show = (at: number) => viewer.show(at);
   $: photos = ordered.map((image, n) => ({ url: image.image_url ?? '', alt: alt(image, n), caption: image.caption }));
@@ -51,7 +52,7 @@
       type="button"
       class="group relative block overflow-hidden bg-linen"
       on:click={() => show(0)}
-      aria-label={`Open ${propertyName || 'gallery'} — photo 1`}
+      aria-label={$t('lodge_gallery.open_photo', { name: propertyName || $t('lodge_gallery.gallery_word'), n: 1 })}
     >
       <ResponsiveImage
         src={lead.image_url ?? ''}
@@ -61,7 +62,7 @@
         imgClass={`${supporting.length ? 'aspect-[4/3]' : 'aspect-[16/9]'} w-full object-cover transition duration-700 group-hover:scale-[1.03]`}
       />
       <span class="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-ink/70 px-2.5 py-1.5 text-[11px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
-        <Expand size={13} /> View
+        <Expand size={13} /> {$t('lodge_gallery.view')}
       </span>
     </button>
 
@@ -72,7 +73,7 @@
             type="button"
             class="group relative block overflow-hidden bg-linen"
             on:click={() => show(n + 1)}
-            aria-label={`Open ${propertyName || 'gallery'} — photo ${n + 2}`}
+            aria-label={$t('lodge_gallery.open_photo', { name: propertyName || $t('lodge_gallery.gallery_word'), n: n + 2 })}
           >
             <ResponsiveImage
               src={image.image_url ?? ''}
@@ -83,7 +84,7 @@
             />
             {#if n === supporting.length - 1 && extra > 0}
               <span class="absolute inset-0 grid place-items-center bg-ink/55 text-sm font-semibold text-white">
-                +{extra} more
+                {$t('lodge_gallery.more', { count: extra })}
               </span>
             {/if}
           </button>
@@ -96,4 +97,4 @@
   {/if}
 {/if}
 
-<PhotoLightbox bind:this={viewer} {photos} label={`${propertyName} gallery`} />
+<PhotoLightbox bind:this={viewer} {photos} label={$t('lodge_gallery.label', { name: propertyName })} />

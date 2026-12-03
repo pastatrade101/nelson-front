@@ -10,6 +10,7 @@
   import { page } from '$app/stores';
   import type { BlogPost } from '$lib/types';
   import type { PageData } from './$types';
+  import { t } from '$lib/i18n/ui';
 
   export let data: PageData;
 
@@ -26,11 +27,11 @@
 
 <section class="container-shell py-14">
   <!-- The page's own title, as an h1: an index with no h1 reads as a stub to search engines. -->
-  <SectionHeader as="h1" eyebrow="Journal" title="Travel Notes" description="Travel notes and planning advice from Emnel Adventures." />
+  <SectionHeader as="h1" eyebrow={$t('blog_page.eyebrow')} title={$t('blog_page.title')} description={$t('blog_page.description')} />
   <!-- The list's own (visually hidden) h2 keeps the outline H1 → H2 → H3 card titles. -->
-  <h2 class="type-h2 sr-only">All travel notes</h2>
+  <h2 class="type-h2 sr-only">{$t('blog_page.all_notes')}</h2>
   {#if loadFailed}
-    <ErrorState message="We could not load the blog right now. Please refresh in a moment." />
+    <ErrorState message={$t('blog_page.load_failed')} />
   {:else if posts.length}
     <div class="mt-8 grid gap-6 md:grid-cols-3" use:staggeredCardReveal={{ y: 16, stagger: 0.06 }}>
       {#each posts as post}
@@ -38,6 +39,6 @@
       {/each}
     </div>
   {:else}
-    <EmptyState title="No stories yet" message="Fresh travel notes are on the way. Check back soon." />
+    <EmptyState title={$t('blog_page.empty_title')} message={$t('blog_page.empty_message')} />
   {/if}
 </section>

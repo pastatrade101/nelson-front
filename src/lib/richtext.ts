@@ -1,4 +1,7 @@
+import { get } from 'svelte/store';
 import { redirectFor } from './redirects';
+import { localizeUrl } from './i18n/locale';
+import { locale } from './i18n/ui';
 
 // Shared helpers for admin-authored rich text (the TipTap HTML produced by
 // RichTextEditor). Content managers write it in the admin; the same HTML is
@@ -165,8 +168,12 @@ const pastRedirect = (href: string): string => {
   return moved ? moved + (cut === -1 ? '' : href.slice(cut)) : href;
 };
 
-/** Make own-domain links site-relative, skip retired addresses and drop tracking parameters. Runs on an already-safe href. */
-const tidyHref = (href: string): string => pastRedirect(tidyOwnHref(href));
+/**
+ * Make own-domain links site-relative, skip retired addresses and drop tracking
+ * parameters, then point site links at the page's language (/sw/...), so the
+ * HTML search engines read links to the same language. Runs on an already-safe href.
+ */
+const tidyHref = (href: string): string => localizeUrl(pastRedirect(tidyOwnHref(href)), get(locale));
 
 const tidyOwnHref = (href: string): string => {
   if (/^(?:mailto|tel):/i.test(href)) return href;
@@ -441,10 +448,14 @@ export const hasRichContent = (value: unknown): boolean => toPlainText(value).tr
 /**
  * An article body as the page shows it. The page title is the page's one h1,
  * so a Heading 1 written in the body is shown as a Heading 2, and headings or
- * paragraphs the editor left empty (a bare `<h1></h1>`) are left out. Only
- * those tags change; every other part of the body is passed through as is.
+ * paragraphs the editor left empty (a bare `<h1></h1>`) are left out, and
+ * in-site links point to the page's language (/sw/blog/… on a Swahili page).
+ * Every other part of the body is passed through as is.
  */
-export const articleBodyHtml = (html: string | null | undefined): string =>
-  String(html ?? '')
+export const articleBodyHtml = (html: string | null | undefined): string => {
+  const lang = get(locale);
+  return String(html ?? '')
     .replace(/<(h[1-6]|p)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, '')
-    .replace(/<(\/?)h1\b/gi, '<$1h2');
+    .replace(/<(\/?)h1\b/gi, '<$1h2')
+    .replace(/(<a\b[^>]*?\shref=")(\/[^"]*)"/gi, (_match, start: string, href: string) => `${start}${localizeUrl(href, lang)}"`);
+};

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { Check, Minus } from '@lucide/svelte';
 
   // Two-card "What's included / Not included" block, extracted verbatim from the
@@ -6,15 +7,15 @@
   // pass their own copy — call sites holding records map them to titles themselves.
   export let included: string[] = [];
   export let excluded: string[] = [];
-  export let includedTitle = 'Included';
-  export let excludedTitle = 'Not included';
-  export let includedEmpty = 'Inclusions are confirmed with your final quote.';
-  export let excludedEmpty = 'Ask us what falls outside the quoted price.';
+  export let includedTitle: string | undefined = undefined;
+  export let excludedTitle: string | undefined = undefined;
+  export let includedEmpty: string | undefined = undefined;
+  export let excludedEmpty: string | undefined = undefined;
 </script>
 
 <div class="mt-8 grid gap-4 md:grid-cols-2">
   <div class="border border-ink/10 bg-surface p-5">
-    <h3 class="type-card text-heading">{includedTitle}</h3>
+    <h3 class="type-card text-heading">{includedTitle ?? $t('common.included')}</h3>
     {#if included.length}
       <ul class="mt-5 grid gap-3.5">
         {#each included as inc}
@@ -25,11 +26,11 @@
         {/each}
       </ul>
     {:else}
-      <p class="mt-4 text-base leading-[1.75] text-ink/55">{includedEmpty}</p>
+      <p class="mt-4 text-base leading-[1.75] text-ink/55">{includedEmpty ?? $t('inclusions_grid.included_empty')}</p>
     {/if}
   </div>
   <div class="border border-ink/10 bg-savanna/45 p-5">
-    <h3 class="type-card text-heading">{excludedTitle}</h3>
+    <h3 class="type-card text-heading">{excludedTitle ?? $t('common.not_included')}</h3>
     {#if excluded.length}
       <ul class="mt-5 grid gap-3.5">
         {#each excluded as exc}
@@ -40,7 +41,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="mt-4 text-base leading-[1.75] text-ink/55">{excludedEmpty}</p>
+      <p class="mt-4 text-base leading-[1.75] text-ink/55">{excludedEmpty ?? $t('inclusions_grid.excluded_empty')}</p>
     {/if}
   </div>
 </div>

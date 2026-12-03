@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt, localeTag } from '$lib/i18n/ui';
   /**
    * A night's property on the itinerary: its gallery as one scrolling row, and
    * a property card that floats beside whichever photo is hovered or focused.
@@ -28,31 +29,31 @@
   export let images: Img[] = [];
 
   $: full = lodge as unknown as Lodge;
-  $: href = lodge.slug ? `/accommodation/${lodge.slug}` : '';
+  $: href = lodge.slug ? $lh(`/accommodation/${lodge.slug}`) : '';
   $: eyebrow = [full.accommodation_level ? levelLabel(full) : '', full.lodge_type ? typeLabel(full) : ''].filter(Boolean).join(' · ');
   $: place = lodgePlaceLine(full);
   $: rating = lodgeRating(full);
   $: bestFor = lodgeBestForLabel(full);
   $: price =
     full.show_rates_publicly && full.price_per_night_from != null
-      ? `${full.currency ?? 'USD'} ${Math.round(full.price_per_night_from).toLocaleString()}`
+      ? `${full.currency ?? 'USD'} ${Math.round(full.price_per_night_from).toLocaleString($localeTag)}`
       : '';
 
   type Feature = { icon: typeof Star; text: string };
   $: features = [
     full.children_allowed === false
-      ? { icon: Heart, text: 'Adults only' }
+      ? { icon: Heart, text: $t('lodge_strip.adults_only') }
       : full.minimum_child_age
-        ? { icon: Baby, text: `Children ${full.minimum_child_age}+` }
+        ? { icon: Baby, text: $t('lodge_strip.children_from', { age: full.minimum_child_age }) }
         : full.family_friendly
-          ? { icon: Baby, text: 'Family friendly' }
+          ? { icon: Baby, text: $t('lodge_strip.family') }
           : null,
-    full.honeymoon_friendly ? { icon: Heart, text: 'Honeymoon friendly' } : null,
-    ...settingLabels(full).slice(0, 2).map((t) => ({ icon: Trees, text: t })),
-    full.wifi_availability && wifiLabel(full) ? { icon: Wifi, text: `Wi-Fi: ${wifiLabel(full)}` } : null,
-    full.fly_in_available ? { icon: Plane, text: 'Fly-in access' } : null,
-    full.transfer_available ? { icon: Car, text: 'Transfers available' } : null,
-    full.recommended_nights ? { icon: BedDouble, text: `Stay ${full.recommended_nights}+ nights` } : null
+    full.honeymoon_friendly ? { icon: Heart, text: $t('lodge_strip.honeymoon') } : null,
+    ...settingLabels(full).slice(0, 2).map((label) => ({ icon: Trees, text: label })),
+    full.wifi_availability && wifiLabel(full) ? { icon: Wifi, text: $t('lodge_strip.wifi', { value: wifiLabel(full) }) } : null,
+    full.fly_in_available ? { icon: Plane, text: $t('lodge_strip.fly_in') } : null,
+    full.transfer_available ? { icon: Car, text: $t('lodge_strip.transfers') } : null,
+    full.recommended_nights ? { icon: BedDouble, text: $t('lodge_strip.stay_nights', { count: full.recommended_nights }) } : null
   ].filter(Boolean).slice(0, 6) as Feature[];
 
   // ── hover card ──────────────────────────────────────────────────────────
@@ -122,7 +123,7 @@
   <figcaption class="flex flex-wrap items-baseline justify-between gap-3">
     <span class="text-[11px] uppercase tracking-[0.2em] text-clay">{lodge.name}</span>
     {#if href}
-      <a class="text-[12.5px] font-medium text-deep-green transition hover:underline" {href}>About this property</a>
+      <a class="text-[12.5px] font-medium text-deep-green transition hover:underline" {href}>{$t('lodge_strip.about_property')}</a>
     {/if}
   </figcaption>
 
@@ -133,7 +134,7 @@
         type="button"
         class="group relative block h-24 shrink-0 cursor-zoom-in snap-start overflow-hidden bg-ink/5 outline-none ring-emnel-gold ring-offset-2 focus-visible:ring-2 sm:h-28"
         style="aspect-ratio: 4 / 3"
-        aria-label={`View photo ${n + 1} of ${images.length}: ${img.alt} — ${lodge.name}`}
+        aria-label={$t('lodge_strip.view_photo', { n: n + 1, total: images.length, alt: img.alt, name: lodge.name })}
         on:click={() => openViewer(n)}
         on:mouseenter={(e) => show(e, img)}
         on:mouseleave={() => hide()}
@@ -152,11 +153,11 @@
   </div>
 </figure>
 
-<PhotoLightbox bind:this={viewer} photos={images} label={`${lodge.name} photos`}>
+<PhotoLightbox bind:this={viewer} photos={images} label={$t('lodge_strip.photos_label', { name: lodge.name })}>
   {#if href}
     <p class="mt-4 text-center">
       <a class="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-white/85 transition hover:text-white" {href}>
-        About {lodge.name} <ArrowRight size={15} />
+        {$t('lodge_strip.about_name', { name: lodge.name })} <ArrowRight size={15} />
       </a>
     </p>
   {/if}
@@ -218,15 +219,15 @@
       <div class="mt-4 flex items-end justify-between gap-3 border-t border-ink/10 pt-3">
         {#if price}
           <p class="leading-tight">
-            <span class="block text-[10px] uppercase tracking-[0.14em] text-ink/45">From</span>
-            <span class="font-serif text-[20px] text-heading">{price}</span><span class="text-[11px] text-ink/50"> / night</span>
+            <span class="block text-[10px] uppercase tracking-[0.14em] text-ink/45">{$t('common.from')}</span>
+            <span class="font-serif text-[20px] text-heading">{price}</span><span class="text-[11px] text-ink/50"> {$t('lodge_strip.per_night')}</span>
           </p>
         {:else}
           <span></span>
         {/if}
         {#if href}
           <a class="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.12em] text-deep-green hover:text-clay" {href}>
-            View property <ArrowRight size={13} />
+            {$t('lodge_strip.view_property')} <ArrowRight size={13} />
           </a>
         {/if}
       </div>

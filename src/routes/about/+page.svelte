@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import JsonLd from '$lib/components/public/JsonLd.svelte';
   import { SITE_URL } from '$lib/config/env';
   import { companyPageLd } from '$lib/seo';
@@ -48,11 +49,11 @@
   $: licences = list<string>(extra('about_licences').items);
   $: givingBlocks = list<Block>(extra('about_giving').blocks);
 
-  $: seoTitle = ex('about_seo', 'meta_title', 'About Emnel Adventures — Private Tanzania Safaris from Arusha');
+  $: seoTitle = ex('about_seo', 'meta_title', $t('about_page.seo_title'));
   $: seoDescription = ex(
     'about_seo',
     'meta_description',
-    'Emnel Adventures is a family-founded, locally owned Tanzania safari company based in Arusha.'
+    $t('about_page.seo_description')
   );
 
   const embedUrl = (raw: string): string => {
@@ -233,7 +234,7 @@
               <iframe
                 class="h-full w-full"
                 src={embedUrl(beginningVideo)}
-                title={ex('about_beginning', 'video_caption', 'Emnel Adventures film')}
+                title={ex('about_beginning', 'video_caption', $t('about_page.film_caption'))}
                 loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowfullscreen

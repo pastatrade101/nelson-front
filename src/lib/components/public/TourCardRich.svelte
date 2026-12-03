@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, countryName } from '$lib/i18n/ui';
   import { ArrowRight, Binoculars, Camera, Car, Clock, Footprints, Heart, MapPin, PawPrint, Plane, Sparkles, Star, Users, Waves } from '@lucide/svelte';
   import { trackEvent } from '$lib/analytics';
   import { thumbUrl } from '$lib/img';
@@ -15,7 +16,7 @@
    * reads differently — "View itinerary" on a property page, for instance —
    * rather than forking the component.
    */
-  export let ctaLabel = 'View Safari';
+  export let ctaLabel = '';
   /**
    * Level of the card title: h3 under a section's h2 (the default). A listing
    * that renders cards straight under its h1 should pass 2 — or, better, give
@@ -25,10 +26,19 @@
 
   // "Perfect for" audience labels, from the tour's real persona tags.
   const PERSONA_LABEL: Record<string, string> = {
-    honeymoon: 'Honeymoon', couple: 'Couples', family: 'Families', 'multi-generational': 'Multi-gen families',
-    'first-time-visitor': 'First-timers', 'first-time-safari': 'First-timers', 'luxury-traveller': 'Luxury travellers',
-    'wildlife-enthusiast': 'Wildlife lovers', 'wildlife-focused': 'Wildlife lovers', 'private-traveller': 'Private safari',
-    'small-group': 'Small groups', solo: 'Solo travellers', photographer: 'Photographers'
+    'honeymoon': 'tour_card_rich.persona_honeymoon',
+    'couple': 'tour_card_rich.persona_couples',
+    'family': 'tour_card_rich.persona_families',
+    'multi-generational': 'tour_card_rich.persona_multi_gen',
+    'first-time-visitor': 'tour_card_rich.persona_first_timers',
+    'first-time-safari': 'tour_card_rich.persona_first_timers',
+    'luxury-traveller': 'tour_card_rich.persona_luxury',
+    'wildlife-enthusiast': 'tour_card_rich.persona_wildlife',
+    'wildlife-focused': 'tour_card_rich.persona_wildlife',
+    'private-traveller': 'tour_card_rich.persona_private',
+    'small-group': 'tour_card_rich.persona_small_groups',
+    'solo': 'tour_card_rich.persona_solo',
+    'photographer': 'tour_card_rich.persona_photographers'
   };
 
   // Interest icon-chips, detected from the tour's real highlights / tags / type —
@@ -39,23 +49,23 @@
     const tags = t.persona_tags ?? [];
     const out: Chip[] = [];
     const add = (c: Chip) => { if (out.length < 4 && !out.some((x) => x.label === c.label)) out.push(c); };
-    if (/big five|rhino|leopard|\blion|buffalo/.test(hay)) add({ icon: PawPrint, label: 'Big Five' });
-    if (/migration|wildebeest/.test(hay)) add({ icon: Binoculars, label: 'Great Migration' });
-    if (/photograph/.test(hay) || tags.includes('photographer')) add({ icon: Camera, label: 'Photography' });
-    if (t.experience_type === 'safari-beach' || /zanzibar|beach|coast|indian ocean/.test(hay)) add({ icon: Waves, label: 'Beach extension' });
-    if (tags.includes('fly-in') || /fly-in|flight connection|seamless flight/.test(hay)) add({ icon: Plane, label: 'Fly-in' });
-    if (/walking safari/.test(hay)) add({ icon: Footprints, label: 'Walking safari' });
-    if (/private vehicle|private guide/.test(hay) || tags.includes('private-traveller')) add({ icon: Car, label: 'Private vehicle' });
-    if (tags.includes('family') || tags.includes('multi-generational')) add({ icon: Users, label: 'Family friendly' });
-    if (tags.includes('honeymoon')) add({ icon: Heart, label: 'Honeymoon' });
+    if (/big five|rhino|leopard|\blion|buffalo/.test(hay)) add({ icon: PawPrint, label: 'tour_card_rich.chip_big_five' });
+    if (/migration|wildebeest/.test(hay)) add({ icon: Binoculars, label: 'tour_card_rich.chip_migration' });
+    if (/photograph/.test(hay) || tags.includes('photographer')) add({ icon: Camera, label: 'tour_card_rich.chip_photography' });
+    if (t.experience_type === 'safari-beach' || /zanzibar|beach|coast|indian ocean/.test(hay)) add({ icon: Waves, label: 'tour_card_rich.chip_beach' });
+    if (tags.includes('fly-in') || /fly-in|flight connection|seamless flight/.test(hay)) add({ icon: Plane, label: 'tour_card_rich.chip_fly_in' });
+    if (/walking safari/.test(hay)) add({ icon: Footprints, label: 'tour_card_rich.chip_walking' });
+    if (/private vehicle|private guide/.test(hay) || tags.includes('private-traveller')) add({ icon: Car, label: 'tour_card_rich.chip_private_vehicle' });
+    if (tags.includes('family') || tags.includes('multi-generational')) add({ icon: Users, label: 'tour_card_rich.chip_family' });
+    if (tags.includes('honeymoon')) add({ icon: Heart, label: 'tour_card_rich.chip_honeymoon' });
     return out.slice(0, 4);
   };
 
-  $: country = tour.destinations?.country || tour.destinations?.name || '';
+  $: country = $countryName(tour.destinations?.country) || tour.destinations?.name || '';
   $: comfort = tourTierLabel(tour);
   $: durationLabel =
     tour.duration_days != null
-      ? `${tour.duration_days} day${tour.duration_days === 1 ? '' : 's'}${tour.duration_nights ? `, ${tour.duration_nights} nights` : ''}`
+      ? `${$t('common.days', { count: tour.duration_days })}${tour.duration_nights ? `, ${$t('common.nights', { count: tour.duration_nights })}` : ''}`
       : '';
   $: metaBits = [country, comfort, durationLabel].filter(Boolean);
   $: chips = detectChips(tour);
@@ -76,7 +86,7 @@
     <ShortlistButton {item} />
   </div>
 
-  <a href={`/tours/${tour.slug}`} class="flex h-full flex-col" on:click={() => trackEvent('tour_card_click', { tour_id: tour.id, tour_title: tour.title })}>
+  <a href={$lh(`/tours/${tour.slug}`)} class="flex h-full flex-col" on:click={() => trackEvent('tour_card_click', { tour_id: tour.id, tour_title: tour.title })}>
     <!-- Image: consistent 16/10 crop, gradient, destination + status badges, overlaid title -->
     <div class="relative aspect-[16/10] overflow-hidden bg-deep-green">
       {#if tour.main_image_url}
@@ -98,9 +108,9 @@
       <!-- status badges -->
       <div class="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
         {#if tour.is_popular}
-          <span class="inline-flex items-center gap-1 bg-emnel-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-deep-green shadow"><Star size={11} fill="currentColor" strokeWidth={0} /> Best Seller</span>
+          <span class="inline-flex items-center gap-1 bg-emnel-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-deep-green shadow"><Star size={11} fill="currentColor" strokeWidth={0} /> {$t('tour_card_rich.best_seller')}</span>
         {:else if tour.is_featured}
-          <span class="inline-flex items-center gap-1 bg-deep-green/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-emnel-gold backdrop-blur"><Sparkles size={11} strokeWidth={2.6} /> Recommended</span>
+          <span class="inline-flex items-center gap-1 bg-deep-green/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-emnel-gold backdrop-blur"><Sparkles size={11} strokeWidth={2.6} /> {$t('common.recommended')}</span>
         {/if}
       </div>
       {#if country}
@@ -122,7 +132,7 @@
         <div class="mt-3 flex flex-wrap gap-1.5">
           {#each chips as chip}
             <span class="inline-flex items-center gap-1 border border-ink/10 bg-sand/50 px-2 py-1 text-[11px] font-semibold text-ink/70">
-              <svelte:component this={chip.icon} size={12} strokeWidth={2} class="text-forest" /> {chip.label}
+              <svelte:component this={chip.icon} size={12} strokeWidth={2} class="text-forest" /> {$t(chip.label)}
             </span>
           {/each}
         </div>
@@ -130,7 +140,7 @@
 
       {#if perfectFor.length}
         <p class="mt-3 text-[12px] font-semibold text-forest">
-          Perfect for {perfectFor.join(' & ').toLowerCase()}
+          {$t('tour_card_rich.perfect_for', { list: perfectFor.map((key) => $t(key)).join(' & ') })}
         </p>
       {:else if tour.short_description}
         <p class="mt-3 line-clamp-2 text-sm leading-[1.6] text-ink/65">{tour.short_description}</p>
@@ -138,12 +148,12 @@
 
       <div class="mt-auto flex items-end justify-between gap-3 border-t border-ink/[0.08] pt-4">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/45">From</p>
-          <p class="font-serif text-[26px] font-light leading-none text-heading">{formatUsd(tour.price_from ?? 0, $currency)}<span class="ml-1 text-[13px] font-sans font-semibold text-ink/55">pp</span></p>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/45">{$t('common.from')}</p>
+          <p class="font-serif text-[26px] font-light leading-none text-heading">{formatUsd(tour.price_from ?? 0, $currency)}<span class="ml-1 text-[13px] font-sans font-semibold text-ink/55">{$t('tour_card_rich.pp')}</span></p>
           {#if durationLabel}<p class="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-clay"><Clock size={12} /> {durationLabel}</p>{/if}
         </div>
         <span class="inline-flex shrink-0 items-center gap-1.5 bg-deep-green px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition group-hover:bg-emnel-gold group-hover:text-deep-green">
-          {ctaLabel} <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
+          {ctaLabel || $t('tour_card_rich.view_safari')} <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
     </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -13,15 +14,15 @@
     } catch {
       /* invalid/expired — /trip will show the "link not working" state */
     }
-    await goto('/trip', { replaceState: true });
+    await goto($lh('/trip'), { replaceState: true });
   });
 </script>
 
 <svelte:head>
-  <title>Opening your trip · Emnel Adventures</title>
+  <title>{$t('trip_token_page.seo_title')} · Emnel Adventures</title>
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <div class="grid min-h-[60vh] place-items-center px-6 text-center">
-  <p class="text-sm font-medium text-ink/60">Opening your trip…</p>
+  <p class="text-sm font-medium text-ink/60">{$t('trip_token_page.opening')}</p>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   /**
    * The route finder (hub block 4): every live route in a real <table> that
    * is fully in the server HTML. From and To only hide rows already there;
@@ -60,64 +61,64 @@
 <div class="finder">
   <!-- Works with JavaScript; without it the full table below is the finder. -->
   <div class="finder-bar" hidden={!ready}>
-    <label>From
+    <label>{$t('flight_table.from')}
       <select bind:value={from} on:change={changed}>
-        <option value="">Any airstrip</option>
+        <option value="">{$t('flight_table.any_airstrip')}</option>
         {#each froms as a (a.id)}<option value={a.id}>{airstripLabel(a)}</option>{/each}
       </select>
     </label>
-    <label>To
+    <label>{$t('flight_table.to')}
       <select bind:value={to} on:change={changed}>
-        <option value="">Any airstrip</option>
+        <option value="">{$t('flight_table.any_airstrip')}</option>
         {#each tos as a (a.id)}<option value={a.id}>{airstripLabel(a)}</option>{/each}
       </select>
     </label>
     <p class="finder-count" aria-live="polite">
-      {#if picked}Routes to and from {airstripLabel(picked)}: {shown}{:else}{shown} of {routes.length} routes{/if}
-      {#if from || to || airstripId}<button type="button" on:click={reset}>Show all</button>{/if}
+      {#if picked}{$t('flight_table.routes_for', { name: airstripLabel(picked), shown })}{:else}{$t('flight_table.shown_of', { shown, total: routes.length })}{/if}
+      {#if from || to || airstripId}<button type="button" on:click={reset}>{$t('flight_table.show_all')}</button>{/if}
     </p>
   </div>
 
   <table class="routes" aria-labelledby={labelledBy || undefined}>
     <thead>
       <tr>
-        <th scope="col">From</th>
-        <th scope="col">To</th>
-        <th scope="col">Flight time</th>
-        <th scope="col">Direct or via</th>
-        <th scope="col">Departures</th>
-        <th scope="col" class="num">From fare</th>
-        <th scope="col"><span class="sr-only">Route page</span></th>
+        <th scope="col">{$t('flight_table.from')}</th>
+        <th scope="col">{$t('flight_table.to')}</th>
+        <th scope="col">{$t('flight_table.flight_time')}</th>
+        <th scope="col">{$t('flight_table.direct_or_via')}</th>
+        <th scope="col">{$t('flight_table.departures')}</th>
+        <th scope="col" class="num">{$t('flight_table.from_fare')}</th>
+        <th scope="col"><span class="sr-only">{$t('flight_table.route_page')}</span></th>
       </tr>
     </thead>
     <tbody>
       {#each routes as route (route.id)}
         <tr hidden={!visible(route)}>
-          <th scope="row" data-label="From">{airstripLabel(route.from)}</th>
-          <td data-label="To">{airstripLabel(route.to)}</td>
-          <td data-label="Flight time" class="tnum">{route.flight_time || '—'}</td>
-          <td data-label="Direct or via">
-            {#if route.routing === 'direct'}Direct
-            {:else if route.routing === 'via'}<span class="via">Via {route.via.map((a) => a.name).join(', ') || 'a stop'}</span>
+          <th scope="row" data-label={$t('flight_table.from')}>{airstripLabel(route.from)}</th>
+          <td data-label={$t('flight_table.to')}>{airstripLabel(route.to)}</td>
+          <td data-label={$t('flight_table.flight_time')} class="tnum">{route.flight_time || '—'}</td>
+          <td data-label={$t('flight_table.direct_or_via')}>
+            {#if route.routing === 'direct'}{$t('flight_table.direct')}
+            {:else if route.routing === 'via'}<span class="via">{$t('flight_table.via', { stops: route.via.map((a) => a.name).join(', ') || $t('flight_table.a_stop') })}</span>
             {:else}—{/if}
           </td>
-          <td data-label="Departures" class="tnum">{frequencyLabel(route) || '—'}</td>
-          <td data-label="From fare" class="num tnum">{fareShort(route.from_fare_usd)}</td>
+          <td data-label={$t('flight_table.departures')} class="tnum">{frequencyLabel(route) || '—'}</td>
+          <td data-label={$t('flight_table.from_fare')} class="num tnum">{fareShort(route.from_fare_usd)}</td>
           <td class="go">
-            <a href={routePath(route.slug)} on:click={() => trackEvent('flights_route_click', { route_slug: route.slug, page: 'flights' })}>
-              {route.name} flight<span aria-hidden="true"> →</span>
+            <a href={$lh(routePath(route.slug))} on:click={() => trackEvent('flights_route_click', { route_slug: route.slug, page: 'flights' })}>
+              {$t('flight_table.route_flight', { name: route.name })}<span aria-hidden="true"> →</span>
             </a>
           </td>
         </tr>
       {/each}
       {#if !shown}
         <tr class="none">
-          <td colspan="7">No scheduled route between those airstrips. We often connect them through Arusha or Seronera; tell us your plans and we will build the flights around them.</td>
+          <td colspan="7">{$t('flight_table.none')}</td>
         </tr>
       {/if}
     </tbody>
   </table>
-  <p class="finder-note">Fares are per person, one way, in US dollars, and included in your Emnel quote.</p>
+  <p class="finder-note">{$t('flight_table.note')}</p>
 </div>
 
 <style>

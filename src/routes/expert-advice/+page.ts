@@ -1,4 +1,5 @@
 import type { PageLoad } from './$types';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 import { generalFaqQuery, readAllFaqs } from '$lib/faqEntities';
 
 /**
@@ -10,6 +11,6 @@ import { generalFaqQuery, readAllFaqs } from '$lib/faqEntities';
  * FAQPage, so it carries the whole library (every page of it) rather than a
  * sample: a general question cut here would be marked up nowhere.
  */
-export const load: PageLoad = async ({ fetch }) => ({
-  faqs: await readAllFaqs(fetch, generalFaqQuery())
+export const load: PageLoad = async ({ fetch, url }) => ({
+  faqs: await readAllFaqs(localizedFetch(fetch, localeFromPath(url.pathname)), generalFaqQuery())
 });

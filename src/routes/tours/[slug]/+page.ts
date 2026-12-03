@@ -4,6 +4,7 @@ import { withImageMeta } from '$lib/responsiveImage';
 import type { Specialist, Testimonial, Tour } from '$lib/types';
 import type { FlightRouteSummary } from '$lib/flights';
 import { loadFaqsFor } from '$lib/faqEntities';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * SSR-load the tour so the page's <title> and description are in the HTML that
@@ -20,7 +21,9 @@ import { loadFaqsFor } from '$lib/faqEntities';
  * The relative `/api/...` path matters: it routes through the app's own proxy,
  * which is what makes this work server-side (see src/routes/api/[...path]).
  */
-export const load: PageLoad = async ({ params, fetch }) => {
+export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let tour: Tour | null = null;
   let missing = false;
   try {

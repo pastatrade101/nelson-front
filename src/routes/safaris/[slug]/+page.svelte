@@ -15,6 +15,7 @@
   import { ArrowRight, MessageCircle, ShieldCheck } from '@lucide/svelte';
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
+  import { t, lh } from '$lib/i18n/ui';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import BookingForm from '$lib/components/public/BookingForm.svelte';
   import ComparisonTable from '$lib/components/public/ComparisonTable.svelte';
@@ -134,9 +135,9 @@
   $: heroImage = origUrl(mp, 'hero_image_url', 'og_image_url');
   $: heroThumb = thumbUrl(mp, 'hero_image_url', 'og_image_url');
   $: hasHeroCta = Boolean(mp.hero_cta_label && mp.hero_cta_href);
-  $: heroCtaLabel = hasHeroCta ? (mp.hero_cta_label as string) : 'Plan my safari';
+  $: heroCtaLabel = hasHeroCta ? (mp.hero_cta_label as string) : $t('safari_market_page.plan_my_safari');
   $: heroCtaHref = withCampaign(hasHeroCta ? (mp.hero_cta_href as string) : '#enquiry', campaignQuery);
-  $: whatsappMessage = `Hi Emnel, I'm interested in ${heroTitle}. Could you send me some options?`;
+  $: whatsappMessage = $t('safari_market_page.whatsapp_message', { title: heroTitle });
 
   // ── SEO ────────────────────────────────────────────────────────────────────
   $: origin = SITE_URL || $page.url.origin;
@@ -237,7 +238,7 @@
   };
   const nightsLabel = (value: number | undefined): string => {
     const n = nights(value);
-    return n == null ? '' : `${n} ${n === 1 ? 'night' : 'nights'}`;
+    return n == null ? '' : $t('common.nights', { count: n });
   };
 
   // ── Comparison (auto-derived) ──────────────────────────────────────────────
@@ -249,9 +250,9 @@
   const groupSizeLabel = (tour: Tour): string => {
     const min = tour.group_size_min ?? null;
     const max = tour.group_size_max ?? null;
-    if (min != null && max != null) return min === max ? `${min} guests` : `${min}–${max} guests`;
-    if (min != null) return `From ${min} guests`;
-    if (max != null) return `Up to ${max} guests`;
+    if (min != null && max != null) return min === max ? $t('safari_market_page.guests', { n: min }) : $t('safari_market_page.guests_range', { min, max });
+    if (min != null) return $t('safari_market_page.guests_from', { n: min });
+    if (max != null) return $t('safari_market_page.guests_up_to', { n: max });
     return '';
   };
 
@@ -259,16 +260,16 @@
     label: string;
     value: (tour: Tour, override: MarketPackageOverride, state: CurrencyStoreState) => string;
   }> = [
-    { label: 'Duration', value: (t) => (t.duration_days ? `${t.duration_days} ${t.duration_days === 1 ? 'day' : 'days'}` : '') },
-    { label: 'Nights', value: (t) => (t.duration_nights ? `${t.duration_nights} ${t.duration_nights === 1 ? 'night' : 'nights'}` : '') },
+    { label: 'common.duration', value: (tr) => (tr.duration_days ? $t('common.days', { count: tr.duration_days }) : '') },
+    { label: 'safari_market_page.nights_label', value: (tr) => (tr.duration_nights ? $t('common.nights', { count: tr.duration_nights }) : '') },
     // Parks and beach nights are not tour columns — these two rows exist ONLY
     // because an admin typed them into a packages block's per-tour overrides.
     // A tour nobody typed them for keeps a blank cell.
-    { label: 'Parks', value: (_t, ov) => nonEmpty(ov.route_stops).join(' · ') },
-    { label: 'Zanzibar nights', value: (_t, ov) => nightsLabel(ov.zanzibar_nights) },
-    { label: 'Comfort', value: (t) => tourTierLabel(t) },
-    { label: 'Group size', value: (t) => groupSizeLabel(t) },
-    { label: 'From', value: (t, _ov, state) => (t.price_from != null ? formatUsd(t.price_from, state) : '') }
+    { label: 'safari_market_page.parks', value: (_t, ov) => nonEmpty(ov.route_stops).join(' · ') },
+    { label: 'safari_market_page.zanzibar_nights', value: (_t, ov) => nightsLabel(ov.zanzibar_nights) },
+    { label: 'common.comfort', value: (tr) => tourTierLabel(tr) },
+    { label: 'safari_market_page.group_size', value: (tr) => groupSizeLabel(tr) },
+    { label: 'common.from', value: (tr, _ov, state) => (tr.price_from != null ? formatUsd(tr.price_from, state) : '') }
   ];
 
   // The overrides live on the packages blocks (keyed by tour id); a comparison
@@ -287,7 +288,7 @@
     // One column is not a comparison.
     if (compared.length < 2) return null;
     const rows = COMPARISON_FIELDS.map((field) => ({
-      label: field.label,
+      label: $t(field.label),
       cells: compared.map((tour) => field.value(tour, overrides[tour.id] ?? NO_OVERRIDE, state))
     })).filter((row) => row.cells.some((cell) => cell));
     if (!rows.length) return null;
@@ -458,7 +459,7 @@
                 bestFor={text(ov.best_for)}
                 imageUrl={text(ov.image_url)}
                 paxPricing={cleanPaxPricing(ov.pax_pricing) ?? paxPricingFor(block.pax_pricing, tour.id)}
-                ctaHref={withCampaign(text(ov.cta_href) || `/tours/${tour.slug}`, campaignQuery)}
+                ctaHref={withCampaign(text(ov.cta_href) || $lh(`/tours/${tour.slug}`), campaignQuery)}
                 {...(ctaLabel ? { ctaLabel } : {})}
               />
             {/each}
@@ -634,23 +635,22 @@
 <section id="enquiry" class="scroll-mt-20 bg-canvas py-14 md:py-20">
   <div class="container-shell grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
     <div use:fadeUpOnScroll={{ y: 14 }}>
-      <p class="brand-eyebrow">Start planning</p>
+      <p class="brand-eyebrow">{$t('safari_market_page.start_planning')}</p>
       <h2 class="type-h2 mt-4 text-heading">
-        Request your tailor-made quote
+        {$t('safari_market_page.request_quote')}
       </h2>
       <p class="mt-4 max-w-md text-base font-medium leading-[1.75] text-ink/70">
-        Tell us how you like to travel and a Tanzania specialist replies with a plan built around your dates. No payment is
-        needed to start planning.
+        {$t('safari_market_page.enquiry_lead')}
       </p>
       <p class="mt-6 inline-flex items-center gap-2 text-sm font-semibold leading-[1.6] text-forest">
-        <ShieldCheck size={16} strokeWidth={2.2} /> Local experts in Arusha — you deal with the operator, not a reseller.
+        <ShieldCheck size={16} strokeWidth={2.2} /> {$t('safari_market_page.local_experts')}
       </p>
       <div class="mt-8 max-w-xs">
         <WhatsAppCta
           variant="outline"
           className="w-full rounded-none"
           context="market_landing_enquiry"
-          label="Chat on WhatsApp"
+          label={$t('safari_market_page.chat_whatsapp')}
           message={whatsappMessage}
         />
       </div>

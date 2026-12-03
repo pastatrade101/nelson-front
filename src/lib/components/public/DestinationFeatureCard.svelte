@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, Calendar, Clock, PawPrint, Sparkles, Star } from '@lucide/svelte';
   import { origUrl, thumbUrl } from '$lib/img';
   import { bestForTags, destinationFacts } from '$lib/destination-facts';
@@ -10,7 +11,7 @@
 
   $: image = thumbUrl(destination, 'main_image_url', 'banner_image_url', 'image_url');
   $: original = origUrl(destination, 'main_image_url', 'banner_image_url', 'image_url');
-  $: region = destination.region || destination.country || 'Tanzania';
+  $: region = destination.region || destination.country || $t('destination_feature_card.tanzania');
   $: blurb = destination.short_description || ''; // never the main content
   $: tags = bestForTags(destination).slice(0, 2);
 
@@ -30,10 +31,10 @@
   const clip = (s: string, n = 26) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
   $: facts = destinationFacts(destination);
   $: strengths = [
-    { label: 'Wildlife', v: Number(destination.score_wildlife) || 0 },
-    { label: 'Photography', v: Number(destination.score_photography) || 0 },
-    { label: 'Family', v: Number(destination.score_family) || 0 },
-    { label: 'Adventure', v: Number(destination.score_adventure) || 0 }
+    { label: $t('destination_feature_card.wildlife'), v: Number(destination.score_wildlife) || 0 },
+    { label: $t('destination_feature_card.photography'), v: Number(destination.score_photography) || 0 },
+    { label: $t('destination_feature_card.family'), v: Number(destination.score_family) || 0 },
+    { label: $t('destination_feature_card.adventure'), v: Number(destination.score_adventure) || 0 }
   ]
     .filter((s) => s.v > 0)
     .sort((a, b) => b.v - a.v);
@@ -42,17 +43,17 @@
 
   type Fact = { icon: typeof Star; label: string; value: string };
   $: quickFacts = [
-    facts.bestTime && { icon: Calendar, label: 'Best time', value: clip(facts.bestTime) },
-    facts.stay && { icon: Clock, label: 'Ideal length', value: clip(facts.stay) },
-    wildlifeScore >= 8 && { icon: PawPrint, label: 'Wildlife', value: `${wildlifeScore}/10` },
-    bestFor && { icon: Sparkles, label: 'Best for', value: bestFor }
+    facts.bestTime && { icon: Calendar, label: $t('destination_feature_card.best_time'), value: clip(facts.bestTime) },
+    facts.stay && { icon: Clock, label: $t('destination_feature_card.ideal_length'), value: clip(facts.stay) },
+    wildlifeScore >= 8 && { icon: PawPrint, label: $t('destination_feature_card.wildlife'), value: `${wildlifeScore}/10` },
+    bestFor && { icon: Sparkles, label: $t('common.best_for'), value: bestFor }
   ].filter(Boolean).slice(0, 4) as Fact[];
 </script>
 
 <a
   class="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden bg-deep-green text-white shadow-[0_14px_40px_rgba(28,26,22,0.10)] transition-shadow duration-300 hover:shadow-[0_26px_62px_rgba(28,26,22,0.22)]"
-  href={destinationPath(destination)}
-  aria-label={`Explore ${destination.name}`}
+  href={$lh(destinationPath(destination))}
+  aria-label={$t('destination_feature_card.explore_name', { name: destination.name })}
 >
   {#if image}
     <ResponsiveImage
@@ -102,14 +103,14 @@
 
           {#if tags.length}
             <div class="mt-3 flex flex-wrap gap-1.5">
-              {#each tags as t}
-                <span class="border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90 backdrop-blur">{t}</span>
+              {#each tags as tag}
+                <span class="border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90 backdrop-blur">{tag}</span>
               {/each}
             </div>
           {/if}
 
           <span class="mt-4 inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition group-hover:text-emnel-gold">
-            Explore <ArrowRight size={14} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
+            {$t('cta.explore')} <ArrowRight size={14} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
           </span>
         </div>
       </div>

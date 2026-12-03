@@ -20,6 +20,7 @@
   import WhyEmnelSection from '$lib/components/public/WhyEmnelSection.svelte';
   import { sectionReveal, staggeredCardReveal } from '$lib/animations';
   import { orderedHomeSections } from '$lib/homeSections';
+  import { t, lh } from '$lib/i18n/ui';
   import type { BlogPost, Destination, FAQ, GalleryItem, Testimonial, Tour, TravelStyle } from '$lib/types';
   import type { PageData } from './$types';
 
@@ -145,37 +146,29 @@
     return value?.filter((p): p is string => typeof p === 'string' && p.trim().length > 0);
   };
 
-  const DEFAULT_PARKS_CONTENT =
-    'Emnel Adventures was founded in Arusha by Tanzanians who know these parks, seasons and routes first-hand. You plan directly with the local team responsible for your safari.\n\nEvery itinerary is private and tailored around your dates, pace, interests and budget - never pulled from a shelf.';
-  const DEFAULT_FOUNDER_CONTENT =
-    "Emnel Adventures started in Arusha in 2016 with a name, a story, and $200. Nelson started Emnel with a belief that there was a better way to show Tanzania than through a reseller or fixed-package operator.\n\nToday, Nelson and our team of certified Tanzanian guides handle every safari personally - from the first message through the last day in the field.";
-  const DEFAULT_WHY_CONTENT =
-    'Emnel Adventures was founded in Arusha by Tanzanians who know these parks, seasons and routes first-hand. You plan directly with the local team responsible for your safari.\n\nEvery itinerary is private and tailored around your dates, pace, interests and budget - never pulled from a shelf.';
-  const DEFAULT_PROMISES = [
-    'One local team from first conversation to final transfer',
-    'No reseller layer or call-centre handoff',
-    'Private vehicle, guide and daily pace',
-    'Season-led advice on parks, lodges and timing'
-  ];
-  const DEFAULT_SHOWCASE_CONTENT =
-    'Compare real private safari routes with clear durations and starting prices. Every itinerary can be adjusted around your dates, pace, lodges and travel season.';
+  // Built-in defaults, reactive so they follow the page language.
+  $: DEFAULT_PARKS_CONTENT = $t('home_page.parks_content');
+  $: DEFAULT_FOUNDER_CONTENT = $t('home_page.founder_content');
+  $: DEFAULT_WHY_CONTENT = $t('home_page.parks_content');
+  $: DEFAULT_PROMISES = [$t('home_page.promise_1'), $t('home_page.promise_2'), $t('home_page.promise_3'), $t('home_page.promise_4')];
+  $: DEFAULT_SHOWCASE_CONTENT = $t('home_page.showcase_content');
 </script>
 
 {#each sections as { def, row }, index (def.key)}
   {#if def.key === 'hero'}
     {@const o = overlay(row, 0.3)}
     <HeroSection
-      title={text(row, 'title', 'Where the wild speaks, we know how to listen.')}
-      description={text(row, 'subtitle', 'Private Tanzania safaris, Kilimanjaro climbs and Zanzibar extensions planned by local experts in Arusha.')}
-      eyebrow={extraText(row, 'eyebrow', 'Private Tanzania Safaris · Authentic Experience · Local Experts')}
+      title={text(row, 'title', $t('home_page.hero_title'))}
+      description={text(row, 'subtitle', $t('home_page.hero_description'))}
+      eyebrow={extraText(row, 'eyebrow', $t('home_page.hero_eyebrow'))}
       imageUrl={text(row, 'image_url', '')}
       videoUrl={o.videoUrl}
       imagePosition={o.imagePosition}
-      primaryCta={text(row, 'button_text', 'Plan My Safari')}
-      primaryCtaUrl={text(row, 'button_url', '/plan-my-trip')}
-      secondaryCta={extraText(row, 'secondary_cta_text', 'Explore Safaris & Prices')}
-      secondaryCtaUrl={extraText(row, 'secondary_cta_url', '/tours')}
-      trustLine={extraText(row, 'trust_line', 'Real itineraries · Clear durations and starting prices · Planned in Arusha')}
+      primaryCta={text(row, 'button_text', $t('cta.plan_my_safari'))}
+      primaryCtaUrl={$lh(text(row, 'button_url', '/plan-my-trip'))}
+      secondaryCta={extraText(row, 'secondary_cta_text', $t('home_page.hero_secondary'))}
+      secondaryCtaUrl={$lh(extraText(row, 'secondary_cta_url', '/tours'))}
+      trustLine={extraText(row, 'trust_line', $t('home_page.hero_trust'))}
       overlayColor={o.overlayColor}
       overlayOpacity={o.overlayOpacity}
       overlayGradient={o.overlayGradient}
@@ -187,12 +180,12 @@
   {:else if def.key === 'travel_styles'}
     <div id="choose-your-journey" class="scroll-mt-20">
       <JourneyStylesSection
-        eyebrow={extraText(row, 'eyebrow', 'Travel Styles')}
-        title={text(row, 'title', 'Choose Your')}
-        accentTitle={accent(row, 'Journey')}
-        subtitle={text(row, 'subtitle', 'Start with the kind of trip you have in mind. Every journey is private and planned around your dates, pace and budget.')}
-        ctaLabel={text(row, 'button_text', 'Compare Travel Styles')}
-        ctaHref={text(row, 'button_url', '/travel-styles')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.styles_eyebrow'))}
+        title={text(row, 'title', $t('home_page.styles_title'))}
+        accentTitle={accent(row, $t('home_page.styles_accent'))}
+        subtitle={text(row, 'subtitle', $t('home_page.styles_subtitle'))}
+        ctaLabel={text(row, 'button_text', $t('home_page.styles_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/travel-styles'))}
         {styles}
         tours={styleTours}
         cardImages={cardImagesOf(row)}
@@ -202,12 +195,12 @@
   {:else if def.key === 'featured_tours'}
     <div id="popular-safaris" class="scroll-mt-20">
       <SafariShowcaseGrid
-        eyebrow={extraText(row, 'eyebrow', 'Explore Real Itineraries')}
-        title={text(row, 'title', 'Popular Private')}
-        accentTitle={accent(row, 'Safaris')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.showcase_eyebrow'))}
+        title={text(row, 'title', $t('home_page.showcase_title'))}
+        accentTitle={accent(row, $t('home_page.showcase_accent'))}
         content={text(row, 'content', text(row, 'subtitle', DEFAULT_SHOWCASE_CONTENT))}
-        ctaLabel={text(row, 'button_text', 'View All Safaris')}
-        ctaHref={text(row, 'button_url', '/tours')}
+        ctaLabel={text(row, 'button_text', $t('home_page.showcase_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/tours'))}
         {tours}
       />
     </div>
@@ -215,13 +208,13 @@
   {:else if def.key === 'why_emnel'}
     <div id="why-emnel" class="scroll-mt-20">
       <WhyEmnelSection
-        eyebrow={extraText(row, 'eyebrow', 'Why Emnel')}
-        title={text(row, 'title', 'Private Tanzania safaris,')}
-        accentTitle={accent(row, 'planned where they happen.')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.why_eyebrow'))}
+        title={text(row, 'title', $t('home_page.why_title'))}
+        accentTitle={accent(row, $t('home_page.why_accent'))}
         content={text(row, 'content', DEFAULT_WHY_CONTENT)}
-        quote={extraText(row, 'quote', '“We are not resellers. We are the guides.”')}
-        ctaLabel={text(row, 'button_text', 'Why Travel With Emnel')}
-        ctaHref={text(row, 'button_url', '/about')}
+        quote={extraText(row, 'quote', $t('home_page.why_quote'))}
+        ctaLabel={text(row, 'button_text', $t('home_page.why_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/about'))}
         promises={lines(row) ?? DEFAULT_PROMISES}
         tone={toneAt(index)}
       />
@@ -237,14 +230,14 @@
   {:else if def.key === 'safari_parks_intro'}
     <div id="safari-parks" class="scroll-mt-20">
       <SafariParksIntroSection
-        eyebrow={extraText(row, 'eyebrow', "Tanzania's Greatest Safari Parks")}
-        title={text(row, 'title', 'The Best Safari Destinations')}
-        accentTitle={accent(row, 'in Tanzania')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.parks_eyebrow'))}
+        title={text(row, 'title', $t('home_page.parks_title'))}
+        accentTitle={accent(row, $t('home_page.parks_accent'))}
         content={text(row, 'content', DEFAULT_PARKS_CONTENT)}
-        quote={extraText(row, 'quote', '"One country. Endless safari worlds - each one shaped around your season, pace, and reason for travel."')}
+        quote={extraText(row, 'quote', $t('home_page.parks_quote'))}
         closing={extraText(row, 'closing', '')}
-        ctaLabel={text(row, 'button_text', 'Explore Destinations')}
-        ctaHref={text(row, 'button_url', '/destinations')}
+        ctaLabel={text(row, 'button_text', $t('home_page.parks_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/destinations'))}
         stats={list(row, 'stats')}
         parks={list(row, 'parks')}
       />
@@ -253,13 +246,13 @@
   {:else if def.key === 'how_it_works'}
     <div id="how-it-works" class="scroll-mt-20">
       <SafariProcessSection
-        eyebrow={extraText(row, 'eyebrow', 'Simple From the Start')}
-        title={text(row, 'title', 'How a Private Tanzania Safari')}
-        accentTitle={accent(row, 'With Emnel Works')}
-        subtitle={text(row, 'subtitle', 'Custom safari booking can feel complicated. It is not - not when you work directly with the people who run the safaris. Here is how it works from first message to first game drive.')}
-        quote={extraText(row, 'quote', '"One conversation. One contact. One safari that is genuinely yours."')}
-        ctaLabel={text(row, 'button_text', 'Begin Your Journey')}
-        ctaHref={text(row, 'button_url', '/plan-my-trip')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.process_eyebrow'))}
+        title={text(row, 'title', $t('home_page.process_title'))}
+        accentTitle={accent(row, $t('home_page.process_accent'))}
+        subtitle={text(row, 'subtitle', $t('home_page.process_subtitle'))}
+        quote={extraText(row, 'quote', $t('home_page.process_quote'))}
+        ctaLabel={text(row, 'button_text', $t('cta.begin_your_journey'))}
+        ctaHref={$lh(text(row, 'button_url', '/plan-my-trip'))}
         steps={list(row, 'steps')}
       />
     </div>
@@ -267,17 +260,17 @@
   {:else if def.key === 'founder_story'}
     <div id="founder-story" class="scroll-mt-20">
       <FounderStorySection
-        eyebrow={extraText(row, 'eyebrow', "The Founder's Story")}
-        title={text(row, 'title', 'Built in Tanzania.')}
-        accentTitle={accent(row, 'For Those Who Want Africa Properly.')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.founder_eyebrow'))}
+        title={text(row, 'title', $t('home_page.founder_title'))}
+        accentTitle={accent(row, $t('home_page.founder_accent'))}
         content={text(row, 'content', DEFAULT_FOUNDER_CONTENT)}
-        quote={extraText(row, 'quote', '"We are a living tribute to what is possible when you refuse to accept the limitations others place on you. Every safari we run honours that."')}
+        quote={extraText(row, 'quote', $t('home_page.founder_quote'))}
         imageUrl={text(row, 'image_url', '')}
-        imageCaption={extraText(row, 'image_caption', 'Nelson Laizer - founder and head guide, Emnel Adventures, Arusha.')}
-        primaryCta={text(row, 'button_text', 'Read the Full Story')}
-        primaryHref={text(row, 'button_url', '/about')}
-        secondaryCta={extraText(row, 'secondary_cta_text', 'Speak to Nelson')}
-        secondaryHref={extraText(row, 'secondary_cta_url', '/contact')}
+        imageCaption={extraText(row, 'image_caption', $t('home_page.founder_caption'))}
+        primaryCta={text(row, 'button_text', $t('home_page.founder_cta'))}
+        primaryHref={$lh(text(row, 'button_url', '/about'))}
+        secondaryCta={extraText(row, 'secondary_cta_text', $t('home_page.founder_secondary'))}
+        secondaryHref={$lh(extraText(row, 'secondary_cta_url', '/contact'))}
         showSecondary={Boolean(extraText(row, 'secondary_cta_text', ''))}
         trim={false}
         compact
@@ -288,13 +281,13 @@
     <div id="guest-reviews" class="scroll-mt-20">
       <GuestReviewsSection
         {testimonials}
-        eyebrow={extraText(row, 'eyebrow', 'Guest Experiences')}
-        title={text(row, 'title', 'What Guests Say About')}
-        accentTitle={accent(row, 'Their Tanzania Safari')}
-        subtitle={text(row, 'subtitle', 'Every review is from a guest who travelled with Emnel Adventures on a private, tailor-made safari.')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.reviews_eyebrow'))}
+        title={text(row, 'title', $t('home_page.reviews_title'))}
+        accentTitle={accent(row, $t('home_page.reviews_accent'))}
+        subtitle={text(row, 'subtitle', $t('home_page.reviews_subtitle'))}
         quote={extraText(row, 'quote', '')}
-        ctaLabel={text(row, 'button_text', 'Plan Your Safari')}
-        ctaHref={text(row, 'button_url', '/plan-my-trip')}
+        ctaLabel={text(row, 'button_text', $t('home_page.reviews_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/plan-my-trip'))}
       />
     </div>
 
@@ -303,12 +296,12 @@
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <SectionHeader
-            eyebrow={extraText(row, 'eyebrow', 'Places')}
-            title={text(row, 'title', 'Explore Tanzania')}
-            description={text(row, 'subtitle', 'See what makes each safari region different, then explore the parks, wildlife and best travel seasons in detail.')}
+            eyebrow={extraText(row, 'eyebrow', $t('home_page.dest_eyebrow'))}
+            title={text(row, 'title', $t('home_page.dest_title'))}
+            description={text(row, 'subtitle', $t('home_page.dest_subtitle'))}
           />
-          <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading" href={text(row, 'button_url', '/destinations')}>
-            {text(row, 'button_text', 'See all Destinations')} <ArrowRight size={16} />
+          <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading" href={$lh(text(row, 'button_url', '/destinations'))}>
+            {text(row, 'button_text', $t('home_page.dest_cta'))} <ArrowRight size={16} />
           </a>
         </div>
         <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal>
@@ -324,9 +317,9 @@
       <GallerySection
         images={gallery}
         testimonials={reviewsSectionOn ? [] : testimonials}
-        eyebrow={extraText(row, 'eyebrow', 'Real Traveller Proof')}
-        title={text(row, 'title', 'From Our Recent Safaris')}
-        description={text(row, 'subtitle', 'Real moments from Emnel journeys, labelled by the place and safari they belong to.')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.gallery_eyebrow'))}
+        title={text(row, 'title', $t('home_page.gallery_title'))}
+        description={text(row, 'subtitle', $t('home_page.gallery_description'))}
       />
     </div>
 
@@ -334,11 +327,11 @@
     <div id="journal" class="scroll-mt-20">
       <JournalFeatureSection
         {posts}
-        eyebrow={extraText(row, 'eyebrow', 'The Emnel Journal')}
-        title={text(row, 'title', 'Field Notes From')}
-        accentTitle={accent(row, 'Tanzania')}
-        ctaLabel={text(row, 'button_text', 'View All Articles')}
-        ctaHref={text(row, 'button_url', '/blog')}
+        eyebrow={extraText(row, 'eyebrow', $t('home_page.journal_eyebrow'))}
+        title={text(row, 'title', $t('home_page.journal_title'))}
+        accentTitle={accent(row, $t('home_page.journal_accent'))}
+        ctaLabel={text(row, 'button_text', $t('home_page.journal_cta'))}
+        ctaHref={$lh(text(row, 'button_url', '/blog'))}
       />
     </div>
 
@@ -349,9 +342,9 @@
     <section id="faq" class="scroll-mt-20 bg-canvas py-16 md:py-24" use:sectionReveal>
       <div class="container-shell grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-12">
         <SectionHeader
-          eyebrow={extraText(row, 'eyebrow', 'Good to Know')}
-          title={text(row, 'title', 'Frequently Asked Questions')}
-          description={text(row, 'subtitle', 'Honest answers to the questions Tanzania safari travellers ask most.')}
+          eyebrow={extraText(row, 'eyebrow', $t('common.good_to_know'))}
+          title={text(row, 'title', $t('home_page.faq_title'))}
+          description={text(row, 'subtitle', $t('home_page.faq_subtitle'))}
         />
         <FAQAccordion {faqs} />
       </div>
@@ -365,10 +358,10 @@
     <div id="enquire" class="scroll-mt-20">
       <FinalCtaSection
         eyebrow={extraText(row, 'eyebrow', '')}
-        title={text(row, 'title', 'Ready to plan your private Tanzania safari?')}
-        subtitle={text(row, 'subtitle', 'Talk to a local expert in Arusha and travel with confidence.')}
-        primaryLabel={text(row, 'button_text', 'Plan My Safari')}
-        primaryHref={text(row, 'button_url', '/plan-my-trip')}
+        title={text(row, 'title', $t('home_page.final_title'))}
+        subtitle={text(row, 'subtitle', $t('home_page.final_subtitle'))}
+        primaryLabel={text(row, 'button_text', $t('cta.plan_my_safari'))}
+        primaryHref={$lh(text(row, 'button_url', '/plan-my-trip'))}
         imageUrl={text(row, 'image_url', '')}
         videoUrl={o.videoUrl}
         imagePosition={o.imagePosition}
@@ -376,7 +369,7 @@
         overlayOpacity={o.overlayOpacity}
         overlayGradient={o.overlayGradient}
       >
-        <QuickEnquiryForm slot="aside" plannerHref={text(row, 'button_url', '/plan-my-trip')} />
+        <QuickEnquiryForm slot="aside" plannerHref={$lh(text(row, 'button_url', '/plan-my-trip'))} />
       </FinalCtaSection>
     </div>
   {/if}

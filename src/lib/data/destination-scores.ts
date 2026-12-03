@@ -2,6 +2,8 @@
 // 1–10 ratings the Product Owner curates per destination. Shipped as static config
 // keyed by destination slug (no schema change). Destinations without an entry
 // simply don't show a score panel.
+import { tr } from '$lib/i18n/ui';
+
 export type DestinationScores = {
   wildlife: number;
   luxury: number;
@@ -12,11 +14,11 @@ export type DestinationScores = {
 };
 
 export const SCORE_DIMENSIONS: { key: keyof DestinationScores; label: string }[] = [
-  { key: 'wildlife', label: 'Wildlife' },
-  { key: 'luxury', label: 'Luxury' },
-  { key: 'family', label: 'Family' },
-  { key: 'photography', label: 'Photography' },
-  { key: 'adventure', label: 'Adventure' }
+  { key: 'wildlife', get label() { return tr('score_bars.wildlife'); } },
+  { key: 'luxury', get label() { return tr('score_bars.luxury'); } },
+  { key: 'family', get label() { return tr('score_bars.family'); } },
+  { key: 'photography', get label() { return tr('score_bars.photography'); } },
+  { key: 'adventure', get label() { return tr('score_bars.adventure'); } }
 ];
 
 export const DESTINATION_SCORES: Record<string, DestinationScores> = {

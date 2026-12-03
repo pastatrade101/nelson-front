@@ -4,6 +4,48 @@ import { findRedirect, loadSitePages, type SitePage } from '$lib/siteIndex';
 import { isApiCall, visitorAddress } from '$lib/visitor-address';
 import { redirectFor, wwwRedirectFor } from '$lib/redirects';
 import { withSafetyHeaders } from '$lib/response-headers';
+import {
+  DEFAULT_LOCALE,
+  LOCALE_TAGS,
+  hasLocalePrefix,
+  localeFromCookie,
+  localeFromPath,
+  localizeHref,
+  stripLocale,
+  type KnownLocale
+} from '$lib/i18n/locale';
+import { isPrivateOrUtilityPath } from '$lib/seo-policy';
+
+/**
+ * The languages switched on in the CMS (languages.enabled), re-read every few
+ * minutes. A language that is off has no pages: its addresses go to English.
+ * When the list cannot be read, only English is assumed.
+ */
+const LANGUAGES_TTL = 5 * 60 * 1000;
+let languagesCache: { codes: string[]; until: number } | null = null;
+let languagesPending: Promise<string[]> | null = null;
+
+const enabledLocales = (fetchFn: typeof fetch): Promise<string[]> => {
+  if (languagesCache && Date.now() < languagesCache.until) return Promise.resolve(languagesCache.codes);
+  languagesPending ??= fetchFn('/api/translations/languages')
+    .then(async (response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      const body = (await response.json()) as { data?: Array<{ code?: string; enabled?: boolean }> };
+      const codes = (body.data ?? []).filter((row) => row.enabled !== false && row.code).map((row) => String(row.code));
+      languagesCache = { codes, until: Date.now() + LANGUAGES_TTL };
+      return codes;
+    })
+    .catch(() => {
+      languagesCache = { codes: [DEFAULT_LOCALE], until: Date.now() + 60 * 1000 };
+      return languagesCache.codes;
+    })
+    .finally(() => {
+      languagesPending = null;
+    });
+  return languagesPending;
+};
+
+const moved = (location: string, status: 301 | 302 = 301) => new Response(null, { status, headers: { location } });
 
 /**
  * A safety net for addresses that 404.
@@ -50,23 +92,53 @@ const route: Handle = async ({ event, resolve }) => {
   // One domain: the bare domain sends every page to www (canonicals and
   // sitemaps already use www).
   const www = wwwRedirectFor(event.url, event.request.method);
-  if (www) return new Response(null, { status: 301, headers: { location: www } });
-
-  // Retired addresses go to their replacement, even where an old page remains.
-  if (event.request.method === 'GET' || event.request.method === 'HEAD') {
-    const moved = event.isDataRequest ? null : redirectFor(event.url.pathname);
-    if (moved) return new Response(null, { status: 301, headers: { location: `${moved}${event.url.search}` } });
-  }
-
-  const response = await resolve(event);
+  if (www) return moved(www);
 
   const { method } = event.request;
+  const readsPage = (method === 'GET' || method === 'HEAD') && !event.isDataRequest;
+  const prefixed = hasLocalePrefix(event.url.pathname);
+  const locale: KnownLocale = localeFromPath(event.url.pathname);
+  // The address without its language: what the routes, redirects and rules know.
+  const path = stripLocale(event.url.pathname);
+  const search = event.url.search;
+
+  if (readsPage && prefixed) {
+    // English has one address, without a prefix; the CMS, the API and files
+    // are never in another language.
+    if (locale === DEFAULT_LOCALE || localizeHref(path, locale) === path) return moved(`${path}${search}`);
+    // A language that is switched off has no pages yet.
+    if (!(await enabledLocales(event.fetch)).includes(locale)) return moved(`${path}${search}`, 302);
+  }
+
+  // Arriving without a prefix (the bare domain, an old bookmark) after choosing
+  // another language: back to that language. Choosing English in the language
+  // menu stores "en", so English stays reachable. Crawlers carry no cookie.
+  if (readsPage && !prefixed && !isPrivateOrUtilityPath(path) && !/^\/admin(\/|$)/.test(path)) {
+    const remembered = localeFromCookie(event.request.headers.get('cookie'));
+    if (remembered && remembered !== DEFAULT_LOCALE && (await enabledLocales(event.fetch)).includes(remembered)) {
+      const target = localizeHref(path, remembered);
+      if (target !== path) return moved(`${target}${search}`, 302);
+    }
+  }
+
+  // Retired addresses go to their replacement, in the same language, even
+  // where an old page remains.
+  if (readsPage) {
+    const replacement = redirectFor(path);
+    if (replacement) return moved(`${localizeHref(replacement, locale)}${search}`);
+  }
+
+  // The page declares the language it is written in.
+  const response = await resolve(event, locale === DEFAULT_LOCALE
+    ? undefined
+    : { transformPageChunk: ({ html }) => html.replace('<html lang="en"', `<html lang="${LOCALE_TAGS[locale]}"`) });
+
   if (response.status !== 404 || (method !== 'GET' && method !== 'HEAD')) return response;
-  if (event.isDataRequest || event.isSubRequest || !isCandidate(event.url.pathname)) return response;
+  if (event.isDataRequest || event.isSubRequest || !isCandidate(path)) return response;
 
   let target: string | null = null;
   try {
-    target = findRedirect(event.url.pathname, await sitePages(event.fetch));
+    target = findRedirect(path, await sitePages(event.fetch));
   } catch {
     // Lookup trouble must never turn a 404 into a 500.
   }
@@ -74,12 +146,12 @@ const route: Handle = async ({ event, resolve }) => {
 
   // The query string is kept as it arrived: campaign tags on a landing are
   // real analytics, and the destination page should still see them.
-  return new Response(null, { status: 301, headers: { location: `${target}${event.url.search}` } });
+  return moved(`${localizeHref(target, locale)}${search}`);
 };
 
 // Every response, redirects included, leaves with the safety headers and the
 // noindex rules for the CMS, private trip links and the API proxy.
-export const handle: Handle = async (input) => withSafetyHeaders(await route(input), input.event.url.pathname);
+export const handle: Handle = async (input) => withSafetyHeaders(await route(input), stripLocale(input.event.url.pathname));
 
 const backendOrigin = (() => {
   try {

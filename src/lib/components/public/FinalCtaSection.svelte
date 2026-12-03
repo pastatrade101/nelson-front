@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lh } from '$lib/i18n/ui';
   // The site's one call-to-action band. Every page that asks the visitor to
   // start planning uses this, so they all read the same: left-aligned copy over
   // a real trip photograph, darkened only behind the text so the image stays
@@ -108,7 +109,7 @@
           {#if hasPrimary}
             <a
               class="group inline-flex h-12 w-full items-center justify-center gap-2 bg-emnel-gold px-8 text-sm font-semibold text-deep-green transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-deep-green sm:w-auto"
-              href={primaryHref}
+              href={$lh(primaryHref)}
             >
               {primaryLabel}
               <ArrowRight size={16} class="transition-transform group-hover:translate-x-0.5" />
@@ -117,7 +118,7 @@
           {#if hasSecondary}
             <a
               class="inline-flex h-12 w-full items-center justify-center gap-2 border border-white/35 px-8 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:w-auto"
-              href={secondaryHref}
+              href={$lh(secondaryHref)}
             >
               {#if /whatsapp|wa\.me/i.test(secondaryHref)}<MessageCircle size={16} />{/if}
               {secondaryLabel}

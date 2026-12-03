@@ -13,6 +13,7 @@
   import { canonicalForPath, safeSiteOrigin } from '$lib/seo-policy';
   import { styleStructuredData } from '$lib/components/public/style/styleSeo';
   import type { Destination, Lodge, Tour, TravelStyle } from '$lib/types';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -43,22 +44,22 @@
   $: hasFaq = built.sections.some((s) => s.kind === 'faq');
   $: hasCuratedTours = model.sections.some((s) => s.kind === 'tours');
   $: hasClosingCta = model.sections.some((s) => s.kind === 'cta' && s.final);
-  $: fallbackTours = hasCuratedTours ? [] : tours.filter((t) => t.is_featured).slice(0, 3);
+  $: fallbackTours = hasCuratedTours ? [] : tours.filter((x) => x.is_featured).slice(0, 3);
   // Concerns read as questions; once a FAQ block answers them, listing them again is noise.
   $: showConcerns = concerns.length > 0 && !hasFaq;
   $: showWants = desires.length > 0 || showConcerns;
 
-  $: toursHref = data.categorySlug
+  $: toursHref = $lh(data.categorySlug
     ? `/tours?category=${data.categorySlug}`
-    : style.persona ? `/tours?persona=${style.persona}` : '/tours';
-  $: planHref = `/plan-my-trip${style.persona ? `?persona=${style.persona}` : ''}`;
+    : style.persona ? `/tours?persona=${style.persona}` : '/tours');
+  $: planHref = $lh(`/plan-my-trip${style.persona ? `?persona=${style.persona}` : ''}`);
 
   $: nav = [
     ...(leadSection?.nav ? [{ id: leadSection.id, label: leadSection.nav }] : []),
-    ...(showWants ? [{ id: 'what-you-want', label: leadSection ? 'What you get' : 'Overview' }] : []),
+    ...(showWants ? [{ id: 'what-you-want', label: leadSection ? $t('travel_style_page.what_you_get') : $t('common.overview') }] : []),
     ...restSections.filter((s) => s.nav).map((s) => ({ id: s.id, label: s.nav }))
   ];
-  $: quickNav = nav.filter((item) => ['Overview', 'Why us', 'Prices', 'Itineraries', 'FAQ'].includes(item.label));
+  $: quickNav = nav.filter((item) => item.id === 'what-you-want' ? !leadSection : ['Overview', 'Why us', 'Prices', 'Itineraries', 'FAQ'].includes(item.label));
 
   $: structuredData = styleStructuredData({
     name: style.name,
@@ -144,13 +145,13 @@
 
   <div class="container-shell flex min-h-[min(780px,85svh)] flex-col justify-end pb-8 pt-20 md:pb-10 md:pt-28">
     <div class="max-w-3xl">
-      <nav class="text-[11px] uppercase tracking-[0.24em] text-white/60" aria-label="Breadcrumb">
-        <a class="transition hover:text-emnel-gold" href="/">Home</a>
+      <nav class="text-[11px] uppercase tracking-[0.24em] text-white/60" aria-label={$t('a11y.breadcrumb')}>
+        <a class="transition hover:text-emnel-gold" href={$lh('/')}>{$t('nav.home')}</a>
         <span class="px-2 text-white/30">/</span>
-        <a class="transition hover:text-emnel-gold" href="/travel-styles">Travel styles</a>
+        <a class="transition hover:text-emnel-gold" href={$lh('/travel-styles')}>{$t('nav.travel_styles')}</a>
       </nav>
 
-      <p class="eyebrow mt-8 text-emnel-gold">A journey shaped around you</p>
+      <p class="eyebrow mt-8 text-emnel-gold">{$t('travel_style_page.eyebrow')}</p>
       <h1 class="type-h1 mt-4 max-w-[15ch]">
         {style.name}
       </h1>
@@ -164,11 +165,11 @@
 
       <div class="mt-8 grid gap-3 min-[400px]:flex min-[400px]:flex-wrap">
         <a class="inline-flex min-h-12 items-center justify-center gap-2 bg-emnel-gold px-6 py-3 text-sm font-semibold tracking-wide text-ink transition hover:brightness-95" href={planHref}>
-          Plan this trip
+          {$t('cta.plan_this_trip')}
           <ArrowRight class="h-4 w-4" />
         </a>
         <a class="inline-flex min-h-12 items-center justify-center border border-white/30 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10" href={itinerarySection ? `#${itinerarySection.id}` : toursHref}>
-          Browse itineraries
+          {$t('travel_style_page.browse_itineraries')}
         </a>
       </div>
     </div>
@@ -192,17 +193,17 @@
     <div class="container-shell">
       <details bind:this={mobileNav} class="page-menu relative md:hidden">
         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-heading">
-          <span><span class="mr-2 text-[10px] font-medium uppercase tracking-[0.12em] text-clay">Explore</span>{nav.find((item) => item.id === active)?.label || 'On this page'}</span>
+          <span><span class="mr-2 text-[10px] font-medium uppercase tracking-[0.12em] text-clay">{$t('cta.explore')}</span>{nav.find((item) => item.id === active)?.label || $t('common.on_this_page')}</span>
           <ChevronDown size={17} class="shrink-0" />
         </summary>
-        <nav class="absolute inset-x-0 top-full grid max-h-[65svh] grid-cols-2 gap-1 overflow-y-auto border border-ink/10 bg-canvas p-2 shadow-lg" aria-label="On this page">
+        <nav class="absolute inset-x-0 top-full grid max-h-[65svh] grid-cols-2 gap-1 overflow-y-auto border border-ink/10 bg-canvas p-2 shadow-lg" aria-label={$t('common.on_this_page')}>
           {#each nav as item (item.id)}
             <a href={`#${item.id}`} aria-current={active === item.id ? 'location' : undefined} on:click={() => (mobileNav.open = false)} class={`flex min-h-11 items-center px-3 py-3 text-[13px] ${active === item.id ? 'bg-deep-green text-white' : 'text-heading hover:bg-linen'}`}>{item.label}</a>
           {/each}
         </nav>
       </details>
       <div class="hidden items-center gap-4 md:flex">
-      <nav class="relative -ml-3.5 flex min-w-0 items-center" aria-label="Quick sections">
+      <nav class="relative -ml-3.5 flex min-w-0 items-center" aria-label={$t('travel_style_page.quick_sections')}>
         {#each quickNav as item (item.id)}
           <a
             data-nav={item.id}
@@ -219,16 +220,16 @@
       </nav>
       <details bind:this={desktopNav} class="page-menu relative">
         <summary class="flex min-h-14 cursor-pointer list-none items-center gap-2 border-l border-ink/10 pl-5 text-[13px] font-medium text-heading">
-          {active && !quickNav.some((item) => item.id === active) ? nav.find((item) => item.id === active)?.label : 'All sections'} <ChevronDown size={14} />
+          {active && !quickNav.some((item) => item.id === active) ? nav.find((item) => item.id === active)?.label : $t('travel_style_page.all_sections')} <ChevronDown size={14} />
         </summary>
-        <nav class="absolute left-0 top-full grid max-h-[65svh] w-80 grid-cols-2 gap-1 overflow-y-auto border border-ink/10 bg-canvas p-2 shadow-lg" aria-label="All page sections">
+        <nav class="absolute left-0 top-full grid max-h-[65svh] w-80 grid-cols-2 gap-1 overflow-y-auto border border-ink/10 bg-canvas p-2 shadow-lg" aria-label={$t('travel_style_page.all_page_sections')}>
           {#each nav as item (item.id)}
             <a href={`#${item.id}`} aria-current={active === item.id ? 'location' : undefined} on:click={() => (desktopNav.open = false)} class={`flex min-h-11 items-center px-3 py-3 text-[13px] ${active === item.id ? 'bg-deep-green text-white' : 'text-heading hover:bg-linen'}`}>{item.label}</a>
           {/each}
         </nav>
       </details>
       <a class="ml-auto hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap bg-deep-green px-4 text-[12px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>
-        Plan this trip <ArrowRight class="h-3.5 w-3.5" />
+        {$t('cta.plan_this_trip')} <ArrowRight class="h-3.5 w-3.5" />
       </a>
       </div>
     </div>
@@ -246,11 +247,11 @@
       {#if desires.length}
         <div class="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
           <div class="lg:col-span-6">
-            <p class="eyebrow text-clay">Designed around you</p>
-            <h2 class="type-h2 mt-4 text-heading">Everything this trip is built around</h2>
+            <p class="eyebrow text-clay">{$t('travel_style_page.designed_around')}</p>
+            <h2 class="type-h2 mt-4 text-heading">{$t('travel_style_page.built_around')}</h2>
           </div>
           <p class="max-w-[56ch] text-base leading-[1.75] text-ink/65 lg:col-span-6">
-            What travellers like you tell us matters most, and what every itinerary in this style is planned to deliver.
+            {$t('travel_style_page.built_around_text')}
           </p>
         </div>
         <ul class="mt-12 grid gap-x-10 border-t border-ink/10 sm:grid-cols-2 lg:grid-cols-3 md:mt-14">
@@ -267,7 +268,7 @@
 
       {#if showConcerns}
         <div class={desires.length ? 'mt-20' : ''}>
-          <p class="eyebrow text-clay">What we plan around</p>
+          <p class="eyebrow text-clay">{$t('travel_style_page.plan_around')}</p>
           <div class="mt-8 grid gap-8 md:grid-cols-3">
             {#each concerns as c, k (k)}
               <blockquote class="border-l-2 border-emnel-gold/60 pl-5 font-serif text-[21px] font-light leading-[1.45] text-heading">“{c}”</blockquote>
@@ -292,11 +293,11 @@
     <div class="container-shell">
       <div class="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p class="eyebrow text-clay">Itineraries</p>
-          <h2 class="type-h2 mt-4 text-heading">Somewhere to start</h2>
+          <p class="eyebrow text-clay">{$t('nav.itineraries')}</p>
+          <h2 class="type-h2 mt-4 text-heading">{$t('travel_style_page.somewhere_to_start')}</h2>
         </div>
         <a class="group inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={toursHref}>
-          Browse all itineraries
+          {$t('cta.browse_all_itineraries')}
           <ArrowUpRight class="h-4 w-4" />
         </a>
       </div>
@@ -312,12 +313,12 @@
 <!-- ── A closing call to action when the editor has not written one ───────── -->
 {#if !hasClosingCta}
   <FinalCtaSection
-    eyebrow="Start planning"
-    title="Let's shape your trip"
-    subtitle="Tell us your dates and who is travelling. We'll send a personal route and a clear price, with no obligation."
-    primaryLabel="Plan this trip"
+    eyebrow={$t('travel_style_page.start_planning')}
+    title={$t('travel_style_page.cta_title')}
+    subtitle={$t('travel_style_page.cta_subtitle')}
+    primaryLabel={$t('cta.plan_this_trip')}
     primaryHref={planHref}
-    secondaryLabel="Browse itineraries"
+    secondaryLabel={$t('travel_style_page.browse_itineraries')}
     secondaryHref={toursHref}
   />
 {/if}
@@ -328,11 +329,11 @@
     <div class="container-shell">
       <div class="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p class="eyebrow text-clay">Other ways to travel</p>
-          <h2 class="type-h2 mt-4 text-heading">Explore another travel style</h2>
+          <p class="eyebrow text-clay">{$t('travel_style_page.other_ways')}</p>
+          <h2 class="type-h2 mt-4 text-heading">{$t('travel_style_page.explore_another')}</h2>
         </div>
-        <a class="group inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href="/travel-styles">
-          All travel styles
+        <a class="group inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh('/travel-styles')}>
+          {$t('nav.all_travel_styles')}
           <ArrowUpRight class="h-4 w-4" />
         </a>
       </div>
@@ -340,7 +341,7 @@
         {#each others.slice(0, 6) as o (o.slug)}
           {@const img = o.hero_image_url || o.image_url}
           {#if img}
-            <a class="group relative isolate flex aspect-[16/10] items-end overflow-hidden bg-deep-green p-6" href={`/travel-styles/${o.slug}`}>
+            <a class="group relative isolate flex aspect-[16/10] items-end overflow-hidden bg-deep-green p-6" href={$lh(`/travel-styles/${o.slug}`)}>
               <ResponsiveImage src={img} alt={o.name} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" width={720} imgClass="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
               <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent"></div>
               <div class="flex w-full items-end justify-between gap-4">
@@ -353,7 +354,7 @@
             </a>
           {:else}
             <!-- No image: a quiet text tile rather than an empty colour block. -->
-            <a class="group flex min-w-0 items-center justify-between gap-4 border border-ink/10 bg-surface px-6 py-6 transition hover:border-emnel-gold/60 hover:bg-linen/40" href={`/travel-styles/${o.slug}`}>
+            <a class="group flex min-w-0 items-center justify-between gap-4 border border-ink/10 bg-surface px-6 py-6 transition hover:border-emnel-gold/60 hover:bg-linen/40" href={$lh(`/travel-styles/${o.slug}`)}>
               <div class="min-w-0">
                 <h3 class="type-card text-heading">{o.name}</h3>
                 {#if o.emotional_promise}<p class="mt-1 truncate text-sm leading-[1.6] text-ink/55">{o.emotional_promise}</p>{/if}

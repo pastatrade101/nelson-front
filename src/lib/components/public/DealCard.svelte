@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, Clock } from '@lucide/svelte';
   import { tilt } from '$lib/animations';
   import { thumbUrl } from '$lib/img';
@@ -12,7 +13,7 @@
 
   $: image = tour.main_image_url || tour.banner_image_url || '';
   // Offer badge derived from the tour's flags (admin-editable via those flags).
-  $: badge = tour.is_featured ? 'Best Value' : tour.is_popular ? 'Popular' : index % 2 === 0 ? 'Save 10%' : 'Special Offer';
+  $: badge = tour.is_featured ? $t('deal_card.best_value') : tour.is_popular ? $t('deal_card.popular') : index % 2 === 0 ? $t('deal_card.save_10') : $t('deal_card.special_offer');
   $: badgeTone = tour.is_featured
     ? 'bg-emnel-gold text-heading'
     : tour.is_popular
@@ -31,7 +32,7 @@
 </script>
 
 <article class="group relative flex h-full flex-col overflow-hidden rounded-none border border-ink/10 bg-surface shadow-[0_14px_40px_rgba(28,26,22,0.07)] transition-shadow duration-300 hover:shadow-[0_26px_60px_rgba(28,26,22,0.16)]" use:tilt={{ max: 5 }}>
-  <a href={`/tours/${tour.slug}`} class="relative block aspect-[4/3] overflow-hidden bg-skywash">
+  <a href={$lh(`/tours/${tour.slug}`)} class="relative block aspect-[4/3] overflow-hidden bg-skywash">
     {#if image}
       <ResponsiveImage
         imgClass="h-full w-full object-cover transition-transform duration-[800ms] ease-out group-hover:scale-110"
@@ -52,7 +53,7 @@
     <!-- duration -->
     {#if tour.duration_days}
       <span class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-heading shadow backdrop-blur">
-        <Clock size={13} strokeWidth={2.6} /> {tour.duration_days} days
+        <Clock size={13} strokeWidth={2.6} /> {$t('common.days', { count: tour.duration_days })}
       </span>
     {/if}
 
@@ -73,15 +74,15 @@
 
     <div class="mt-auto flex items-center justify-between gap-3 border-t border-ink/[0.08] pt-4">
       <p class="leading-tight">
-        <span class="block text-[11px] font-medium uppercase tracking-wide text-ink/65">From</span>
+        <span class="block text-[11px] font-medium uppercase tracking-wide text-ink/65">{$t('common.from')}</span>
         <span class="text-lg font-extrabold text-heading">{formatUsd(tour.price_from ?? 0, $currency)}</span>
-        <span class="text-xs font-semibold text-ink/65"> pp</span>
+        <span class="text-xs font-semibold text-ink/65"> {$t('deal_card.pp')}</span>
       </p>
       <a
-        href={`/tours/${tour.slug}`}
+        href={$lh(`/tours/${tour.slug}`)}
         class="inline-flex items-center gap-1.5 rounded-none bg-forest px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-deep-green"
       >
-        Explore Deal
+        {$t('deal_card.explore_deal')}
         <ArrowRight size={16} strokeWidth={2.6} class="transition-transform duration-300 group-hover:translate-x-0.5" />
       </a>
     </div>

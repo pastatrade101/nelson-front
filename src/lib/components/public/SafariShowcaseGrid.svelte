@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, CalendarDays, MapPin } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import { trackEvent } from '$lib/analytics';
@@ -20,23 +21,22 @@
     tags: string[];
   };
 
-  export let eyebrow = "Tanzania's Greatest Safari Parks";
-  export let title = 'The Best Safari Destinations';
-  export let accentTitle = 'in Tanzania';
-  export let content =
-    'From the endless Serengeti plains to the crater floor of Ngorongoro, the elephant woodlands of Tarangire, and the Indian Ocean coast of Zanzibar - Tanzania holds more extraordinary wildlife experiences within a single country than anywhere else on Earth.';
-  export let ctaLabel = 'View Safari Itineraries';
+  export let eyebrow = '';
+  export let title = '';
+  export let accentTitle = '';
+  export let content = '';
+  export let ctaLabel = '';
   export let ctaHref = '/tours';
   export let tours: Tour[] = [];
 
-  const money = (tour: Tour, cur: CurrencyStoreState) => {
+  const money = (tour: Tour, cur: CurrencyStoreState, tr: typeof $t) => {
     if (!tour.price_from) return undefined;
-    return `From ${formatUsd(tour.price_from, cur)} per person`;
+    return tr('safari_showcase.from_price', { price: formatUsd(tour.price_from, cur) });
   };
 
-  const toCard = (tour: Tour, cur: CurrencyStoreState): ShowcaseCard => {
-    const destination = tour.destinations?.name ?? tour.tour_categories?.name ?? tour.experience_type ?? 'Private safari';
-    const duration = tour.duration_days ? `${tour.duration_days} day${tour.duration_days === 1 ? '' : 's'}` : 'Tailor-made';
+  const toCard = (tour: Tour, cur: CurrencyStoreState, tr: typeof $t): ShowcaseCard => {
+    const destination = tour.destinations?.name ?? tour.tour_categories?.name ?? tour.experience_type ?? tr('safari_showcase.private_safari');
+    const duration = tour.duration_days ? tr('common.days', { count: tour.duration_days }) : tr('safari_showcase.tailor_made');
     const tags = [
       tour.experience_type,
       tourTierLabel(tour),
@@ -49,16 +49,16 @@
       id: tour.id,
       eyebrow: destination,
       title: tour.title,
-      description: toPlainText(tour.short_description || tour.full_description) || 'A private Tanzania itinerary shaped around your dates, pace, and travel style.',
+      description: toPlainText(tour.short_description || tour.full_description) || tr('safari_showcase.description'),
       href: `/tours/${tour.slug}`,
       image: tour.main_image_url || tour.banner_image_url,
       meta: duration,
-      price: money(tour, cur),
-      tags: tags.length ? tags : ['Private safari', 'Local planning']
+      price: money(tour, cur, tr),
+      tags: tags.length ? tags : [tr('safari_showcase.private_safari'), tr('safari_showcase.local_planning')]
     };
   };
 
-  $: tourCards = tours.map((tour) => toCard(tour, $currency)).filter((card) => card.title && card.href);
+  $: tourCards = tours.map((tour) => toCard(tour, $currency, $t)).filter((card) => card.title && card.href);
   // Only genuine published tours supplied by the API. Never fill empty slots
   // with invented packages: fewer real routes is better than fabricated proof.
   $: cards = tourCards.slice(0, 6);
@@ -81,18 +81,18 @@
   <div class="container-shell pt-16 md:pt-24">
     <div class="mb-10 flex flex-col gap-8 md:mb-12 md:flex-row md:items-end md:justify-between md:gap-12">
       <div class="max-w-[720px]">
-        <p class="brand-eyebrow">{eyebrow}</p>
+        <p class="brand-eyebrow">{eyebrow || $t('safari_showcase.eyebrow')}</p>
         <h2 class="type-h2 mt-5 text-heading">
-          {title} <span class="italic text-emnel-gold">{accentTitle}</span>
+          {title || $t('safari_showcase.title')} <span class="italic text-emnel-gold">{accentTitle || $t('safari_showcase.accent_title')}</span>
         </h2>
         {#if isHtml(content)}
           <div class="cms-rich mt-6 text-base leading-[1.75] font-medium text-ink/70">{@html content}</div>
         {:else}
-          <p class="mt-6 text-base leading-[1.75] font-medium text-ink/70">{content}</p>
+          <p class="mt-6 text-base leading-[1.75] font-medium text-ink/70">{content || $t('safari_showcase.content')}</p>
         {/if}
       </div>
-      <a class="inline-flex shrink-0 items-center gap-2 pb-1 text-[12px] font-bold uppercase tracking-[0.18em] text-emnel-gold transition hover:text-heading" href={ctaHref}>
-        {ctaLabel}
+      <a class="inline-flex shrink-0 items-center gap-2 pb-1 text-[12px] font-bold uppercase tracking-[0.18em] text-emnel-gold transition hover:text-heading" href={$lh(ctaHref)}>
+        {ctaLabel || $t('safari_showcase.cta')}
         <ArrowRight size={15} strokeWidth={2.5} />
       </a>
     </div>
@@ -105,8 +105,8 @@
       {#each cards as card, i}
         <a
           class={`showcase-card group relative isolate min-h-[360px] overflow-hidden bg-midnight md:min-h-[320px] lg:min-h-0 ${tileClass(i)}`}
-          href={card.href}
-          aria-label={`Explore ${card.title}`}
+          href={$lh(card.href)}
+          aria-label={$t('safari_showcase.explore_aria', { title: card.title })}
           on:click={() => trackEvent('tour_card_click', { tour_id: card.id, tour_title: card.title })}
         >
           {#if card.image}
@@ -159,7 +159,7 @@
                   <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-white/85 xl:text-[12px]">{card.price}</span>
                 {/if}
                 <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emnel-gold transition group-hover:text-white xl:text-[12px]">
-                  Explore safari
+                  {$t('safari_showcase.explore_safari')}
                   <ArrowRight size={15} strokeWidth={2.5} class="transition group-hover:translate-x-1" />
                 </span>
               </div>

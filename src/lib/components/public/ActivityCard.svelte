@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { Clock, MapPin, Mountain } from '@lucide/svelte';
   import { tilt } from '$lib/animations';
   import { thumbUrl } from '$lib/img';
@@ -8,19 +9,19 @@
 
   export let activity: Activity;
 
-  const categoryLabels: Record<string, string> = {
-    wildlife: 'Wildlife',
-    adventure: 'Adventure',
-    cultural: 'Cultural',
-    water: 'Water',
-    trekking: 'Trekking',
-    relaxation: 'Relaxation'
+  const categoryKeys: Record<string, string> = {
+    wildlife: 'activity_card.category_wildlife',
+    adventure: 'activity_card.category_adventure',
+    cultural: 'activity_card.category_cultural',
+    water: 'activity_card.category_water',
+    trekking: 'activity_card.category_trekking',
+    relaxation: 'activity_card.category_relaxation'
   };
-  const difficultyLabels: Record<string, string> = {
-    easy: 'Easy',
-    moderate: 'Moderate',
-    challenging: 'Challenging',
-    strenuous: 'Strenuous'
+  const difficultyKeys: Record<string, string> = {
+    easy: 'activity_card.difficulty_easy',
+    moderate: 'activity_card.difficulty_moderate',
+    challenging: 'activity_card.difficulty_challenging',
+    strenuous: 'activity_card.difficulty_strenuous'
   };
 
   $: imageUrl = activity.image_url || activity.hero_image_url || '';
@@ -50,7 +51,7 @@
   </div>
   <div class="flex flex-1 flex-col p-5">
     <p class="eyebrow text-clay">
-      {categoryLabels[activity.category] ?? activity.category}
+      {categoryKeys[activity.category] ? $t(categoryKeys[activity.category]) : activity.category}
     </p>
     <h3 class="type-card mt-2 text-ink">{activity.name}</h3>
     {#if activity.why_we_recommend}
@@ -67,7 +68,7 @@
         <span class="inline-flex items-center gap-1.5"><Clock size={14} /> {activity.duration_label}</span>
       {/if}
       {#if activity.difficulty}
-        <span class="inline-flex items-center gap-1.5"><Mountain size={14} /> {difficultyLabels[activity.difficulty] ?? activity.difficulty}</span>
+        <span class="inline-flex items-center gap-1.5"><Mountain size={14} /> {difficultyKeys[activity.difficulty] ? $t(difficultyKeys[activity.difficulty]) : activity.difficulty}</span>
       {/if}
     </div>
 
@@ -81,14 +82,14 @@
 
     {#if activity.best_season?.length}
       <p class="mt-2 text-sm leading-[1.6] text-ink/70">
-        <span class="font-semibold text-ink">Best season:</span> {activity.best_season.join(', ')}
+        <span class="font-semibold text-ink">{$t('activity_card.best_season')}</span> {activity.best_season.join(', ')}
       </p>
     {/if}
 
     {#if priceLabel}
       <div class="mt-auto pt-4">
         <p class="text-sm text-ink/70">
-          From <span class="font-bold text-ink">{priceLabel}</span>{#if activity.price_unit} · {activity.price_unit}{/if}
+          {$t('common.from')} <span class="font-bold text-ink">{priceLabel}</span>{#if activity.price_unit} · {activity.price_unit}{/if}
         </p>
       </div>
     {/if}

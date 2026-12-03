@@ -1,13 +1,16 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { FlightsHubData } from '$lib/flights';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * The safari flights hub, server-rendered: every route, airstrip and answer is
  * in the first response, so the page reads the same with JavaScript off.
  * A hub that is not published is a 404, whoever has the address.
  */
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   try {
     const res = await fetch('/api/flights');
     if (res.status === 404) error(404, 'This page could not be found.');

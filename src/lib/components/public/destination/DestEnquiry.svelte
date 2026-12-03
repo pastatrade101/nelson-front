@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   /**
    * "Plan your … safari": the short enquiry beside a destination page. When,
    * how many, how long, what comfort level, a name and an email. It is saved
@@ -29,7 +30,7 @@
     const now = new Date();
     return Array.from({ length: 18 }, (_, i) => {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
-      return d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      return { value: d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }), date: d };
     });
   })();
 
@@ -56,8 +57,8 @@
 
   const validate = () => {
     const e: string[] = [];
-    if (fullName.trim().length < 2) e.push('Enter your name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push('Enter a valid email address.');
+    if (fullName.trim().length < 2) e.push('dest_enquiry.err_name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push('dest_enquiry.err_email');
     return e;
   };
 
@@ -105,7 +106,7 @@
     try {
       const response = await api.bookings.create(payload, controller.signal);
       const code = (response.data as { booking_code?: string } | null)?.booking_code;
-      if (!code) throw new Error('We could not confirm your request was saved. Please try again.');
+      if (!code) throw new Error($t('dest_enquiry.err_not_confirmed'));
       bookingCode = code;
       trackEvent('begin_journey_submitted', { transaction_id: code, lead_type: 'destination_enquiry' });
       await tick();
@@ -115,8 +116,8 @@
       // uncertain failure keeps the key, so a retry cannot save it twice.
       if (error instanceof ApiRequestError && [400, 422].includes(error.status)) key = newIdempotencyKey();
       submitError = controller.signal.aborted
-        ? 'The connection took too long. Please try again.'
-        : error instanceof Error ? error.message : 'We could not send your request. Please try again.';
+        ? $t('dest_enquiry.err_timeout')
+        : error instanceof Error ? error.message : $t('dest_enquiry.err_send');
       trackEvent('form_submit_error', { form_name: 'destination_enquiry', error_type: 'submission' });
     } finally {
       window.clearTimeout(timeout);
@@ -129,48 +130,48 @@
   {#if bookingCode}
     <div class="py-4 text-center" bind:this={doneEl} tabindex="-1">
       <CheckCircle2 size={36} strokeWidth={1.4} class="mx-auto text-forest" />
-      <h2 class="type-card mt-4 text-heading">Thank you, {fullName.trim().split(' ')[0]}.</h2>
-      <p class="mt-3 text-sm leading-[1.6] text-ink/70">Your request is with our team. We will reply to {email.trim()} with ideas for your {adjName} {trip}.</p>
-      <p class="mt-4 text-[13px] text-ink/60">Your reference <span class="font-semibold text-heading">{bookingCode}</span></p>
-      <p class="mt-2 text-[13px] leading-[1.6] text-ink/60">This is a request, not a booking. No payment has been taken.</p>
+      <h2 class="type-card mt-4 text-heading">{$t('dest_enquiry.thank_you', { name: fullName.trim().split(' ')[0] })}</h2>
+      <p class="mt-3 text-sm leading-[1.6] text-ink/70">{$t('dest_enquiry.done_body', { email: email.trim(), place: adjName, trip })}</p>
+      <p class="mt-4 text-[13px] text-ink/60">{$t('common.your_reference')} <span class="font-semibold text-heading">{bookingCode}</span></p>
+      <p class="mt-2 text-[13px] leading-[1.6] text-ink/60">{$t('dest_enquiry.done_note')}</p>
     </div>
   {:else}
     <form class="dest-form" on:submit|preventDefault={submit} novalidate>
-      <h2 class="font-serif text-[26px] font-normal leading-tight text-heading">Plan your {adjName} {trip}</h2>
-      <p class="mt-1.5 text-[13px] leading-[1.6] text-ink/65">Tell us a little. We reply with ideas, not a sales script.</p>
+      <h2 class="font-serif text-[26px] font-normal leading-tight text-heading">{$t('dest_enquiry.plan_heading', { place: adjName, trip })}</h2>
+      <p class="mt-1.5 text-[13px] leading-[1.6] text-ink/65">{$t('dest_enquiry.intro')}</p>
 
       {#if errors.length}
         <div class="mt-4 border border-[#dfb9ac] bg-[#fff4f1] p-3 text-sm leading-[1.6] text-[#903d26]" bind:this={errorsEl} tabindex="-1" role="alert">
-          <ul class="list-disc pl-4">{#each errors as error}<li>{error}</li>{/each}</ul>
+          <ul class="list-disc pl-4">{#each errors as error}<li>{$t(error)}</li>{/each}</ul>
         </div>
       {/if}
 
-      <label class="mt-5 block">When are you travelling?
+      <label class="mt-5 block">{$t('dest_enquiry.when_travelling')}
         <select bind:value={month}>
-          <option value="">Month and year</option>
-          {#each months as option}<option value={option}>{option}</option>{/each}
+          <option value="">{$t('dest_enquiry.month_and_year')}</option>
+          {#each months as option}<option value={option.value}>{$fmt.date(option.date, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</option>{/each}
         </select>
       </label>
       <div class="mt-4 grid grid-cols-2 gap-3">
-        <label>Travellers
+        <label>{$t('common.travellers')}
           <select bind:value={travellers}>
-            {#each TRAVELLERS as n}<option value={n}>{n === 6 ? '6 or more' : n === 1 ? '1 adult' : `${n} adults`}</option>{/each}
+            {#each TRAVELLERS as n}<option value={n}>{n === 6 ? $t('dest_enquiry.six_or_more') : $t('common.adults_count', { count: n })}</option>{/each}
           </select>
         </label>
-        <label>Nights
+        <label>{$t('dest_enquiry.nights')}
           <select bind:value={nights}>
-            {#each NIGHTS as option}<option value={option}>{option}</option>{/each}
+            {#each NIGHTS as option}<option value={option}>{option === '11 or more' ? $t('dest_enquiry.nights_11_plus') : option === 'Not sure yet' ? $t('dest_enquiry.not_sure_yet') : option}</option>{/each}
           </select>
         </label>
       </div>
-      <label class="mt-4 block">Style
+      <label class="mt-4 block">{$t('dest_enquiry.style')}
         <select bind:value={style}>
-          <option value="">Not sure yet</option>
+          <option value="">{$t('dest_enquiry.not_sure_yet')}</option>
           {#each TIER_KEYS as tier}<option value={tier}>{TIER_LABELS[tier]}</option>{/each}
         </select>
       </label>
-      <label class="mt-4 block">Name<input type="text" autocomplete="name" bind:value={fullName} required /></label>
-      <label class="mt-4 block">Email<input type="email" autocomplete="email" placeholder="you@example.com" bind:value={email} required /></label>
+      <label class="mt-4 block">{$t('form.name')}<input type="text" autocomplete="name" bind:value={fullName} required /></label>
+      <label class="mt-4 block">{$t('form.email')}<input type="email" autocomplete="email" placeholder="you@example.com" bind:value={email} required /></label>
 
       <!-- Left empty by people; bots fill it. -->
       <div class="honeypot" aria-hidden="true"><label>Company<input type="text" tabindex="-1" autocomplete="off" bind:value={hp} /></label></div>
@@ -178,16 +179,16 @@
       {#if submitError}<p class="mt-4 text-sm leading-[1.6] text-[#903d26]" role="alert">{submitError}</p>{/if}
 
       <button type="submit" class="mt-5 inline-flex h-12 w-full items-center justify-center bg-deep-green px-6 text-[15px] font-semibold text-white transition hover:bg-forest disabled:cursor-wait disabled:opacity-70" disabled={busy}>
-        {busy ? 'Sending…' : 'Send my request'}
+        {busy ? $t('dest_enquiry.sending') : $t('dest_enquiry.send_request')}
       </button>
       <WhatsAppCta
         variant="ghost"
         context="destination_enquiry"
         message={`Hello Emnel, I would like help planning a ${destinationName} ${trip}.`}
         className="mt-3 inline-flex h-12 w-full items-center justify-center border border-ink/20 text-[15px] font-semibold text-heading transition hover:border-ink/40"
-        label="Or chat on WhatsApp"
-      >Or chat on WhatsApp</WhatsAppCta>
-      <p class="mt-3 text-center text-[12px] leading-[1.6] text-ink/60">No payment to start{#if replyLine} · {replyLine}{/if}</p>
+        label={$t('dest_enquiry.chat_whatsapp')}
+      >{$t('dest_enquiry.chat_whatsapp')}</WhatsAppCta>
+      <p class="mt-3 text-center text-[12px] leading-[1.6] text-ink/60">{$t('dest_enquiry.no_payment')}{#if replyLine} · {replyLine}{/if}</p>
 
       {#if trustPoints.length}
         <ul class="mt-5 grid gap-1.5 border-t border-ink/10 pt-4 text-[12px] leading-[1.5] text-ink/65">

@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { ArrowRight, BadgeCheck, ChevronDown, Star } from '@lucide/svelte';
   import { brand } from '$lib/brand';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import { cdnUrl } from '$lib/img';
 
-  export let title = 'Where the wild speaks, we know how to listen.';
-  export let description = 'Private Tanzania safaris, Kilimanjaro climbs and Zanzibar extensions planned by local experts in Arusha.';
-  export let eyebrow = 'Private Tanzania Safaris · Authentic Experience · Local Experts';
+  export let title: string | undefined = undefined;
+  export let description: string | undefined = undefined;
+  export let eyebrow: string | undefined = undefined;
 
   // No stock/placeholder fallback. When the CMS provides no image (and no video),
   // the hero shows the dark brand background — never a random stock photo.
@@ -18,9 +19,9 @@
   export let videoUrl = '';
   export let primaryCta = brand.primaryCta;
   export let primaryCtaUrl = '/plan-my-trip';
-  export let secondaryCta = 'Explore Safaris & Prices';
+  export let secondaryCta: string | undefined = undefined;
   export let secondaryCtaUrl = '/tours';
-  export let trustLine = 'Real itineraries · Clear durations and starting prices · Planned in Arusha';
+  export let trustLine: string | undefined = undefined;
   // Crop / focus — the admin "Crop / focus" control (extra_data.media_position),
   // applied as object-position so the chosen part of the image stays in frame.
   export let imagePosition = 'center';
@@ -178,7 +179,7 @@
       src={providedImage}
       imgClass="absolute inset-0 h-full w-full object-cover"
       imgStyle={`object-position:${imagePosition}`}
-      alt="Private Tanzania safari"
+      alt={$t('hero.image_alt')}
       sizes="100vw"
       width={1900}
       eager
@@ -214,7 +215,7 @@
         on:load={onVideoLoad}
         class="hero-bg-video absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-125"
         src={embedVideo}
-        title="Background video"
+        title={$t('hero.video_title')}
         frameborder="0"
         allow="autoplay; encrypted-media; picture-in-picture"
         tabindex="-1"
@@ -235,29 +236,29 @@
   <div class="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-[1500px] items-end px-5 pb-20 pt-28 md:px-8 md:pb-24 md:pt-36">
     <!-- text-shadow keeps copy crisp on a bright photo (buttons reset it) -->
     <div class="max-w-[620px] [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
-      <p class="brand-eyebrow">{eyebrow}</p>
-      <h1 class="type-h1 mt-6 max-w-[600px]">{title}</h1>
-      <p class="type-lead mt-5 max-w-[520px] text-white/90">{description}</p>
+      <p class="brand-eyebrow">{eyebrow ?? $t('hero.eyebrow')}</p>
+      <h1 class="type-h1 mt-6 max-w-[600px]">{title ?? $t('hero.title')}</h1>
+      <p class="type-lead mt-5 max-w-[520px] text-white/90">{description ?? $t('hero.description')}</p>
 
       <div class="mt-8 flex flex-col gap-4 [text-shadow:none] sm:flex-row sm:items-center">
-        <a class="inline-flex h-12 items-center justify-center gap-3 bg-emnel-gold px-7 text-[13px] font-semibold tracking-[0.08em] text-deep-green transition hover:bg-savanna sm:min-w-[230px]" href={primaryCtaUrl}>
+        <a class="inline-flex h-12 items-center justify-center gap-3 bg-emnel-gold px-7 text-[13px] font-semibold tracking-[0.08em] text-deep-green transition hover:bg-savanna sm:min-w-[230px]" href={$lh(primaryCtaUrl)}>
           {primaryCta} <ArrowRight size={17} strokeWidth={2.4} />
         </a>
-        <a class="inline-flex h-12 items-center justify-center gap-3 border border-emnel-gold px-7 text-[13px] font-semibold tracking-[0.08em] text-white transition hover:bg-emnel-gold hover:text-deep-green sm:min-w-[250px]" href={secondaryCtaUrl}>
-          {secondaryCta} <ArrowRight size={17} strokeWidth={2.4} />
+        <a class="inline-flex h-12 items-center justify-center gap-3 border border-emnel-gold px-7 text-[13px] font-semibold tracking-[0.08em] text-white transition hover:bg-emnel-gold hover:text-deep-green sm:min-w-[250px]" href={$lh(secondaryCtaUrl)}>
+          {secondaryCta ?? $t('hero.secondary_cta')} <ArrowRight size={17} strokeWidth={2.4} />
         </a>
       </div>
 
       {#if reviewScore && reviewScore.count > 0}
         <a class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-emnel-gold" href={reviewsHref}>
           <Star size={16} fill="currentColor" strokeWidth={0} class="text-emnel-gold" aria-hidden="true" />
-          {reviewScore.average.toFixed(1)}/5 from {reviewScore.count} guest review{reviewScore.count === 1 ? '' : 's'}
+          {$t('hero.review_score', { average: reviewScore.average.toFixed(1), count: reviewScore.count })}
         </a>
       {/if}
 
       <div class="mt-10 flex max-w-[620px] items-start gap-2.5 text-sm leading-[1.6] text-white/82">
         <BadgeCheck size={18} class="mt-px shrink-0 text-emnel-gold" strokeWidth={2.1} aria-hidden="true" />
-        <span>{trustLine}</span>
+        <span>{trustLine ?? $t('hero.trust_line')}</span>
       </div>
     </div>
   </div>
@@ -267,9 +268,9 @@
     type="button"
     on:click={scrollDown}
     class="absolute bottom-6 right-5 z-10 flex flex-col items-center gap-1 text-white/70 transition hover:text-white md:right-8"
-    aria-label="Scroll down"
+    aria-label={$t('hero.scroll_down')}
   >
-    <span class="text-[10px] font-semibold uppercase tracking-[0.2em]">Scroll</span>
+    <span class="text-[10px] font-semibold uppercase tracking-[0.2em]">{$t('hero.scroll')}</span>
     <ChevronDown size={22} strokeWidth={2.2} class="animate-bounce" />
   </button>
 </section>

@@ -1,18 +1,22 @@
+import { get } from 'svelte/store';
 import { thumbUrl } from '$lib/img';
 import type { Lodge } from '$lib/types';
 import { normalizeTier, tierLabel, tierStars } from '$lib/tiers';
+import { tr, localeTag } from '$lib/i18n/ui';
+import { localised } from '$lib/localisedLabels';
 
 // Shared, honest helpers for rendering lodges/accommodations. Everything here is
 // derived from the REAL Lodge fields — no invented ratings, prices or amenities.
 // Comfort tiers use the shared vocabulary (shown as Classic · Mid-Luxury · Luxury · Ultra Luxury).
 
-export const TYPE_LABELS: Record<string, string> = {
+const TYPE_LABELS_EN: Record<string, string> = {
   tented_camp: 'Tented camp',
   lodge: 'Lodge',
   hotel: 'Hotel',
   mobile_camp: 'Mobile camp',
   treehouse: 'Treehouse'
 };
+export const TYPE_LABELS: Record<string, string> = localised('lodge.type', TYPE_LABELS_EN);
 
 // A 1–5 "stars" read for the comfort tier — a visual indicator, not a review score.
 export const lodgeStars = (l: Lodge): number => tierStars(l.accommodation_level) || 4;
@@ -30,22 +34,22 @@ export const lodgeRating = (l: Lodge): number | null => {
 
 export const lodgePriceLabel = (l: Lodge): string =>
   l.price_per_night_from != null
-    ? `${l.currency ?? 'USD'} ${Math.round(l.price_per_night_from).toLocaleString()}`
+    ? `${l.currency ?? 'USD'} ${Math.round(l.price_per_night_from).toLocaleString(get(localeTag))}`
     : '';
 
 // A quick "best for" headline derived from the property's own best_for tags and tier.
 export const lodgeBestForLabel = (l: Lodge): string => {
   const hay = `${(l.best_for ?? []).join(' ')} ${l.name}`.toLowerCase();
-  if (/honeymoon|romance|romantic|couple/.test(hay)) return 'Perfect for couples';
-  if (/family|families|children|kids|multi-?gen/.test(hay)) return 'Family favourite';
-  if (/photograph/.test(hay)) return 'Photography paradise';
-  if (/migration/.test(hay)) return 'Great Migration access';
-  if (/solo/.test(hay)) return 'Solo friendly';
-  if (/adventure|walking|active/.test(hay)) return 'Adventure base';
+  if (/honeymoon|romance|romantic|couple/.test(hay)) return tr('lodge.best_for_couples');
+  if (/family|families|children|kids|multi-?gen/.test(hay)) return tr('lodge.best_for_family');
+  if (/photograph/.test(hay)) return tr('lodge.best_for_photography');
+  if (/migration/.test(hay)) return tr('lodge.best_for_migration');
+  if (/solo/.test(hay)) return tr('lodge.best_for_solo');
+  if (/adventure|walking|active/.test(hay)) return tr('lodge.best_for_adventure');
   const t = normalizeTier(l.accommodation_level);
-  if (t === 'ultra_luxury') return 'Ultra-luxury escape';
-  if (t === 'luxury') return 'Luxury escape';
-  if (t === 'essential') return 'Great value stay';
+  if (t === 'ultra_luxury') return tr('lodge.best_for_ultra_luxury');
+  if (t === 'luxury') return tr('lodge.best_for_luxury');
+  if (t === 'essential') return tr('lodge.best_for_value');
   return '';
 };
 
@@ -71,7 +75,7 @@ const labelFrom = (map: Record<string, string>, value?: string | null): string =
  * grow, so this maps the values the migration proposes and drops anything else
  * — better a shorter list than "inside_national_park" printed at a reader.
  */
-export const SETTING_LABELS: Record<string, string> = {
+const SETTING_LABELS_EN: Record<string, string> = {
   inside_national_park: 'Inside the national park',
   outside_national_park: 'Outside the park',
   conservation_area: 'Conservation area',
@@ -83,31 +87,35 @@ export const SETTING_LABELS: Record<string, string> = {
   mountain: 'Mountain',
   remote_wilderness: 'Remote wilderness'
 };
+export const SETTING_LABELS: Record<string, string> = localised('lodge.setting', SETTING_LABELS_EN);
 
-export const ROAD_ACCESS_LABELS: Record<string, string> = {
+const ROAD_ACCESS_LABELS_EN: Record<string, string> = {
   all_vehicles: 'All vehicles',
   four_by_four_recommended: '4\u00d74 recommended',
   four_by_four_required: '4\u00d74 required',
   seasonal_access: 'Seasonal access',
   fly_in_only: 'Fly-in only'
 };
+export const ROAD_ACCESS_LABELS: Record<string, string> = localised('lodge.road_access', ROAD_ACCESS_LABELS_EN);
 
 // 'unknown' is deliberately unmapped: it is the absence of a fact, not a fact.
-export const ACCESSIBILITY_LABELS: Record<string, string> = {
+const ACCESSIBILITY_LABELS_EN: Record<string, string> = {
   fully_accessible: 'Fully accessible',
   partially_accessible: 'Partially accessible',
   not_accessible: 'Not step-free'
 };
+export const ACCESSIBILITY_LABELS: Record<string, string> = localised('lodge.accessibility', ACCESSIBILITY_LABELS_EN);
 
-export const ELECTRICITY_LABELS: Record<string, string> = {
+const ELECTRICITY_LABELS_EN: Record<string, string> = {
   twenty_four_hours: 'Mains power, 24 hours',
   limited_hours: 'Power at set hours',
   solar_only: 'Solar only',
   generator_backup: 'Generator backup',
   no_reliable_power: 'No reliable power'
 };
+export const ELECTRICITY_LABELS: Record<string, string> = localised('lodge.electricity', ELECTRICITY_LABELS_EN);
 
-export const WIFI_LABELS: Record<string, string> = {
+const WIFI_LABELS_EN: Record<string, string> = {
   property_wide: 'Across the property',
   common_areas_only: 'Common areas only',
   rooms_only: 'In the rooms only',
@@ -115,6 +123,7 @@ export const WIFI_LABELS: Record<string, string> = {
   // Renders on purpose. No booking site tells you the wifi does not work.
   not_available: 'Not available'
 };
+export const WIFI_LABELS: Record<string, string> = localised('lodge.wifi', WIFI_LABELS_EN);
 
 /**
  * Settings a traveller can read, including the free values the CMS keeps
@@ -125,13 +134,18 @@ export const WIFI_LABELS: Record<string, string> = {
 const SETTING_REPEATS = new Set(['family_friendly', 'honeymoon_friendly', 'luxury_lodge', 'luxury', 'lodge', 'tented_camp']);
 const SMALL_WORDS = new Set(['of', 'and', 'the', 'in', 'on', 'to', 'at', 'by', 'with']);
 /** "bed_and_breakfast" -> "Bed and breakfast"-style labels for stored vocabulary values. */
-export const humaniseValue = (v: string) =>
-  v
+export const humaniseValue = (v: string) => {
+  // A stored value with a translation (lodge.value.<value>) reads in the page language.
+  const known = `lodge.value.${v.toLowerCase().trim()}`;
+  const translated = tr(known);
+  if (translated !== known) return translated;
+  return v
     .replace(/[_-]+/g, ' ')
     .trim()
     .split(/\s+/)
     .map((w, i) => (i > 0 && SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
     .join(' ');
+};
 export const settingDisplayLabels = (l: Lodge): string[] => {
   const seen = new Set<string>();
   return (l.settings ?? [])

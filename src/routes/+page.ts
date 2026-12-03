@@ -3,6 +3,7 @@ import { cachedJson } from '$lib/cache';
 import { collectImageUrls, preloadImageMeta } from '$lib/responsiveImage';
 import { generalFaqQuery } from '$lib/faqEntities';
 import type { BlogPost, Destination, FAQ, GalleryItem, Paginated, Testimonial, Tour, TravelStyle } from '$lib/types';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 type ApiEnvelope<T> = { data?: T };
 type HomeSection = Record<string, unknown> & { section_key: string };
@@ -48,7 +49,9 @@ const homepageTours = async (fetch: typeof globalThis.fetch): Promise<Paginated<
 
 // SSR-load the homepage CMS and its sales-critical collections so the hero and
 // real safari routes are present in the initial HTML.
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   // Safari routes are now the first commercial section below the hero, so load
   // them with the CMS content for SSR. This keeps real durations/prices in the
   // initial HTML and avoids a large post-hydration layout shift. The remaining

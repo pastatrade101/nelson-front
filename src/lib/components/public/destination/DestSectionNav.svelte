@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   /**
    * The bar that stays under the site header on a destination page: links to
    * the page's sections, the one in view underlined, and "Plan my safari"
@@ -10,7 +11,7 @@
   export let planHref = '#plan';
   /** "safari", or "climb" on Kilimanjaro pages. */
   export let trip = 'safari';
-  export let label = 'On this page';
+  export let label = '';
 
   let active = links[0]?.href ?? '';
   let strip: HTMLUListElement;
@@ -52,7 +53,7 @@
   });
 </script>
 
-<nav class="sticky top-[var(--nav-h)] z-20 border-b border-ink/10 bg-white" aria-label={label}>
+<nav class="sticky top-[var(--nav-h)] z-20 border-b border-ink/10 bg-white" aria-label={label || $t('common.on_this_page')}>
   <div class="container-shell flex items-center gap-6">
     <ul bind:this={strip} class="relative -mb-px flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {#each links as link (link.href)}
@@ -66,6 +67,6 @@
         </li>
       {/each}
     </ul>
-    <a class="hidden h-9 shrink-0 items-center bg-deep-green px-4 text-[13px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>Plan my {trip}</a>
+    <a class="hidden h-9 shrink-0 items-center bg-deep-green px-4 text-[13px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>{$t('dest_section_nav.plan_my', { trip })}</a>
   </div>
 </nav>

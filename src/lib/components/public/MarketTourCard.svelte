@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   // ---------------------------------------------------------------------------
   // MarketTourCard — the rich tour card used by the market landing pages
   // (/safaris/[slug]). Mirrors the client's mockup layout, but EVERY value comes
@@ -23,7 +24,7 @@
   export let flagship = false;
   /** Real per-person prices an admin typed, keyed by party size ('2'…'7'). */
   export let paxPricing: Record<string, number> | null = null;
-  export let ctaLabel = 'View This Journey';
+  export let ctaLabel: string | undefined = undefined;
   export let ctaHref = '';
   export let className = '';
 
@@ -86,8 +87,8 @@
 
   // ── duration / comfort ─────────────────────────────────────────────────────
   $: durationParts = [
-    tour.duration_days ? `${tour.duration_days} ${tour.duration_days === 1 ? 'Day' : 'Days'}` : '',
-    tour.duration_nights ? `${tour.duration_nights} ${tour.duration_nights === 1 ? 'Night' : 'Nights'}` : ''
+    tour.duration_days ? $t('market_tour_card.days', { count: tour.duration_days }) : '',
+    tour.duration_nights ? $t('market_tour_card.nights', { count: tour.duration_nights }) : ''
   ].filter(Boolean);
   $: comfortLabel = tourTierLabel(tour);
 
@@ -97,10 +98,10 @@
   $: zanzibarNightsValue = nightCount(zanzibarNights);
   $: nightsParts = [
     safariNightsValue != null
-      ? `Safari · ${safariNightsValue} ${safariNightsValue === 1 ? 'night' : 'nights'}`
+      ? $t('market_tour_card.safari_nights', { count: safariNightsValue })
       : '',
     zanzibarNightsValue != null
-      ? `Zanzibar · ${zanzibarNightsValue} ${zanzibarNightsValue === 1 ? 'night' : 'nights'}`
+      ? $t('market_tour_card.zanzibar_nights', { count: zanzibarNightsValue })
       : ''
   ].filter(Boolean);
 
@@ -138,7 +139,7 @@
   };
 
   // ── CTA ────────────────────────────────────────────────────────────────────
-  $: href = ctaHref || `/tours/${tour.slug}`;
+  $: href = $lh(ctaHref || `/tours/${tour.slug}`);
   const onCardClick = () => trackEvent('tour_card_click', { tour_id: tour.id, tour_title: tour.title });
 </script>
 
@@ -169,12 +170,12 @@
     <span class="absolute left-3 top-3 flex flex-col items-start gap-1.5">
       {#if tour.duration_days}
         <span class="inline-flex items-center gap-1.5 rounded-none bg-surface/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-heading shadow backdrop-blur">
-          <Clock size={12} strokeWidth={2.6} /> {tour.duration_days} Days
+          <Clock size={12} strokeWidth={2.6} /> {$t('market_tour_card.days', { count: tour.duration_days })}
         </span>
       {/if}
       {#if showSignature}
         <span class="rounded-none bg-emnel-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-deep-green shadow">
-          Signature Journey
+          {$t('market_tour_card.signature')}
         </span>
       {/if}
     </span>
@@ -213,7 +214,7 @@
     <!-- best for — the written override, else derived from persona_tags -->
     {#if bestForLabel}
       <div class="mt-4 border-l-2 border-emnel-gold bg-savanna/55 px-3 py-2">
-        <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-clay">Best for</p>
+        <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-clay">{$t('common.best_for')}</p>
         <p
           class={`mt-0.5 text-sm font-semibold leading-[1.6] text-ink/75 ${bestForOverride ? '' : 'capitalize'}`}
         >{bestForLabel}</p>
@@ -225,7 +226,7 @@
       <dl class="mt-4 space-y-1.5 border-t border-ink/[0.08] pt-3 text-[12px]">
         {#if nightsParts.length}
           <div class="flex items-baseline justify-between gap-3">
-            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">Nights</dt>
+            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">{$t('market_tour_card.nights_label')}</dt>
             <dd class="text-right font-semibold text-heading">
               {#each nightsParts as part (part)}
                 <span class="block">{part}</span>
@@ -234,13 +235,13 @@
           </div>
         {:else if durationParts.length}
           <div class="flex items-baseline justify-between gap-3">
-            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">Duration</dt>
+            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">{$t('common.duration')}</dt>
             <dd class="font-semibold text-heading">{durationParts.join(' · ')}</dd>
           </div>
         {/if}
         {#if comfortLabel}
           <div class="flex items-baseline justify-between gap-3">
-            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">Comfort</dt>
+            <dt class="font-semibold uppercase tracking-[0.12em] text-ink/50">{$t('common.comfort')}</dt>
             <dd class="font-semibold text-heading">{comfortLabel}</dd>
           </div>
         {/if}
@@ -251,25 +252,25 @@
     <div class="-mx-5 -mb-5 mt-auto pt-5">
       <div class="border-t border-ink/10 bg-savanna/45 p-4">
         {#if priceLabel}
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/50">From</p>
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/50">{$t('common.from')}</p>
           <p class="mt-0.5 font-serif text-[28px] font-light leading-none text-heading">{priceLabel}</p>
-          <p class="mt-1 text-[11px] font-medium text-ink/55">per person</p>
+          <p class="mt-1 text-[11px] font-medium text-ink/55">{$t('common.per_person')}</p>
         {:else}
-          <p class="font-serif text-[22px] font-light leading-none text-heading">Price on request</p>
+          <p class="font-serif text-[22px] font-light leading-none text-heading">{$t('market_tour_card.price_on_request')}</p>
         {/if}
 
         <!-- pax selector — rendered ONLY when real per-party prices exist -->
         {#if paxOptions.length}
           <div class="mt-4 border-t border-ink/10 pt-3">
             <label class="block">
-              <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/50">Travellers</span>
+              <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/50">{$t('common.travellers')}</span>
               <select
                 bind:value={selectedPax}
                 on:change={onPaxChange}
                 class="mt-1.5 w-full rounded-none border border-ink/15 bg-surface px-3 py-2 text-[13px] font-semibold text-heading focus:border-emnel-gold focus:outline-none"
               >
                 {#each paxOptions as key (key)}
-                  <option value={key}>{key} {Number(key) === 1 ? 'traveller' : 'travellers'}</option>
+                  <option value={key}>{$t('common.travellers_count', { count: Number(key) })}</option>
                 {/each}
               </select>
             </label>
@@ -277,11 +278,11 @@
             {#if paxUnitLabel}
               <div class="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span class="text-[13px] text-ink/70">
-                  <span class="font-bold text-heading">{paxUnitLabel}</span> per person
+                  <span class="font-bold text-heading">{paxUnitLabel}</span> {$t('common.per_person')}
                 </span>
                 {#if paxTotalLabel}
                   <span class="text-[13px] text-ink/70">
-                    Total <span class="font-bold text-heading">{paxTotalLabel}</span>
+                    {$t('common.total')} <span class="font-bold text-heading">{paxTotalLabel}</span>
                   </span>
                 {/if}
               </div>
@@ -294,7 +295,7 @@
           on:click={onCardClick}
           class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-none bg-forest px-5 py-3 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-deep-green"
         >
-          {ctaLabel}
+          {ctaLabel ?? $t('market_tour_card.cta')}
           <ArrowRight size={15} strokeWidth={2.6} class="transition-transform duration-300 group-hover:translate-x-0.5" />
         </a>
       </div>

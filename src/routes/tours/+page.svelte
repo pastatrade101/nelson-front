@@ -3,6 +3,7 @@
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
+  import { t, lh, localeTag } from '$lib/i18n/ui';
   import { trackEvent, trackSearch } from '$lib/analytics';
   import { revealHeading, staggeredCardReveal } from '$lib/animations';
   import { EXPERIENCE_TO_CATEGORY, PERSONA_ORDER, PERSONAS } from '$lib/data/personas';
@@ -50,7 +51,7 @@
 
   // ---- data (SSR-loaded in +page.ts) ----
   $: allTours = (data.tours ?? []) as Tour[];
-  $: error = data.loadError ? 'Unable to load itineraries.' : '';
+  $: error = data.loadError ? $t('tours_page.load_failed') : '';
 
   // ---- local (non-URL) filter state ----
   let selectedTiers: string[] = [];
@@ -174,7 +175,7 @@
   const withParams = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams($page.url.searchParams);
     for (const [k, v] of Object.entries(changes)) v ? next.set(k, v) : next.delete(k);
-    return `/tours${next.toString() ? `?${next}` : ''}`;
+    return $lh(`/tours${next.toString() ? `?${next}` : ''}`);
   };
   const writeUrl = (changes: Record<string, string | null>) => {
     trackEvent('tour_filter_used', { metadata: { filters: Object.keys(changes) } });
@@ -209,11 +210,11 @@
     lengthLo = lenMin; lengthHi = lenMax;
     priceLo = priceMin; priceHi = priceMax;
     sort = 'recommended';
-    void goto('/tours', { replaceState: true, noScroll: true });
+    void goto($lh('/tours'), { replaceState: true, noScroll: true });
   };
 
-  const money = (n: number) => `$${n.toLocaleString()}`;
-  const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+  const money = (n: number) => `$${n.toLocaleString($localeTag)}`;
+  const days = (n: number) => $t('common.days', { count: n });
   $: catName = (slug: string) => categoryOptions.find((c) => c.slug === slug)?.name ?? slug;
   $: destName = destinationOptions.find((d) => d.slug === destSlug)?.name ?? destSlug;
 
@@ -230,7 +231,7 @@
 <section class="container-shell py-10 md:py-14">
   {#if personaCfg}
     <div class="overflow-hidden rounded-none border border-emnel-gold/20 bg-gradient-to-br from-sand via-sand to-savanna/40 p-7 md:p-9">
-      <p class="font-serif text-xl italic text-clay">For {personaCfg.label}</p>
+      <p class="font-serif text-xl italic text-clay">{$t('tours_page.for_persona', { label: personaCfg.label })}</p>
       {#key personaCfg.headline}
         <h1 class="type-h1 mt-2 max-w-2xl text-heading" use:revealHeading>{personaCfg.headline}</h1>
       {/key}
@@ -245,24 +246,23 @@
       </div>
     </div>
   {:else}
-    <p class="font-serif text-xl italic text-clay">Safari Itineraries</p>
-    <h1 class="type-h1 mt-2 text-heading" use:revealHeading>Private Tanzania Safari Itineraries</h1>
+    <p class="font-serif text-xl italic text-clay">{$t('tours_page.eyebrow')}</p>
+    <h1 class="type-h1 mt-2 text-heading" use:revealHeading>{$t('tours_page.title')}</h1>
     <p class="type-lead mt-3 max-w-3xl text-ink/70">
-      Extraordinary safari experiences handcrafted by local experts in Arusha. Every itinerary below is a
-      starting point — fully tailor-made to match your dates, budget and travel style.
+      {$t('tours_page.lead')}
     </p>
     <!-- trust badges -->
     <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12px] font-semibold text-ink/70">
-      <span class="inline-flex items-center gap-1.5"><span class="text-emnel-gold">★★★★★</span> Rated by travellers</span>
-      {#each ['100% private & tailor-made', 'Local safari experts', 'No hidden costs', '24/7 travel support'] as claim}
-        <span class="inline-flex items-center gap-1.5"><Check size={13} class="text-forest" strokeWidth={3} /> {claim}</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-emnel-gold">★★★★★</span> {$t('tours_page.rated')}</span>
+      {#each ['tours_page.claim_private', 'tours_page.claim_experts', 'tours_page.claim_no_hidden', 'tours_page.claim_support'] as claim}
+        <span class="inline-flex items-center gap-1.5"><Check size={13} class="text-forest" strokeWidth={3} /> {$t(claim)}</span>
       {/each}
     </div>
   {/if}
 
   <!-- persona switcher -->
   <div class="mt-6 flex flex-wrap items-center gap-2">
-    <span class="text-sm font-medium text-ink/70">Who's travelling?</span>
+    <span class="text-sm font-medium text-ink/70">{$t('tours_page.whos_travelling')}</span>
     {#each PERSONA_ORDER as key}
       <a
         class={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${persona === key ? 'border-forest bg-forest text-white' : 'border-ink/15 bg-surface text-ink/65 hover:border-forest/40'}`}
@@ -279,16 +279,16 @@
       <div class="filter-scroll grid min-w-0 gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
         <!-- search card -->
         <div class="rounded-2xl border border-emnel-gold/30 bg-sand/40 p-5">
-          <p class="font-serif text-lg font-bold text-heading">Your Safari</p>
+          <p class="font-serif text-lg font-bold text-heading">{$t('tours_page.your_safari')}</p>
           <form class="mt-4 grid gap-3" on:submit={submitSearch}>
             <label class="grid gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/70">
-              Where to
+              {$t('tours_page.where_to')}
               <select
                 class="h-11 w-full min-w-0 rounded-xl border border-ink/15 bg-surface px-3 text-sm font-medium text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/15"
                 value={destSlug}
                 on:change={(e) => setDestination(e.currentTarget.value)}
               >
-                <option value="">All destinations</option>
+                <option value="">{$t('nav.all_destinations')}</option>
                 {#each destinationOptions as d}
                   <option value={d.slug}>{d.name}</option>
                 {/each}
@@ -296,13 +296,13 @@
             </label>
             {#if categoryOptions.length}
               <label class="grid gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/70">
-                Safari type
+                {$t('tours_page.safari_type')}
                 <select
                   class="h-11 w-full min-w-0 rounded-xl border border-ink/15 bg-surface px-3 text-sm font-medium text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/15"
                   value={[...urlCategories][0] ?? ''}
                   on:change={(e) => setCategory(e.currentTarget.value)}
                 >
-                  <option value="">All safari types</option>
+                  <option value="">{$t('tours_page.all_safari_types')}</option>
                   {#each categoryOptions as c}
                     <option value={c.slug}>{c.name}</option>
                   {/each}
@@ -310,20 +310,20 @@
               </label>
             {/if}
             <label class="grid gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/70">
-              Keyword
+              {$t('tours_page.keyword')}
               <span class="flex h-11 items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3 transition focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15">
                 <Search size={16} class="text-ink/40" />
-                <input name="q" value={searchTerm} placeholder="e.g. migration, Kilimanjaro" class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/35" />
+                <input name="q" value={searchTerm} placeholder={$t('tours_page.keyword_placeholder')} class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/35" />
               </span>
             </label>
-            <button type="submit" class="h-11 rounded-xl bg-deep-green text-sm font-bold text-white transition hover:bg-forest">Search</button>
+            <button type="submit" class="h-11 rounded-xl bg-deep-green text-sm font-bold text-white transition hover:bg-forest">{$t('cta.search')}</button>
           </form>
         </div>
 
         <!-- tour length -->
         {#if rangesReady}
           <div class="rounded-2xl border border-ink/10 bg-surface p-5">
-            <p class="text-sm font-bold text-ink">Itinerary Length</p>
+            <p class="text-sm font-bold text-ink">{$t('tours_page.itinerary_length')}</p>
             <div class="mt-4">
               <RangeSlider min={lenMin} max={lenMax} bind:lo={lengthLo} bind:hi={lengthHi} format={days} />
             </div>
@@ -331,8 +331,8 @@
 
           <!-- price -->
           <div class="rounded-2xl border border-ink/10 bg-surface p-5">
-            <p class="text-sm font-bold text-ink">Rates in USD</p>
-            <p class="mt-0.5 text-xs text-ink/70">Per person, excl. international flights</p>
+            <p class="text-sm font-bold text-ink">{$t('tours_page.rates_usd')}</p>
+            <p class="mt-0.5 text-xs text-ink/70">{$t('tours_page.per_person_excl_flights')}</p>
             <div class="mt-4">
               <RangeSlider min={priceMin} max={priceMax} step={50} bind:lo={priceLo} bind:hi={priceHi} format={money} />
             </div>
@@ -341,7 +341,7 @@
 
         <!-- comfort level -->
         <div class="rounded-2xl border border-ink/10 bg-surface p-5">
-          <p class="text-sm font-bold text-ink">Comfort Level</p>
+          <p class="text-sm font-bold text-ink">{$t('tours_page.comfort_level')}</p>
           <div class="mt-3 grid gap-2.5">
             {#each TIERS as t}
               <label class="flex cursor-pointer items-center justify-between text-sm">
@@ -357,10 +357,10 @@
 
         <!-- quick toggle -->
         <div class="rounded-2xl border border-ink/10 bg-surface p-5">
-          <p class="text-sm font-bold text-ink">Other</p>
+          <p class="text-sm font-bold text-ink">{$t('tours_page.other')}</p>
           <label class="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-ink/75">
             <input type="checkbox" class="h-4 w-4 accent-forest" bind:checked={popularOnly} />
-            Best sellers only
+            {$t('tours_page.best_sellers_only')}
           </label>
         </div>
       </div>
@@ -368,7 +368,7 @@
 
     <!-- ============ RESULTS ============ -->
     <div>
-      <h2 class="type-h2 sr-only">Itineraries</h2>
+      <h2 class="type-h2 sr-only">{$t('nav.itineraries')}</h2>
       <!-- result bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div class="flex items-center gap-3">
@@ -377,21 +377,21 @@
             class="inline-flex items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3.5 py-2 text-sm font-semibold text-ink lg:hidden"
             on:click={() => (filtersOpen = !filtersOpen)}
           >
-            <SlidersHorizontal size={15} /> Filters{#if activeCount}<span class="rounded-full bg-forest px-1.5 text-xs text-white">{activeCount}</span>{/if}
+            <SlidersHorizontal size={15} /> {$t('tours_page.filters')}{#if activeCount}<span class="rounded-full bg-forest px-1.5 text-xs text-white">{activeCount}</span>{/if}
           </button>
-          <p class="text-sm text-ink/70"><span class="font-bold text-ink">{sorted.length}</span> itinerar{sorted.length === 1 ? 'y' : 'ies'}</p>
+          <p class="text-sm text-ink/70"><span class="font-bold text-ink">{sorted.length}</span> {$t('tours_page.itineraries_label', { count: sorted.length })}</p>
         </div>
         <label class="flex items-center gap-2 text-sm text-ink/70">
-          Sort
+          {$t('cta.sort')}
           <select class="h-9 rounded-lg border border-ink/15 bg-surface px-2 text-sm font-medium text-ink outline-none focus:border-forest" bind:value={sort}>
-            <option value="recommended">Recommended</option>
-            <option value="popular">Most popular</option>
-            <option value="value">Best value</option>
-            <option value="luxury">Luxury first</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-            <option value="duration_asc">Duration: short to long</option>
-            <option value="duration_desc">Duration: long to short</option>
+            <option value="recommended">{$t('common.recommended')}</option>
+            <option value="popular">{$t('tours_page.sort_popular')}</option>
+            <option value="value">{$t('tours_page.sort_value')}</option>
+            <option value="luxury">{$t('tours_page.sort_luxury')}</option>
+            <option value="price_asc">{$t('tours_page.sort_price_asc')}</option>
+            <option value="price_desc">{$t('tours_page.sort_price_desc')}</option>
+            <option value="duration_asc">{$t('tours_page.sort_duration_asc')}</option>
+            <option value="duration_desc">{$t('tours_page.sort_duration_desc')}</option>
           </select>
         </label>
       </div>
@@ -418,9 +418,9 @@
             <button class="chip" type="button" on:click={() => { priceLo = priceMin; priceHi = priceMax; }}>{money(priceLo)}–{money(priceHi)} <X size={13} /></button>
           {/if}
           {#if popularOnly}
-            <button class="chip" type="button" on:click={() => (popularOnly = false)}>Best sellers <X size={13} /></button>
+            <button class="chip" type="button" on:click={() => (popularOnly = false)}>{$t('tours_page.best_sellers')} <X size={13} /></button>
           {/if}
-          <button class="text-sm font-semibold text-forest underline-offset-2 hover:underline" type="button" on:click={clearAll}>Clear all</button>
+          <button class="text-sm font-semibold text-forest underline-offset-2 hover:underline" type="button" on:click={clearAll}>{$t('cta.clear_all')}</button>
         </div>
       {/if}
 
@@ -429,8 +429,8 @@
           <ErrorState message={error} />
         {:else if sorted.length === 0}
           <EmptyState
-            title="No itineraries match your filters"
-            message="Try widening your dates, budget or destination — or plan a custom safari and we'll tailor it to you."
+            title={$t('tours_page.empty_title')}
+            message={$t('tours_page.empty_message')}
           />
         {:else}
           <div class="grid gap-6 sm:grid-cols-2" use:staggeredCardReveal={{ y: 16, stagger: 0.05 }}>

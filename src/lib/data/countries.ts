@@ -1,5 +1,10 @@
 // Full list of countries (UN members + commonly-needed territories), used by the
 // searchable CountrySelect for clean, consistent country data on lead forms.
+import { get } from 'svelte/store';
+import { locale } from '$lib/i18n/ui';
+import { LOCALE_TAGS } from '$lib/i18n/locale';
+
+/** `name` is English and is what is stored and sent; show `countryLabel(code, name)` to the visitor. */
 export type Country = { code: string; name: string };
 
 export const COUNTRIES: Country[] = [
@@ -209,3 +214,25 @@ export const countryFlag = (code: string): string =>
   code
     .toUpperCase()
     .replace(/[A-Z]/g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
+
+const displayNames = new Map<string, Intl.DisplayNames | null>();
+
+/** The country's name in the page language (English `name` when the language has none). */
+export const countryLabel = (code: string, name: string): string => {
+  const lang = get(locale);
+  if (lang === 'en') return name;
+  let names = displayNames.get(lang);
+  if (names === undefined) {
+    try {
+      names = new Intl.DisplayNames([LOCALE_TAGS[lang]], { type: 'region' });
+    } catch {
+      names = null;
+    }
+    displayNames.set(lang, names);
+  }
+  try {
+    return names?.of(code.toUpperCase()) || name;
+  } catch {
+    return name;
+  }
+};

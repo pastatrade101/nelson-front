@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, localeTag } from '$lib/i18n/ui';
   import { Check, ChevronDown, RefreshCw } from '@lucide/svelte';
   import { currency, initCurrency, setCurrency } from '$lib/currency';
 
@@ -45,7 +46,7 @@
     const raw = Number($currency.rates?.[code]);
     if (!Number.isFinite(raw) || raw <= 0) return '';
     const digits = raw >= 100 ? 0 : 2;
-    return `1 ${$currency.baseCurrency} ≈ ${raw.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${code}`;
+    return `1 ${$currency.baseCurrency} ≈ ${raw.toLocaleString($localeTag, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${code}`;
   })();
 
   const openList = () => {
@@ -152,7 +153,7 @@
   role="presentation"
 >
   {#if !compact}
-    <span class="mb-1 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Currency</span>
+    <span class="mb-1 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('currency_selector.label')}</span>
   {/if}
 
   <button
@@ -168,7 +169,7 @@
       ${compact ? 'h-10' : 'h-11'} ${mobile ? 'w-full justify-between' : ''}`}
     aria-haspopup="listbox"
     aria-expanded={open}
-    aria-label={`Display currency: ${selected?.code ?? 'USD'}`}
+    aria-label={$t('currency_selector.display_currency_code', { code: selected?.code ?? 'USD' })}
     aria-busy={$currency.loading}
     disabled={!options.length}
     on:click={() => (open ? close() : openList())}
@@ -200,7 +201,7 @@
       style={`top:${pos.top}px; left:${pos.left}px; width:${pos.width}px;`}
       role="listbox"
       tabindex="-1"
-      aria-label="Display currency"
+      aria-label={$t('currency_selector.display_currency')}
       aria-activedescendant={options[activeIndex] ? `currency-${options[activeIndex].code}` : undefined}
       on:keydown={onListKeydown}
       on:click|stopPropagation
@@ -238,7 +239,7 @@
       {#if rateLine}
         <li class="mt-1 border-t border-ink/10 px-2.5 pb-1 pt-2 text-[11px] leading-4 text-ink/45" role="presentation">
           {rateLine}
-          <span class="block">Converted from {$currency.baseCurrency}; trips are quoted in {$currency.baseCurrency}.</span>
+          <span class="block">{$t('currency_selector.converted_note', { base: $currency.baseCurrency })}</span>
         </li>
       {/if}
     </ul>

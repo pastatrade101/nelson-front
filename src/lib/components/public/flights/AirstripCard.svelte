@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   /**
    * One airstrip: its photo, code, the area it serves, the drive to camps,
    * a few lodges near it and its destination guide. Hub block 5, and the
@@ -17,7 +18,7 @@
 
   $: lodges = airstrip.lodges.slice(0, lodgeLimit);
   $: guide = airstrip.destination
-    ? { href: destinationPath(airstrip.destination as Parameters<typeof destinationPath>[0]), label: `${airstrip.destination.name} guide` }
+    ? { href: $lh(destinationPath(airstrip.destination as Parameters<typeof destinationPath>[0])), label: $t('airstrip_card.guide', { name: airstrip.destination.name }) }
     : null;
 </script>
 
@@ -26,7 +27,7 @@
     <div class="photo">
       <ResponsiveImage
         src={airstrip.image_url}
-        alt={airstrip.image_alt || `Near ${airstrip.name} airstrip`}
+        alt={airstrip.image_alt || $t('airstrip_card.near_alt', { name: airstrip.name })}
         imgClass="h-full w-full object-cover"
         sizes={wide ? '(min-width:1024px) 420px, 100vw' : '(min-width:1024px) 340px, (min-width:640px) 50vw, 100vw'}
         width={720}
@@ -41,13 +42,13 @@
     {#if airstrip.short_description}<p class="desc">{airstrip.short_description}</p>{/if}
     <dl>
       {#if airstrip.drive_time}
-        <div><dt>Drive to camps</dt><dd>{airstrip.drive_time}</dd></div>
+        <div><dt>{$t('airstrip_card.drive_to_camps')}</dt><dd>{airstrip.drive_time}</dd></div>
       {/if}
       {#if lodges.length}
         <div>
-          <dt>Stays nearby</dt>
+          <dt>{$t('airstrip_card.stays_nearby')}</dt>
           <dd>
-            {#each lodges as lodge, i (lodge.id)}{#if i}, {/if}<a href={`/accommodation/${lodge.slug}`}>{lodge.name}</a>{/each}
+            {#each lodges as lodge, i (lodge.id)}{#if i}, {/if}<a href={$lh(`/accommodation/${lodge.slug}`)}>{lodge.name}</a>{/each}
           </dd>
         </div>
       {/if}

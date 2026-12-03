@@ -1,10 +1,11 @@
 import { toMetaText } from './richtext';
+import { tr } from '$lib/i18n/ui';
 import type { Lodge } from './types';
 
 export function accommodationSeo(lodge: Lodge) {
   return {
-    title: toMetaText(lodge.seo_title || lodge.meta_title || `${lodge.name} — ${lodge.destinations?.name || lodge.country || 'Tanzania'} | Emnel Adventures`, 180),
-    description: toMetaText(lodge.meta_description || lodge.short_description || lodge.why_we_recommend || lodge.description || `Explore ${lodge.name}, a hand-picked stay for your private Tanzania safari with Emnel Adventures.`, 160),
+    title: toMetaText(lodge.seo_title || lodge.meta_title || `${lodge.name} — ${lodge.destinations?.name || lodge.country || tr('accommodation_seo.default_place')} | Emnel Adventures`, 180),
+    description: toMetaText(lodge.meta_description || lodge.short_description || lodge.why_we_recommend || lodge.description || tr('accommodation_seo.description', { name: lodge.name }), 160),
     image: lodge.social_image_url || lodge.hero_image_url || lodge.lodge_images?.find(i => i.is_cover)?.image_url || lodge.lodge_images?.[0]?.image_url || lodge.image_url || ''
   };
 }

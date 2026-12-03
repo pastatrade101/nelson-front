@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, ShieldCheck } from '@lucide/svelte';
   import { thumbUrl } from '$lib/img';
 
@@ -47,7 +48,7 @@
           <p class="text-sm font-bold uppercase tracking-[0.14em] text-clay">{row.label}</p>
           <p class="mt-2 text-2xl font-extrabold text-heading">{row.from}</p>
           {#if row.note}<p class="mt-1.5 text-sm leading-[1.6] text-ink/70">{row.note}</p>{/if}
-          <p class="mt-auto pt-3 text-xs font-medium text-ink/65">per person</p>
+          <p class="mt-auto pt-3 text-xs font-medium text-ink/65">{$t('common.per_person')}</p>
         </div>
       </div>
     {/each}
@@ -56,10 +57,10 @@
   <div class="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:justify-between">
     <p class="inline-flex items-center gap-2 text-sm leading-[1.6] text-ink/70">
       <ShieldCheck size={18} class="shrink-0 text-forest" />
-      Typical starting prices — your exact cost depends on season, lodges and group size. No hidden costs.
+      {$t('price_range.disclaimer')}
     </p>
-    <a class="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-deep-green px-6 font-bold text-white transition hover:bg-forest" href="/plan-my-trip">
-      Get your exact price <ArrowRight size={18} />
+    <a class="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-deep-green px-6 font-bold text-white transition hover:bg-forest" href={$lh('/plan-my-trip')}>
+      {$t('price_range.cta')} <ArrowRight size={18} />
     </a>
   </div>
 </div>

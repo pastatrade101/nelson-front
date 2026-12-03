@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { BadgeCheck, MapPin, ShieldCheck, Star } from '@lucide/svelte';
   import { api } from '$lib/api/client';
@@ -9,10 +10,10 @@
   let avg = 4.9;
   let count = 0;
 
-  const points = [
-    { icon: MapPin, label: 'Local Tanzania specialists' },
-    { icon: ShieldCheck, label: 'Free, no-obligation planning' },
-    { icon: BadgeCheck, label: '24/7 in-country support' }
+  $: points = [
+    { icon: MapPin, label: $tr('trust_strip.p1') },
+    { icon: ShieldCheck, label: $tr('trust_strip.p2') },
+    { icon: BadgeCheck, label: $tr('trust_strip.p3') }
   ];
 
   onMount(async () => {
@@ -38,9 +39,9 @@
       </span>
       <span class="font-bold text-ink">{avg.toFixed(1)}/5</span>
       {#if count > 0}
-        <span class="text-ink/70">from {count} traveller review{count === 1 ? '' : 's'}</span>
+        <span class="text-ink/70">{$tr('trust_strip.reviews', { count })}</span>
       {:else}
-        <span class="text-ink/70">loved by our travellers</span>
+        <span class="text-ink/70">{$tr('trust_strip.loved')}</span>
       {/if}
     </div>
 

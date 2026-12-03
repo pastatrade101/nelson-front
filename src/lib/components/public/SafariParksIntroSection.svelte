@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, Sparkle } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import { isHtml } from '$lib/richtext';
@@ -15,48 +16,30 @@
     href?: string;
   };
 
-  export let eyebrow = "Tanzania's Greatest Safari Parks";
-  export let title = 'The Best Safari Destinations';
-  export let accentTitle = 'in Tanzania';
-  export let content =
-    'From the endless Serengeti plains to the crater floor of Ngorongoro, the elephant woodlands of Tarangire, and the Indian Ocean coast of Zanzibar - Tanzania holds more extraordinary wildlife experiences within a single country than anywhere else on Earth.';
-  export let quote = '"One country. Endless safari worlds - each one shaped around your season, pace, and reason for travel."';
-  export let closing =
-    'We design private routes across northern Tanzania, southern Tanzania, and the coast so every park has a reason to be in your itinerary.';
-  export let ctaLabel = 'Explore Destinations';
+  export let eyebrow = '';
+  export let title = '';
+  export let accentTitle = '';
+  export let content = '';
+  export let quote = '';
+  export let closing = '';
+  export let ctaLabel = '';
   export let ctaHref = '/destinations';
   export let stats: unknown[] | undefined = undefined;
   export let parks: unknown[] | undefined = undefined;
 
-  const fallbackStats: Metric[] = [
-    { value: '4', label: 'Signature regions', description: 'Serengeti, Ngorongoro, Tarangire, and Zanzibar' },
-    { value: '1', label: 'Safari country', description: 'Wildlife, mountains, culture, and coast in one route' },
-    { value: '12', label: 'Travel months', description: 'Season-led planning for every time of year' },
-    { value: '100%', label: 'Private routes', description: 'Built around your pace, dates, and priorities' }
-  ];
+  $: fallbackStats = [
+    { value: '4', label: $t('safari_parks_intro.stat1_label'), description: $t('safari_parks_intro.stat1_desc') },
+    { value: '1', label: $t('safari_parks_intro.stat2_label'), description: $t('safari_parks_intro.stat2_desc') },
+    { value: '12', label: $t('safari_parks_intro.stat3_label'), description: $t('safari_parks_intro.stat3_desc') },
+    { value: '100%', label: $t('safari_parks_intro.stat4_label'), description: $t('safari_parks_intro.stat4_desc') }
+  ] as Metric[];
 
-  const fallbackParks: Park[] = [
-    {
-      title: 'Serengeti National Park',
-      description: 'Endless plains, predator country, and the Great Migration. Best for classic big-game safaris and wide open wilderness.',
-      href: '/destinations/tanzania'
-    },
-    {
-      title: 'Ngorongoro Crater',
-      description: 'A wildlife-rich volcanic caldera with exceptional Big Five viewing in a compact, scenic safari day.',
-      href: '/destinations/tanzania'
-    },
-    {
-      title: 'Tarangire National Park',
-      description: 'Baobab woodlands, ancient elephant herds, and quieter game drives with a slower private rhythm.',
-      href: '/destinations/tanzania'
-    },
-    {
-      title: 'Zanzibar Coast',
-      description: 'Indian Ocean beaches, Stone Town, spice farms, and warm water after a northern Tanzania safari.',
-      href: '/destinations/tanzania'
-    }
-  ];
+  $: fallbackParks = [
+    { title: $t('safari_parks_intro.park1_title'), description: $t('safari_parks_intro.park1_desc'), href: $lh('/destinations/tanzania') },
+    { title: $t('safari_parks_intro.park2_title'), description: $t('safari_parks_intro.park2_desc'), href: $lh('/destinations/tanzania') },
+    { title: $t('safari_parks_intro.park3_title'), description: $t('safari_parks_intro.park3_desc'), href: $lh('/destinations/tanzania') },
+    { title: $t('safari_parks_intro.park4_title'), description: $t('safari_parks_intro.park4_desc'), href: $lh('/destinations/tanzania') }
+  ] as Park[];
 
   const metricFrom = (item: unknown): Metric | null => {
     if (!item || typeof item !== 'object') return null;
@@ -94,29 +77,29 @@
 
   <div class="container-shell grid gap-12 py-16 md:py-24 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 xl:py-28">
     <div class="max-w-[700px]">
-      <p class="brand-eyebrow">{eyebrow}</p>
+      <p class="brand-eyebrow">{eyebrow || $t('safari_parks_intro.eyebrow')}</p>
       <h2 class="type-h2 mt-6 text-white">
-        {title}
-        <span class="block italic text-emnel-gold">{accentTitle}</span>
+        {title || $t('safari_parks_intro.title')}
+        <span class="block italic text-emnel-gold">{accentTitle || $t('safari_parks_intro.accent_title')}</span>
       </h2>
 
       {#if isHtml(content)}
         <div class="cms-rich mt-8 text-base leading-[1.75] font-medium text-white/68">{@html content}</div>
       {:else}
-        <p class="mt-8 text-base leading-[1.75] font-medium text-white/68">{content}</p>
+        <p class="mt-8 text-base leading-[1.75] font-medium text-white/68">{content || $t('safari_parks_intro.content')}</p>
       {/if}
 
       <blockquote class="mt-8 border-l-2 border-emnel-gold pl-6 font-serif text-2xl italic leading-[1.45] text-emnel-gold md:text-[28px]">
-        {quote}
+        {quote || $t('safari_parks_intro.quote')}
       </blockquote>
 
-      <p class="mt-8 max-w-[640px] text-base leading-[1.75] font-medium text-white/68">{closing}</p>
+      <p class="mt-8 max-w-[640px] text-base leading-[1.75] font-medium text-white/68">{closing || $t('safari_parks_intro.closing')}</p>
 
       <a
         class="mt-10 inline-flex h-[52px] min-h-[52px] items-center justify-center gap-3 bg-emnel-gold px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-deep-green transition hover:bg-savanna"
-        href={ctaHref}
+        href={$lh(ctaHref)}
       >
-        {ctaLabel}
+        {ctaLabel || $t('safari_parks_intro.cta')}
         <ArrowRight size={16} strokeWidth={2.5} />
       </a>
     </div>
@@ -131,8 +114,8 @@
             <h3 class="type-card text-white">{park.title}</h3>
             <p class="mt-3 text-sm font-semibold leading-[1.6] text-white/58">{park.description}</p>
             {#if park.href}
-              <a class="mt-4 inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-emnel-gold transition hover:text-white" href={park.href}>
-                View park <ArrowRight size={14} strokeWidth={2.5} />
+              <a class="mt-4 inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-emnel-gold transition hover:text-white" href={$lh(park.href)}>
+                {$t('safari_parks_intro.view_park')} <ArrowRight size={14} strokeWidth={2.5} />
               </a>
             {/if}
           </div>

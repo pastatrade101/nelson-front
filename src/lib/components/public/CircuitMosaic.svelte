@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, countryName, localeTag } from '$lib/i18n/ui';
   import { ArrowRight } from '@lucide/svelte';
   import { origUrl, thumbUrl } from '$lib/img';
   import ResponsiveImage from './ResponsiveImage.svelte';
@@ -8,33 +9,33 @@
 
   export let destinations: Destination[] = [];
   export let stats: Record<string, { count: number; from: number; currency: string; tours: Tour[] }> = {};
-  export let eyebrow = 'Iconic safari parks';
-  export let title = "Tanzania's iconic safari parks";
-  export let intro = 'Each park offers something distinct. We help you decide which combination is right for your dates, interests, and how long you have.';
+  export let eyebrow: string | undefined = undefined;
+  export let title: string | undefined = undefined;
+  export let intro: string | undefined = undefined;
 
   const pad = (n: number) => String(n + 1).padStart(2, '0');
   const img = (d: Destination) => thumbUrl(d, 'banner_image_url', 'main_image_url', 'image_url');
   const clip = (s: string, n = 22) => (s.length > n ? s.slice(0, n - 1).replace(/[\s,;–-]+\S*$/, '') + '…' : s);
-  const quickFacts = (d: Destination) => {
+  const quickFacts = (d: Destination, tr: (key: string) => string) => {
     const f = destinationFacts(d);
     return [
-      f.bestTime ? { label: 'Best time', value: clip(f.bestTime) } : null,
-      f.stay ? { label: 'Ideal stay', value: clip(f.stay) } : null,
-      f.size ? { label: 'Size', value: clip(f.size, 18) } : null,
-      f.region ? { label: 'Region', value: clip(f.region, 18) } : null
+      f.bestTime ? { label: tr('circuit_mosaic.best_time'), value: clip(f.bestTime) } : null,
+      f.stay ? { label: tr('circuit_mosaic.ideal_stay'), value: clip(f.stay) } : null,
+      f.size ? { label: tr('circuit_mosaic.size'), value: clip(f.size, 18) } : null,
+      f.region ? { label: tr('circuit_mosaic.region'), value: clip(f.region, 18) } : null
     ].filter(Boolean) as { label: string; value: string }[];
   };
 </script>
 
 <section class="container-shell py-14 md:py-20">
-  <p class="eyebrow text-clay">{eyebrow}</p>
-  <h2 class="type-h2 mt-3 max-w-3xl lowercase text-heading">{title}</h2>
-  <p class="mt-4 max-w-2xl text-base leading-[1.75] text-ink/70">{intro}</p>
+  <p class="eyebrow text-clay">{eyebrow ?? $t('circuit_mosaic.eyebrow')}</p>
+  <h2 class="type-h2 mt-3 max-w-3xl lowercase text-heading">{title ?? $t('circuit_mosaic.title')}</h2>
+  <p class="mt-4 max-w-2xl text-base leading-[1.75] text-ink/70">{intro ?? $t('circuit_mosaic.intro')}</p>
 
   <div class="mt-10 grid gap-px overflow-hidden border border-ink/10 bg-ink/10">
     {#each destinations as d, i (d.id)}
       {@const chips = destinationChips(d)}
-      {@const qf = quickFacts(d)}
+      {@const qf = quickFacts(d, $t)}
       {@const s = stats[d.id]}
       <div class="grid items-stretch bg-surface md:grid-cols-2">
         <!-- image -->
@@ -47,12 +48,12 @@
               <span class="font-serif text-[80px] font-light text-white/12 md:text-[120px]">{pad(i)}</span>
             </div>
           {/if}
-          <span class="absolute left-5 top-5 bg-deep-green/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">{d.region ?? 'Tanzania'}</span>
+          <span class="absolute left-5 top-5 bg-deep-green/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">{d.region ?? $t('circuit_mosaic.tanzania')}</span>
         </div>
 
         <!-- facts -->
         <div class={`flex flex-col justify-center p-7 md:p-11 ${i % 2 ? 'md:order-1' : ''}`}>
-          <p class="eyebrow text-emnel-gold">{[d.region, d.country].filter(Boolean).join(' · ') || 'Tanzania'}</p>
+          <p class="eyebrow text-emnel-gold">{[d.region, $countryName(d.country)].filter(Boolean).join(' · ') || $t('circuit_mosaic.tanzania')}</p>
           <h3 class="type-h3 mt-3 lowercase text-heading">{d.name}</h3>
           {#if d.short_description}
             <p class="mt-4 max-w-xl text-base leading-[1.75] text-ink/70 line-clamp-3">{d.short_description}</p>
@@ -78,11 +79,11 @@
           {/if}
 
           <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-emnel-gold transition hover:text-heading" href={destinationPath(d)}>
-              Explore {d.name} <ArrowRight size={15} strokeWidth={2.5} />
+            <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-emnel-gold transition hover:text-heading" href={$lh(destinationPath(d))}>
+              {$t('circuit_mosaic.explore_name', { name: d.name })} <ArrowRight size={15} strokeWidth={2.5} />
             </a>
             {#if s?.count}
-              <span class="text-sm text-ink/55"><span class="font-bold text-heading">{s.count}</span> itinerar{s.count === 1 ? 'y' : 'ies'}{#if s.from} · from <span class="font-bold text-heading">{s.currency} {s.from.toLocaleString()}</span>{/if}</span>
+              <span class="text-sm text-ink/55"><span class="font-bold text-heading">{s.count}</span> {$t('circuit_mosaic.itineraries', { count: s.count })}{#if s.from} · {$t('circuit_mosaic.from_lower')} <span class="font-bold text-heading">{s.currency} {s.from.toLocaleString($localeTag)}</span>{/if}</span>
             {/if}
           </div>
         </div>

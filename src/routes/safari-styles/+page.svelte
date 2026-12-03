@@ -13,6 +13,7 @@
   import { SITE_URL } from '$lib/config/env';
   import { collectionLd } from '$lib/seo';
   import { page } from '$app/stores';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -70,24 +71,24 @@
   // A quick-decision label derived from the style's own identity — no invented facts.
   // Distinctive, category-defining keywords are matched on the NAME first so each
   // style gets its most telling label; broader audience keywords fall back to who_its_for.
-  const decisionLabel = (s: Style): string => {
+  $: decisionLabel = (s: Style): string => {
     const name = `${s.slug} ${s.name}`.toLowerCase();
     const all = `${name} ${s.who_its_for ?? ''}`.toLowerCase();
-    if (/big.?five/.test(name)) return 'Best for Big Five';
-    if (/migration/.test(name)) return 'Iconic wildlife event';
-    if (/honeymoon/.test(name)) return 'Best for couples';
-    if (/photograph/.test(name)) return 'Best for photography';
-    if (/fly.?in/.test(name)) return 'Time-efficient';
-    if (/luxury/.test(name)) return 'Top-tier luxury';
-    if (/zanzibar|beach|holiday/.test(name)) return 'Safari + beach';
-    if (/short/.test(name)) return 'Great for short trips';
-    if (/first.?time/.test(name)) return 'Best for first-timers';
-    if (/family|families/.test(name)) return 'Best for families';
-    if (/private/.test(name)) return 'Fully private';
-    if (/classic|northern/.test(name)) return 'The classic route';
-    if (/honeymoon|couple/.test(all)) return 'Best for couples';
-    if (/family|families|children/.test(all)) return 'Best for families';
-    if (/first.?time/.test(all)) return 'Best for first-timers';
+    if (/big.?five/.test(name)) return $t('safari_styles_page.label_big_five');
+    if (/migration/.test(name)) return $t('safari_styles_page.label_migration');
+    if (/honeymoon/.test(name)) return $t('safari_styles_page.label_couples');
+    if (/photograph/.test(name)) return $t('safari_styles_page.label_photography');
+    if (/fly.?in/.test(name)) return $t('safari_styles_page.label_time_efficient');
+    if (/luxury/.test(name)) return $t('safari_styles_page.label_luxury');
+    if (/zanzibar|beach|holiday/.test(name)) return $t('safari_styles_page.label_beach');
+    if (/short/.test(name)) return $t('safari_styles_page.label_short');
+    if (/first.?time/.test(name)) return $t('safari_styles_page.label_first_timers');
+    if (/family|families/.test(name)) return $t('safari_styles_page.label_families');
+    if (/private/.test(name)) return $t('safari_styles_page.label_private');
+    if (/classic|northern/.test(name)) return $t('safari_styles_page.label_classic');
+    if (/honeymoon|couple/.test(all)) return $t('safari_styles_page.label_couples');
+    if (/family|families|children/.test(all)) return $t('safari_styles_page.label_families');
+    if (/first.?time/.test(all)) return $t('safari_styles_page.label_first_timers');
     return '';
   };
 
@@ -121,8 +122,8 @@
     return { destroy: () => io.disconnect() };
   };
 
-  const heroChips = ['Luxury', 'Family', 'Honeymoon', 'Photography', 'Private', 'Great Migration'];
-  const trust = ['Private vehicles only', 'Tailor-made itineraries', 'Tanzania-born guides', 'Arusha-based since 2016', 'A specialist through your trip'];
+  $: heroChips = [$t('safari_styles_page.chip_luxury'), $t('safari_styles_page.chip_family'), $t('safari_styles_page.chip_honeymoon'), $t('safari_styles_page.chip_photography'), $t('safari_styles_page.chip_private'), $t('safari_styles_page.chip_migration')];
+  $: trust = [$t('safari_styles_page.trust_private'), $t('safari_styles_page.trust_tailor_made'), $t('safari_styles_page.trust_guides'), $t('safari_styles_page.trust_arusha'), $t('safari_styles_page.trust_specialist')];
 
   // The styles in the order the page shows them: the featured one, then the rest.
   $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
@@ -142,16 +143,15 @@
     <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(28,26,22,0.5)_0%,rgba(28,26,22,0.22)_48%,transparent_100%)]"></div>
   {/if}
   <div class="container-shell relative py-20 [text-shadow:0_2px_16px_rgba(0,0,0,0.5)] md:py-28">
-    <p class="eyebrow text-emnel-gold">Safari Styles</p>
+    <p class="eyebrow text-emnel-gold">{$t('safari_styles_page.eyebrow')}</p>
     <h1 class="type-h1 mt-4 max-w-3xl" use:revealHeading>
-      Find the safari that fits the way you travel
+      {$t('safari_styles_page.title')}
     </h1>
     <p class="type-lead mt-5 max-w-2xl text-white/80">
-      Every safari we run is private and built around you — but it starts from a style. However you like to travel,
-      here's the one we'd shape a journey around.
+      {$t('safari_styles_page.lead')}
     </p>
     {#if styles.length}
-      <p class="mt-4 text-sm font-semibold text-emnel-gold">{styles.length} ways to experience Tanzania</p>
+      <p class="mt-4 text-sm font-semibold text-emnel-gold">{$t('safari_styles_page.ways_count', { count: styles.length })}</p>
     {/if}
     <div class="mt-7 flex flex-wrap gap-2">
       {#each heroChips as chip}
@@ -160,14 +160,14 @@
     </div>
     <div class="mt-8 flex flex-wrap gap-3">
       <a href="#styles" class="group inline-flex h-12 items-center gap-2 bg-emnel-gold px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-deep-green transition hover:bg-savanna">
-        Explore Safari Styles <ArrowRight size={16} strokeWidth={2.5} class="transition-transform group-hover:translate-x-0.5" />
+        {$t('safari_styles_page.explore_styles')} <ArrowRight size={16} strokeWidth={2.5} class="transition-transform group-hover:translate-x-0.5" />
       </a>
-      <a href="/plan-my-trip" class="inline-flex h-12 items-center gap-2 border border-white/30 px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:border-emnel-gold hover:text-emnel-gold">
-        Plan My Safari
+      <a href={$lh('/plan-my-trip')} class="inline-flex h-12 items-center gap-2 border border-white/30 px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:border-emnel-gold hover:text-emnel-gold">
+        {$t('cta.plan_my_safari')}
       </a>
     </div>
   </div>
-  <a href="#intro" aria-label="Scroll to explore" class="absolute inset-x-0 bottom-5 mx-auto grid w-fit place-items-center text-white/60 transition hover:text-emnel-gold">
+  <a href="#intro" aria-label={$t('safari_styles_page.scroll_to_explore')} class="absolute inset-x-0 bottom-5 mx-auto grid w-fit place-items-center text-white/60 transition hover:text-emnel-gold">
     <ChevronDown size={22} class="animate-bounce" />
   </a>
 </section>
@@ -176,15 +176,14 @@
 <section id="intro" class="container-shell py-16 md:py-20" use:fadeUpOnScroll={{ y: 16 }}>
   <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
     <div>
-      <p class="brand-eyebrow">Where every safari begins</p>
-      <h2 class="type-h2 mt-3 text-heading">Choose the safari that matches the way you travel.</h2>
+      <p class="brand-eyebrow">{$t('safari_styles_page.intro_eyebrow')}</p>
+      <h2 class="type-h2 mt-3 text-heading">{$t('safari_styles_page.intro_title')}</h2>
       <p class="mt-5 max-w-md text-base leading-[1.75] text-ink/70">
-        A style isn't a fixed package — it's a starting point. Pick the one that fits, and a local specialist shapes the
-        route, lodges, pace and timing around you.
+        {$t('safari_styles_page.intro_text')}
       </p>
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
-      {#each [{ icon: Compass, t: 'Shaped around you', d: 'Every trip is private and tailor-made — no fixed departures.' }, { icon: Users, t: 'People who run it', d: 'Planned by the Arusha team who guide these safaris themselves.' }, { icon: ShieldCheck, t: 'Honest advice', d: "We'll tell you plainly what's worth it — and what isn't." }] as b}
+      {#each [{ icon: Compass, t: $t('safari_styles_page.card1_title'), d: $t('safari_styles_page.card1_text') }, { icon: Users, t: $t('safari_styles_page.card2_title'), d: $t('safari_styles_page.card2_text') }, { icon: ShieldCheck, t: $t('safari_styles_page.card3_title'), d: $t('safari_styles_page.card3_text') }] as b}
         <div class="border border-ink/10 bg-surface p-5 shadow-soft transition-shadow hover:shadow-md">
           <span class="grid h-10 w-10 place-items-center rounded-lg bg-forest/10 text-forest"><svelte:component this={b.icon} size={18} strokeWidth={2} /></span>
           <p class="mt-4 font-serif text-lg text-heading">{b.t}</p>
@@ -196,14 +195,14 @@
 </section>
 
 {#if failed}
-  <section class="container-shell py-20"><ErrorState message="We couldn't load safari styles right now. Please refresh in a moment." /></section>
+  <section class="container-shell py-20"><ErrorState message={$t('safari_styles_page.load_failed')} /></section>
 {:else if !styles.length}
-  <section class="container-shell py-20"><EmptyState title="Safari styles coming soon" message="Our safari styles are being prepared — check back again shortly." /></section>
+  <section class="container-shell py-20"><EmptyState title={$t('safari_styles_page.empty_title')} message={$t('safari_styles_page.empty_message')} /></section>
 {:else}
   <!-- ── stat strip ───────────────────────────────────────────────────────── -->
   <section class="border-y border-white/10 bg-deep-green text-white">
     <div class="container-shell grid gap-px overflow-hidden border-x border-white/[0.07] py-0 sm:grid-cols-2 lg:grid-cols-4">
-      {#each [{ n: styles.length, s: '', l: 'Safari styles' }, { n: destCount, s: '', l: 'Destinations' }, { n: 3, s: '', l: 'Safari circuits' }, { n: 100, s: '%', l: 'Private & tailor-made' }] as stat}
+      {#each [{ n: styles.length, s: '', l: $t('safari_styles_page.stat_styles') }, { n: destCount, s: '', l: $t('nav.destinations') }, { n: 3, s: '', l: $t('safari_styles_page.stat_circuits') }, { n: 100, s: '%', l: $t('safari_styles_page.stat_private') }] as stat}
         <div class="border-b border-white/[0.07] px-6 py-9 sm:border-r lg:border-b-0">
           <p class="font-serif text-[44px] font-light leading-none text-emnel-gold md:text-[52px]">
             <span use:countUp={stat.n}>0</span>{stat.s}
@@ -240,7 +239,7 @@
           {/if}
           <span class="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,26,24,0)_45%,rgba(13,22,20,0.5)_100%)]"></span>
           {#if fStat?.count}
-            <span class="absolute left-5 top-5 inline-flex items-center gap-1.5 bg-emnel-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-deep-green"><Sparkles size={12} strokeWidth={2.6} /> Most itineraries</span>
+            <span class="absolute left-5 top-5 inline-flex items-center gap-1.5 bg-emnel-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-deep-green"><Sparkles size={12} strokeWidth={2.6} /> {$t('safari_styles_page.most_itineraries')}</span>
           {/if}
         </div>
         <div class="flex flex-col justify-center p-8 md:p-12">
@@ -253,11 +252,11 @@
             </div>
           {/if}
           <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-            {#if activity(featured)}<span class="text-sm text-ink/60"><span class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40">Pace </span>{activity(featured)}</span>{/if}
-            {#if fStat?.count}<span class="text-sm text-ink/70"><span class="font-bold text-heading">{fStat.count}</span> itinerar{fStat.count === 1 ? 'y' : 'ies'}{#if fStat.from} · from <span class="font-bold text-heading">{fStat.currency} {fStat.from.toLocaleString()}</span>{/if}</span>{/if}
+            {#if activity(featured)}<span class="text-sm text-ink/60"><span class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40">{$t('safari_styles_page.pace')} </span>{activity(featured)}</span>{/if}
+            {#if fStat?.count}<span class="text-sm text-ink/70"><span class="font-bold text-heading">{fStat.count}</span> {$t('safari_styles_page.itineraries_word', { count: fStat.count })}{#if fStat.from} · {$t('safari_styles_page.from_lower')} <span class="font-bold text-heading">{fStat.currency} {fStat.from.toLocaleString()}</span>{/if}</span>{/if}
           </div>
           <span class="mt-8 inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-forest transition group-hover:text-emnel-gold">
-            Explore {featured.name} <ArrowRight size={15} strokeWidth={2.6} class="transition-transform group-hover:translate-x-1" />
+            {$t('safari_styles_page.explore_name', { name: featured.name })} <ArrowRight size={15} strokeWidth={2.6} class="transition-transform group-hover:translate-x-1" />
           </span>
         </div>
       </a>
@@ -285,7 +284,7 @@
           </div>
           <div class="flex flex-1 flex-col p-6">
             {#if blurb(style.description)}<p class="text-sm leading-[1.6] text-ink/70">{blurb(style.description)}</p>{/if}
-            {#if style.who_its_for}<p class="mt-3 text-sm leading-[1.6] text-ink/60"><span class="font-bold text-clay">Best for </span>{blurb(style.who_its_for, 90)}</p>{/if}
+            {#if style.who_its_for}<p class="mt-3 text-sm leading-[1.6] text-ink/60"><span class="font-bold text-clay">{$t('safari_styles_page.best_for')} </span>{blurb(style.who_its_for, 90)}</p>{/if}
             {#if style.highlights?.length}
               <div class="mt-4 flex flex-wrap gap-1.5">
                 {#each style.highlights.slice(0, 3) as h}<span class="border border-ink/10 bg-sand/50 px-2.5 py-1 text-[11px] font-semibold text-ink/70">{h}</span>{/each}
@@ -293,9 +292,9 @@
             {/if}
             <div class="mt-auto flex items-center justify-between gap-3 pt-6">
               <span class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition group-hover:text-emnel-gold">
-                Explore safaris <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
+                {$t('safari_styles_page.explore_safaris')} <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
               </span>
-              {#if s?.count}<span class="shrink-0 text-[12px] text-ink/50">{s.count} trip{s.count === 1 ? '' : 's'}{#if s.from} · from {s.currency} {s.from.toLocaleString()}{/if}</span>{/if}
+              {#if s?.count}<span class="shrink-0 text-[12px] text-ink/50">{$t('safari_styles_page.trips_count', { count: s.count })}{#if s.from} · {$t('safari_styles_page.from_price', { price: `${s.currency} ${s.from.toLocaleString()}` })}{/if}</span>{/if}
             </div>
           </div>
         </a>
@@ -308,9 +307,9 @@
     <div class="container-shell py-16 text-center md:py-20">
       <Quote size={34} class="mx-auto text-emnel-gold/70" strokeWidth={1.6} />
       <p class="mx-auto mt-5 max-w-3xl font-serif text-2xl font-light italic leading-[1.4] text-white md:text-[34px]">
-        We don't sell packages. We design safaris around people.
+        {$t('safari_styles_page.quote')}
       </p>
-      <p class="mt-6 text-[11px] font-bold uppercase tracking-[0.2em] text-emnel-gold">Nelson Laizer · Founder, Emnel Adventures</p>
+      <p class="mt-6 text-[11px] font-bold uppercase tracking-[0.2em] text-emnel-gold">{$t('safari_styles_page.quote_author')}</p>
     </div>
   </section>
 
@@ -336,7 +335,7 @@
             </div>
             <div class="flex flex-1 flex-col p-6">
               {#if blurb(style.description)}<p class="text-sm leading-[1.6] text-ink/70">{blurb(style.description)}</p>{/if}
-              {#if style.who_its_for}<p class="mt-3 text-sm leading-[1.6] text-ink/60"><span class="font-bold text-clay">Best for </span>{blurb(style.who_its_for, 90)}</p>{/if}
+              {#if style.who_its_for}<p class="mt-3 text-sm leading-[1.6] text-ink/60"><span class="font-bold text-clay">{$t('safari_styles_page.best_for')} </span>{blurb(style.who_its_for, 90)}</p>{/if}
               {#if style.highlights?.length}
                 <div class="mt-4 flex flex-wrap gap-1.5">
                   {#each style.highlights.slice(0, 3) as h}<span class="border border-ink/10 bg-sand/50 px-2.5 py-1 text-[11px] font-semibold text-ink/70">{h}</span>{/each}
@@ -344,9 +343,9 @@
               {/if}
               <div class="mt-auto flex items-center justify-between gap-3 pt-6">
                 <span class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition group-hover:text-emnel-gold">
-                  Explore safaris <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
+                  {$t('safari_styles_page.explore_safaris')} <ArrowRight size={14} strokeWidth={2.6} class="transition-transform group-hover:translate-x-0.5" />
                 </span>
-                {#if s?.count}<span class="shrink-0 text-[12px] text-ink/50">{s.count} trip{s.count === 1 ? '' : 's'}{#if s.from} · from {s.currency} {s.from.toLocaleString()}{/if}</span>{/if}
+                {#if s?.count}<span class="shrink-0 text-[12px] text-ink/50">{$t('safari_styles_page.trips_count', { count: s.count })}{#if s.from} · {$t('safari_styles_page.from_price', { price: `${s.currency} ${s.from.toLocaleString()}` })}{/if}</span>{/if}
               </div>
             </div>
           </a>
@@ -357,13 +356,13 @@
 
   <!-- ── premium final CTA ────────────────────────────────────────────────── -->
   <FinalCtaSection
-    eyebrow="Still deciding?"
-    title="Tell us how you like to travel."
-    subtitle="Share your dates and what you have in mind — a local specialist will shape the right safari around you. No payment needed to start."
-    primaryLabel="Build My Safari"
-    primaryHref="/plan-my-trip"
-    secondaryLabel="Talk to a Safari Expert"
-    secondaryHref="/contact"
-    points={['Private & tailor-made', 'Tanzania-born guides', 'No obligation to book']}
+    eyebrow={$t('safari_styles_page.cta_eyebrow')}
+    title={$t('safari_styles_page.cta_title')}
+    subtitle={$t('safari_styles_page.cta_subtitle')}
+    primaryLabel={$t('safari_styles_page.cta_primary')}
+    primaryHref={$lh('/plan-my-trip')}
+    secondaryLabel={$t('safari_styles_page.cta_secondary')}
+    secondaryHref={$lh('/contact')}
+    points={[$t('safari_styles_page.stat_private'), $t('safari_styles_page.trust_guides'), $t('accommodation_page.point_no_obligation')]}
   />
 {/if}

@@ -200,7 +200,7 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
       out.push(line('Tanzania safari flights', `${origin}${FLIGHTS_PATH}`, 'Scheduled light-aircraft routes between Arusha, the parks and the coast: flight times, departures, airstrips and from fares, included in an Emnel safari quote.'));
     }
     for (const r of flightRoutes.routes) {
-      const facts = [r.flight_time, frequencyLabel(r), r.from_fare_usd == null ? 'fare on request' : `from ${fareShort(r.from_fare_usd)} per person, one way`].filter(Boolean).join(' · ');
+      const facts = [r.flight_time, frequencyLabel(r, 'en'), r.from_fare_usd == null ? 'fare on request' : `from ${fareShort(r.from_fare_usd, 'en')} per person, one way`].filter(Boolean).join(' · ');
       out.push(line(`${r.name} flight`, `${origin}${routePath(r.slug)}`, facts));
     }
     out.push('');

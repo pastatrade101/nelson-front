@@ -7,6 +7,7 @@
   import { looksLikeHtml, plainTextToHtml, sanitizeRichText, toMetaText } from '$lib/richtext';
   import type { SafariEssential } from '$lib/types';
   import type { PageData } from './$types';
+  import { t, lh } from '$lib/i18n/ui';
 
   export let data: PageData;
 
@@ -59,11 +60,11 @@
 
   <div class="container-shell py-12">
     <a
-      href="/safari-essentials"
+      href={$lh('/safari-essentials')}
       class="inline-flex items-center gap-2 text-sm text-ink/60 transition hover:text-deep-green"
     >
       <ArrowLeft class="h-4 w-4" />
-      Safari Essentials
+      {$t('safari_essential_page.back')}
     </a>
 
     <header class="mt-6 max-w-3xl">
@@ -85,15 +86,15 @@
     {/if}
 
     <div class="mt-14 max-w-3xl border-t border-ink/10 pt-10">
-      <h2 class="type-h2 text-heading">Still deciding?</h2>
+      <h2 class="type-h2 text-heading">{$t('safari_essential_page.still_deciding')}</h2>
       <p class="mt-3 text-ink/75">
-        Tell us roughly when you want to travel and we will tell you honestly whether it works.
+        {$t('safari_essential_page.still_lead')}
       </p>
       <div class="mt-6">
         <WhatsAppCta
-          label="Ask us about this"
+          label={$t('safari_essential_page.wa_label')}
           context="safari-essentials"
-          message={`Hi Emnel — I was reading "${article.title}" and have a question.`}
+          message={$t('safari_essential_page.wa_message', { title: article.title })}
           meta={{ metadata: { article: article.slug } }}
         />
       </div>

@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import { withImageMeta } from '$lib/responsiveImage';
 import type { MarketPage, MarketPageBlock, Testimonial, Tour } from '$lib/types';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // One route, N market landing pages.
@@ -39,7 +40,9 @@ const jsonOrNull = async (res: Response): Promise<Record<string, unknown> | null
   return (await res.json().catch(() => null)) as Record<string, unknown> | null;
 };
 
-export const load: PageLoad = async ({ params, fetch }) => {
+export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let marketPage: MarketPage | null = null;
 
   try {

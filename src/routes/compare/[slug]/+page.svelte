@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight, Check, Sparkles } from '@lucide/svelte';
   import { browser } from '$app/environment';
+  import { t, lh } from '$lib/i18n/ui';
   import { page } from '$app/stores';
   import { api } from '$lib/api/client';
   import { revealHeading } from '$lib/animations';
@@ -37,7 +38,7 @@
     const sep = href.includes('?') ? '&' : '?';
     return `${href}${sep}topic=${encodeURIComponent(topic)}`;
   };
-  $: ctaHref = cmp ? withTopic(cmp.cta.href, cmp.title) : '/plan-my-trip';
+  $: ctaHref = cmp ? withTopic(cmp.cta.href, cmp.title) : $lh('/plan-my-trip');
 
   const fromApi = (c: Comparison): NormCmp => ({
     slug: c.slug,
@@ -48,7 +49,7 @@
     b: { name: c.b_name, image: c.b_image_url ?? undefined },
     dimensions: c.dimensions ?? [],
     verdict: c.verdict ?? '',
-    cta: { label: c.cta_label ?? 'Plan My Safari', href: c.cta_href ?? '/plan-my-trip' },
+    cta: { label: c.cta_label ?? $t('cta.plan_my_safari'), href: c.cta_href ?? $lh('/plan-my-trip') },
     faqs: c.faqs ?? []
   });
 
@@ -105,7 +106,7 @@
 </script>
 
 {#if loading}
-  <section class="container-shell py-20"><LoadingState message="Loading comparison..." /></section>
+  <section class="container-shell py-20"><LoadingState message={$t('compare_slug_page.loading')} /></section>
 {:else if cmp}
   <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Compare', path: '/compare' }, { name: cmp.title, path: `/compare/${cmp.slug}` }])} />
   {#if faqMarkup.length}<JsonLd data={faqLd(faqMarkup)} />{/if}
@@ -120,7 +121,7 @@
     <div class="absolute inset-0 bg-gradient-to-t from-deep-green via-deep-green/80 to-deep-green/40"></div>
     <div class="container-shell relative py-14 md:py-20">
       <nav class="mb-5 flex items-center gap-2 text-sm text-white/70">
-        <a class="font-medium transition hover:text-white" href="/compare">Compare</a>
+        <a class="font-medium transition hover:text-white" href={$lh('/compare')}>{$t('cta.compare')}</a>
         <span class="text-white/30">/</span>
         <span class="font-medium text-white">{cmp.title}</span>
       </nav>
@@ -157,7 +158,7 @@
     <div class="mt-8 flex items-start gap-3 rounded-2xl border border-emnel-gold/30 bg-savanna/20 p-5 md:p-6">
       <Sparkles size={22} class="mt-0.5 shrink-0 text-emnel-gold" />
       <div>
-        <p class="eyebrow text-clay">Our honest verdict</p>
+        <p class="eyebrow text-clay">{$t('compare_slug_page.honest_verdict')}</p>
         <p class="mt-2 text-base leading-[1.75] text-ink/80">{cmp.verdict}</p>
         <a class="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-deep-green px-6 font-bold text-white transition hover:bg-forest" href={ctaHref}>
           {cmp.cta.label} <ArrowRight size={16} />
@@ -167,7 +168,7 @@
 
     {#if cmp.faqs?.length}
       <div class="mt-10">
-        <h2 class="type-h2 text-heading">Common questions</h2>
+        <h2 class="type-h2 text-heading">{$t('compare_slug_page.common_questions')}</h2>
         <div class="mt-4 grid gap-3">
           {#each cmp.faqs as faq}
             <div class="rounded-2xl border border-ink/10 bg-surface p-5">
@@ -183,10 +184,10 @@
 
     {#if others.length}
       <div class="mt-12">
-        <h2 class="type-h2 text-heading">More comparisons</h2>
+        <h2 class="type-h2 text-heading">{$t('compare_slug_page.more_comparisons')}</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           {#each others as o (o.slug)}
-            <a class="group flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-surface p-5 transition hover:border-emnel-gold/40" href={`/compare/${o.slug}`}>
+            <a class="group flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-surface p-5 transition hover:border-emnel-gold/40" href={$lh(`/compare/${o.slug}`)}>
               <span>
                 <span class="block text-xs font-bold uppercase tracking-[0.14em] text-clay">{o.eyebrow}</span>
                 <span class="mt-0.5 block font-serif font-normal text-heading">{o.title}</span>
@@ -200,7 +201,7 @@
   </section>
 {:else}
   <section class="container-shell py-20">
-    <ErrorState message={loadFailed ? "We couldn't load this comparison right now. Please refresh in a moment." : 'Comparison not found.'} />
-    <a class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href="/compare">See all comparisons <ArrowRight size={16} /></a>
+    <ErrorState message={loadFailed ? $t('compare_slug_page.load_failed') : $t('compare_slug_page.not_found')} />
+    <a class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href={$lh('/compare')}>{$t('compare_slug_page.see_all')} <ArrowRight size={16} /></a>
   </section>
 {/if}

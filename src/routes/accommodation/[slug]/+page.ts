@@ -6,11 +6,14 @@ import { cachedJson } from '$lib/cache';
 import { similarLodges, stylesForLodge } from '$lib/lodgeLinks';
 import { loadFaqsFor } from '$lib/faqEntities';
 import type { FlightAccessAirstrip } from '$lib/flights';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 // SSR-load the property (and its destination-mates) so the page arrives rendered
 // — better for SEO and first paint than a client round-trip. Runs on the server
 // for direct hits and on the client for in-app navigations.
-export const load: PageLoad = async ({ params, fetch }) => {
+export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let lodge: Lodge | null = null;
   try {
     const res = await fetch(`/api/lodges/${params.slug}`);

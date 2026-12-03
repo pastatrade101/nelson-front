@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   /**
    * The destination's long-form travel guide, laid out as chapters rather than
    * one reading column. Each Part heading opens a chapter band; inside it the
@@ -43,8 +44,8 @@
   // In the editor's order; anything unpublished or deleted is simply skipped.
   const pickTours = (ids: string[] = []) => ids.map((id) => tours.find((t) => t.id === id)).filter((t): t is Tour => Boolean(t));
   const pickLodges = (ids: string[] = []) => ids.map((id) => lodges.find((l) => l.id === id)).filter((l): l is Lodge => Boolean(l));
-  const tourMeta = (t: Tour) =>
-    [t.duration_days ? `${t.duration_days} days${t.duration_nights ? ` · ${t.duration_nights} nights` : ''}` : '', tourTierLabel(t)]
+  const tourMeta = (tr: Tour) =>
+    [tr.duration_days ? `${$t('common.days', { count: tr.duration_days })}${tr.duration_nights ? ` · ${$t('common.nights', { count: tr.duration_nights })}` : ''}` : '', tourTierLabel(tr)]
       .filter(Boolean)
       .join(' · ');
   const lodgeMeta = (l: Lodge) => [typeLabel(l), (l as { destinations?: { name?: string } | null }).destinations?.name].filter(Boolean).join(' · ');
@@ -53,9 +54,9 @@
   const paras = (s: string): string[] => (s ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
   const CALLOUT_LABEL: Record<string, string> = {
-    guide_tip: 'Guide’s tip',
-    local_insight: 'Local insight',
-    safari_wisdom: 'Safari wisdom'
+    guide_tip: 'destination_guide.guides_tip',
+    local_insight: 'destination_guide.local_insight',
+    safari_wisdom: 'destination_guide.safari_wisdom'
   };
   const CALLOUT_ICON: Record<string, typeof Compass> = {
     guide_tip: Lightbulb,
@@ -89,7 +90,7 @@
   const reviewedLabel = (d: string | null): string => {
     if (!d) return '';
     const dt = new Date(d);
-    return Number.isNaN(dt.getTime()) ? '' : dt.toLocaleDateString('en-GB', { year: 'numeric', month: 'long' });
+    return Number.isNaN(dt.getTime()) ? '' : $fmt.date(dt, { year: 'numeric', month: 'long' });
   };
   $: reviewed = reviewedLabel(reviewedAt);
 </script>
@@ -99,19 +100,19 @@
   <section id="guide-top" class="scroll-mt-[calc(var(--nav-h)+64px)] bg-deep-green py-14 text-white md:py-20">
     <div class="container-shell grid gap-8 lg:grid-cols-12 lg:gap-14">
       <div class="lg:col-span-4">
-        <h2 class="type-h2 text-white">{title || (destinationName ? `${destinationName} travel guide` : 'Travel guide')}</h2>
+        <h2 class="type-h2 text-white">{title || (destinationName ? $t('destination_guide.title_named', { name: destinationName }) : $t('destination_guide.title'))}</h2>
         <p class="mt-4 text-[15px] leading-[1.7] text-white/70">
-          {#if contents.length}{contents.length} chapters, from where to go to how to get there.{/if}
-          {#if reviewed}<span class="block">Last reviewed {reviewed}.</span>{/if}
+          {#if contents.length}{$t('destination_guide.chapters_intro', { count: contents.length })}{/if}
+          {#if reviewed}<span class="block">{$t('destination_guide.last_reviewed', { date: reviewed })}</span>{/if}
         </p>
       </div>
       {#if contents.length}
-        <nav class="lg:col-span-8" aria-label="Travel guide contents">
+        <nav class="lg:col-span-8" aria-label={$t('destination_guide.contents')}>
           {#if contents.length > 8}
             <!-- Phones: a long contents list folds away. -->
             <details class="guide-toc border-y border-white/15 md:hidden">
               <summary class="flex min-h-12 cursor-pointer items-center justify-between text-[15px] font-semibold text-white">
-                Show all {contents.length} chapters <ArrowRight size={16} class="rotate-90 transition" />
+                {$t('destination_guide.show_all_chapters', { count: contents.length })} <ArrowRight size={16} class="rotate-90 transition" />
               </summary>
               <ol class="pb-2">
                 {#each contents as item (item.id)}
@@ -208,13 +209,13 @@
                   <div class="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {#each picked as tour (tour.id)}
                       <GuidePick
-                        href={`/tours/${tour.slug}`}
+                        href={$lh(`/tours/${tour.slug}`)}
                         title={tour.title}
                         image={tour.main_image_url ?? ''}
                         fallbackImage={thumbUrl(tour, 'main_image_url')}
                         meta={tourMeta(tour)}
                         price={tour.price_from ? formatUsd(tour.price_from, $currency) : ''}
-                        priceNote={tour.price_from ? 'pp' : ''}
+                        priceNote={tour.price_from ? $t('destination_guide.pp') : ''}
                       />
                     {/each}
                   </div>
@@ -226,7 +227,7 @@
                   {#if block.intro}<p class="mt-2 max-w-[68ch] text-base leading-[1.75] text-ink/70">{block.intro}</p>{/if}
                   <div class="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {#each picked as lodge (lodge.id)}
-                      <GuidePick href={`/accommodation/${lodge.slug}`} title={lodge.name} image={lodgeImage(lodge)} meta={[levelLabel(lodge), lodgeMeta(lodge)].filter(Boolean).join(' · ')} />
+                      <GuidePick href={$lh(`/accommodation/${lodge.slug}`)} title={lodge.name} image={lodgeImage(lodge)} meta={[levelLabel(lodge), lodgeMeta(lodge)].filter(Boolean).join(' · ')} />
                     {/each}
                   </div>
                 {/if}
@@ -250,18 +251,18 @@
     <div class="border border-ink/10 bg-surface p-6">
       <p class="flex items-center gap-2 text-sm font-semibold text-heading">
         <svelte:component this={CALLOUT_ICON[note.variant] ?? Lightbulb} size={16} class="text-clay" />
-        {CALLOUT_LABEL[note.variant] ?? 'Insight'}
+        {$t(CALLOUT_LABEL[note.variant] ?? 'destination_guide.insight')}
       </p>
       <p class="mt-2.5 text-[15px] leading-[1.7] text-ink/75">{note.body}</p>
     </div>
   {:else if note.type === 'did_you_know'}
     <div class="py-1">
-      <p class="text-sm font-semibold text-clay">Did you know?</p>
+      <p class="text-sm font-semibold text-clay">{$t('destination_guide.did_you_know')}</p>
       <p class="mt-2 font-serif text-[21px] font-normal leading-[1.45] text-heading">{note.body}</p>
     </div>
   {:else if note.type === 'field_notes'}
     <div class="bg-deep-green p-6 text-white">
-      <p class="text-sm font-semibold text-emnel-gold">{note.title || 'Field notes'}</p>
+      <p class="text-sm font-semibold text-emnel-gold">{note.title || $t('destination_guide.field_notes')}</p>
       <div class="mt-2.5 grid gap-3">
         {#each paras(note.body) as p}
           <p class="text-[15px] leading-[1.7] text-white/85">{p}</p>

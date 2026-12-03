@@ -3,12 +3,15 @@ import { withImageMeta } from '$lib/responsiveImage';
 import type { Destination, FAQ } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { loadFaqsFor } from '$lib/faqEntities';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 // SSR-load the destinations list so the circuit cards are in the initial HTML
 // (no "Loading destinations…" flash after hydration). Supporting content for the
 // lower sections (journal, reviews, FAQs, tour stats) stays in the component's
 // onMount — it isn't above-the-fold.
-export const load: PageLoad = async ({ fetch, url }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   // Only the FAQs this view shows go into the page — the spotlighted
   // destination's (?d=slug), else the general ones — so every question and
   // answer is in the server HTML without shipping all of them as page data.

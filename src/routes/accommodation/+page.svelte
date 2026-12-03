@@ -9,6 +9,7 @@
   import { lodgeImage, lodgeRating } from '$lib/lodge';
   import { origUrl } from '$lib/img';
   import { TIER_OPTIONS, normalizeTier, tierRank } from '$lib/tiers';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
   import type { Lodge } from '$lib/types';
   export let data: PageData;
@@ -25,7 +26,7 @@
     activeLevel = normalizeTier($page.url.searchParams.get('level') || '') || 'All';
     activeType = $page.url.searchParams.get('type') || 'All';
   }
-  const types: Record<string, string> = { tented_camp: 'Tented camp', lodge: 'Lodge', hotel: 'Hotel', mobile_camp: 'Mobile camp', treehouse: 'Treehouse' };
+  $: types = { tented_camp: $t('accommodation_page.type_tented_camp'), lodge: $t('accommodation_page.type_lodge'), hotel: $t('accommodation_page.type_hotel'), mobile_camp: $t('accommodation_page.type_mobile_camp'), treehouse: $t('accommodation_page.type_treehouse') } as Record<string, string>;
   $: lodges = data.lodges ?? [];
   const placeFor = (lodge: Lodge) => lodge.destinations?.name || lodge.park_area || lodge.region || lodge.country || '';
   $: destinations = [...new Set(lodges.map(placeFor).filter(Boolean))].sort();
@@ -47,38 +48,38 @@
 <section class="bg-deep-green text-white">
   <div class="container-shell grid items-center gap-8 pb-10 pt-28 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-14 md:pt-32">
     <div>
-      <p class="eyebrow text-emnel-gold">The Emnel collection</p>
-      <h1 class="type-h1 mt-4 max-w-xl">Extraordinary places<br />to stay in Tanzania.</h1>
-      <p class="type-lead mt-5 max-w-lg text-white/75">Safari lodges, intimate camps and island retreats. Find a stay that feels like you, then let us build the journey around it.</p>
-      <a href="#browse" class="mt-7 inline-flex h-11 items-center gap-3 border-b border-emnel-gold text-sm font-semibold text-emnel-gold">Explore the collection <ArrowRight size={16} /></a>
+      <p class="eyebrow text-emnel-gold">{$t('accommodation_page.eyebrow')}</p>
+      <h1 class="type-h1 mt-4 max-w-xl">{$t('accommodation_page.title_line1')}<br />{$t('accommodation_page.title_line2')}</h1>
+      <p class="type-lead mt-5 max-w-lg text-white/75">{$t('accommodation_page.lead')}</p>
+      <a href="#browse" class="mt-7 inline-flex h-11 items-center gap-3 border-b border-emnel-gold text-sm font-semibold text-emnel-gold">{$t('accommodation_page.explore_collection')} <ArrowRight size={16} /></a>
     </div>
-    {#if hero}<div class="relative aspect-[3/2] overflow-hidden rounded-lg"><ResponsiveImage src={origUrl(hero, 'hero_image_url', 'image_url')} fallbackSrc={lodgeImage(hero)} alt={hero.name} width={1000} sizes="(min-width:768px) 45vw, 100vw" eager priority imgClass="h-full w-full object-cover" /><a href={`/accommodation/${hero.slug}`} class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-md bg-deep-green/80 px-4 py-3 text-xs text-white">{hero.name}<ArrowRight size={14} /></a></div>{/if}
+    {#if hero}<div class="relative aspect-[3/2] overflow-hidden rounded-lg"><ResponsiveImage src={origUrl(hero, 'hero_image_url', 'image_url')} fallbackSrc={lodgeImage(hero)} alt={hero.name} width={1000} sizes="(min-width:768px) 45vw, 100vw" eager priority imgClass="h-full w-full object-cover" /><a href={$lh(`/accommodation/${hero.slug}`)} class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-md bg-deep-green/80 px-4 py-3 text-xs text-white">{hero.name}<ArrowRight size={14} /></a></div>{/if}
   </div>
 </section>
 
 <section id="browse" class="container-shell scroll-mt-[calc(var(--nav-h,70px)+20px)] py-10 md:py-14" aria-labelledby="browse-title">
-  <div class="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow text-clay">Find your place</p><h2 id="browse-title" class="type-h2 mt-2 text-heading">A stay for every kind of journey</h2></div><a href="/plan-my-trip" class="text-sm font-semibold text-forest underline underline-offset-4">Need help choosing?</a></div>
+  <div class="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow text-clay">{$t('accommodation_page.find_your_place')}</p><h2 id="browse-title" class="type-h2 mt-2 text-heading">{$t('accommodation_page.browse_title')}</h2></div><a href={$lh('/plan-my-trip')} class="text-sm font-semibold text-forest underline underline-offset-4">{$t('accommodation_page.need_help')}</a></div>
   {#if data.loadFailed}
-    <div role="alert" class="rounded-lg border border-ink/15 bg-sand p-8"><h3 class="type-h3">The collection is temporarily unavailable</h3><p class="mt-2 text-base text-ink/65">Please reload to try again. Your trip planning can continue with our team.</p><a href="/accommodation" class="mt-4 inline-block font-semibold text-forest underline">Reload accommodation</a></div>
+    <div role="alert" class="rounded-lg border border-ink/15 bg-sand p-8"><h3 class="type-h3">{$t('accommodation_page.unavailable_title')}</h3><p class="mt-2 text-base text-ink/65">{$t('accommodation_page.unavailable_message')}</p><a href={$lh('/accommodation')} class="mt-4 inline-block font-semibold text-forest underline">{$t('accommodation_page.reload')}</a></div>
   {:else}
     <div class="rounded-lg border border-ink/10 bg-sand/40 p-4 md:p-5">
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <label class="filter"><span>Search stays</span><span class="relative"><Search size={15} class="absolute left-3 top-3.5 text-ink/40" /><input type="search" bind:value={search} placeholder="Property, place or travel style" class="pl-9" /></span></label>
-        <label class="filter"><span>Destination</span><select bind:value={activeDestination}><option value="All">All destinations</option>{#each destinations as destination}<option value={destination}>{destination}</option>{/each}{#if activeDestination !== 'All' && !destinations.includes(activeDestination)}<option value={activeDestination}>{activeDestination}</option>{/if}</select></label>
-        <label class="filter"><span>Comfort</span><select bind:value={activeLevel}><option value="All">All comfort levels</option>{#each TIER_OPTIONS as level}<option value={level.value}>{level.label}</option>{/each}</select></label>
-        <label class="filter"><span>Property type</span><select bind:value={activeType}><option value="All">All property types</option>{#each Object.entries(types) as [value,label]}<option {value}>{label}</option>{/each}</select></label>
+        <label class="filter"><span>{$t('accommodation_page.search_stays')}</span><span class="relative"><Search size={15} class="absolute left-3 top-3.5 text-ink/40" /><input type="search" bind:value={search} placeholder={$t('accommodation_page.search_placeholder')} class="pl-9" /></span></label>
+        <label class="filter"><span>{$t('common.destination')}</span><select bind:value={activeDestination}><option value="All">{$t('nav.all_destinations')}</option>{#each destinations as destination}<option value={destination}>{destination}</option>{/each}{#if activeDestination !== 'All' && !destinations.includes(activeDestination)}<option value={activeDestination}>{activeDestination}</option>{/if}</select></label>
+        <label class="filter"><span>{$t('common.comfort')}</span><select bind:value={activeLevel}><option value="All">{$t('accommodation_page.all_comfort')}</option>{#each TIER_OPTIONS as level}<option value={level.value}>{level.label}</option>{/each}</select></label>
+        <label class="filter"><span>{$t('accommodation_page.property_type')}</span><select bind:value={activeType}><option value="All">{$t('accommodation_page.all_types')}</option>{#each Object.entries(types) as [value,label]}<option {value}>{label}</option>{/each}</select></label>
       </div>
     </div>
     <div class="my-6 flex flex-wrap items-center justify-between gap-3">
-      <p role="status" aria-live="polite" class="text-sm text-ink/60">{matches.length} {matches.length === 1 ? 'stay' : 'stays'}{filtered ? matches.length === 1 ? ' matches your search' : ' match your search' : ' in the collection'}</p>
-      <div class="flex items-center gap-4">{#if filtered}<button type="button" on:click={clear} class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest"><X size={13} />Clear filters</button>{/if}<label class="flex items-center gap-2 text-xs text-ink/60">Sort by<select bind:value={sortBy} class="max-w-[160px] rounded-md border border-ink/15 bg-surface p-2 text-ink"><option value="recommended">Recommended</option><option value="luxury">Luxury first</option><option value="rated">Our highest rated</option><option value="name">Name (A–Z)</option></select></label></div>
+      <p role="status" aria-live="polite" class="text-sm text-ink/60">{filtered ? $t('accommodation_page.count_matches', { count: matches.length }) : $t('accommodation_page.count_collection', { count: matches.length })}</p>
+      <div class="flex items-center gap-4">{#if filtered}<button type="button" on:click={clear} class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest"><X size={13} />{$t('cta.clear_filters')}</button>{/if}<label class="flex items-center gap-2 text-xs text-ink/60">{$t('accommodation_page.sort_by')}<select bind:value={sortBy} class="max-w-[160px] rounded-md border border-ink/15 bg-surface p-2 text-ink"><option value="recommended">{$t('common.recommended')}</option><option value="luxury">{$t('accommodation_page.sort_luxury')}</option><option value="rated">{$t('accommodation_page.sort_rated')}</option><option value="name">{$t('accommodation_page.sort_name')}</option></select></label></div>
     </div>
     {#if matches.length}<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{#each matches as lodge (lodge.id)}<LodgeCard {lodge} />{/each}</div>
-    {:else}<div class="rounded-lg border border-dashed border-ink/20 px-6 py-16 text-center"><h3 class="type-h3">{filtered ? 'No stays match just yet' : 'Our collection is being prepared'}</h3><p class="mx-auto mt-3 max-w-md text-base leading-[1.75] text-ink/60">{filtered ? 'Try a broader destination or comfort level, or clear the filters to see the full collection.' : 'Speak with our team to find the right accommodation for your route.'}</p>{#if filtered}<button type="button" class="mt-5 rounded-md bg-forest px-5 py-3 text-sm font-semibold text-white" on:click={clear}>Show all stays</button>{/if}</div>{/if}
+    {:else}<div class="rounded-lg border border-dashed border-ink/20 px-6 py-16 text-center"><h3 class="type-h3">{filtered ? $t('accommodation_page.empty_filtered_title') : $t('accommodation_page.empty_title')}</h3><p class="mx-auto mt-3 max-w-md text-base leading-[1.75] text-ink/60">{filtered ? $t('accommodation_page.empty_filtered_message') : $t('accommodation_page.empty_message')}</p>{#if filtered}<button type="button" class="mt-5 rounded-md bg-forest px-5 py-3 text-sm font-semibold text-white" on:click={clear}>{$t('accommodation_page.show_all')}</button>{/if}</div>{/if}
   {/if}
 </section>
 
-<FinalCtaSection eyebrow="Made for your journey" title="The right stay, in the right place." subtitle="Tell us your dates and travel style. Our local specialists will match the camps, lodges and coast to your route." primaryLabel="Plan my safari" primaryHref="/plan-my-trip" secondaryLabel="Explore destinations" secondaryHref="/destinations" points={['Private itineraries', 'Local guidance', 'No obligation to book']} />
+<FinalCtaSection eyebrow={$t('accommodation_page.cta_eyebrow')} title={$t('accommodation_page.cta_title')} subtitle={$t('accommodation_page.cta_subtitle')} primaryLabel={$t('accommodation_page.cta_primary')} primaryHref={$lh('/plan-my-trip')} secondaryLabel={$t('accommodation_page.cta_secondary')} secondaryHref={$lh('/destinations')} points={[$t('accommodation_page.point_private'), $t('accommodation_page.point_local'), $t('accommodation_page.point_no_obligation')]} />
 
 <style>
   .filter { display: grid; min-width: 0; gap: 8px; font-size: 12px; font-weight: 600; }

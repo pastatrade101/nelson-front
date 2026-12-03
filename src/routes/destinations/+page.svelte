@@ -20,6 +20,7 @@
   import FAQAccordion from '$lib/components/public/FAQAccordion.svelte';
   import type { BlogPost, Destination, FAQ, Testimonial, Tour } from '$lib/types';
   import JsonLd from '$lib/components/public/JsonLd.svelte';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -176,23 +177,23 @@
     <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(28,26,22,0.5)_0%,rgba(28,26,22,0.22)_48%,transparent_100%)]"></div>
   {/if}
   <div class="container-shell relative py-16 [text-shadow:0_2px_16px_rgba(0,0,0,0.5)] md:py-24">
-    <p class="eyebrow text-emnel-gold">Safari destinations</p>
-    <h1 class="type-h1 mt-4 max-w-3xl">Where to go in East Africa: Tanzania, Kilimanjaro, Zanzibar and Kenya</h1>
+    <p class="eyebrow text-emnel-gold">{$t('destinations_page.eyebrow')}</p>
+    <h1 class="type-h1 mt-4 max-w-3xl">{$t('destinations_page.title')}</h1>
     <p class="type-lead mt-5 max-w-2xl text-white/80">
-      Four places to start. Choose one to see its regions, parks and islands, or search every destination below.
+      {$t('destinations_page.lead')}
     </p>
 
     <div class="mt-8 flex flex-wrap gap-3">
       <a href="#hubs" class="inline-flex h-12 items-center gap-2 bg-emnel-gold px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-deep-green transition hover:bg-savanna">
-        Explore Destinations <ArrowRight size={16} strokeWidth={2.5} />
+        {$t('destinations_page.explore_destinations')} <ArrowRight size={16} strokeWidth={2.5} />
       </a>
-      <a href="/plan-my-trip" class="inline-flex h-12 items-center gap-2 border border-white/30 px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:border-emnel-gold hover:text-emnel-gold">
-        Plan My Safari
+      <a href={$lh('/plan-my-trip')} class="inline-flex h-12 items-center gap-2 border border-white/30 px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:border-emnel-gold hover:text-emnel-gold">
+        {$t('cta.plan_my_safari')}
       </a>
     </div>
 
     <div class="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-6 text-[13px] font-medium text-white/80">
-      {#each ['Arusha-based since 2016', 'Tanzania-born guides', 'Private vehicles only', 'Tailor-made journeys'] as point}
+      {#each [$t('destinations_page.point_arusha'), $t('destinations_page.point_guides'), $t('destinations_page.point_private'), $t('destinations_page.point_tailor_made')] as point}
         <span class="inline-flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-emnel-gold"></span>{point}</span>
       {/each}
     </div>
@@ -201,18 +202,18 @@
 
 {#if loadFailed}
   <section class="container-shell py-20">
-    <ErrorState message="We couldn't load destinations right now. Please refresh in a moment." />
+    <ErrorState message={$t('destinations_page.load_failed')} />
   </section>
 {:else if !destinations.length}
   <section class="container-shell py-20">
-    <EmptyState title="Destinations coming soon" message="Our destinations are being prepared. Please check back again shortly." />
+    <EmptyState title={$t('destinations_page.empty_title')} message={$t('destinations_page.empty_message')} />
   </section>
 {:else}
   <!-- The four hubs, Tanzania first and largest -->
   {#if liveHubs.length}
     <section id="hubs" class="scroll-mt-[calc(var(--nav-h)+24px)] bg-canvas pt-12 md:pt-16">
       <div class="container-shell">
-        <h2 class="type-h2 text-heading">Choose where to start</h2>
+        <h2 class="type-h2 text-heading">{$t('destinations_page.choose_start')}</h2>
         <ul class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {#each liveHubs as hub, i (hub.key)}
             {@const photo = tileImage(hub)}
@@ -236,7 +237,7 @@
                   {/if}
                   {#if hub.count}
                     <p class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-emnel-gold">
-                      {hub.count} {hub.count === 1 ? 'destination' : 'destinations'} <ArrowRight size={15} strokeWidth={2.4} class="transition-transform group-hover:translate-x-0.5" />
+                      {$t('destinations_page.destinations_count', { count: hub.count })} <ArrowRight size={15} strokeWidth={2.4} class="transition-transform group-hover:translate-x-0.5" />
                     </p>
                   {/if}
                 </div>
@@ -253,34 +254,34 @@
     <div class="container-shell">
       <div class="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h2 class="type-h2 text-heading">Every destination</h2>
-          <p class="mt-3 max-w-2xl text-base leading-[1.75] text-ink/60">Grouped by hub and region. Search by name, or narrow it down.</p>
+          <h2 class="type-h2 text-heading">{$t('destinations_page.every_destination')}</h2>
+          <p class="mt-3 max-w-2xl text-base leading-[1.75] text-ink/60">{$t('destinations_page.grouped')}</p>
         </div>
-        <a href="/plan-my-trip" class="inline-flex items-center gap-2 text-sm font-semibold text-forest">Help me choose <ArrowRight size={15} /></a>
+        <a href={$lh('/plan-my-trip')} class="inline-flex items-center gap-2 text-sm font-semibold text-forest">{$t('destinations_page.help_me_choose')} <ArrowRight size={15} /></a>
       </div>
       <div class="mt-8 grid gap-3 border border-ink/10 bg-surface p-3 sm:grid-cols-[1fr_200px_220px]">
         <label class="flex items-center gap-3 border border-ink/15 px-3.5 focus-within:ring-2 focus-within:ring-forest/20">
-          <Search size={18} class="shrink-0 text-ink/45" /><span class="sr-only">Search destinations</span>
-          <input class="h-12 w-full min-w-0 bg-transparent text-sm outline-none" type="search" bind:value={searchQuery} placeholder="Find a park, island or town…" />
+          <Search size={18} class="shrink-0 text-ink/45" /><span class="sr-only">{$t('destinations_page.search_destinations')}</span>
+          <input class="h-12 w-full min-w-0 bg-transparent text-sm outline-none" type="search" bind:value={searchQuery} placeholder={$t('destinations_page.search_placeholder')} />
         </label>
         <label class="flex items-center gap-2 border border-ink/15 px-3 text-sm text-ink/65">
-          <span class="shrink-0">Hub</span>
+          <span class="shrink-0">{$t('destinations_page.hub')}</span>
           <select class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none" value={selectedHub} on:change={chooseHub}>
-            <option value="">All hubs</option>
+            <option value="">{$t('destinations_page.all_hubs')}</option>
             {#each hubOptions as hub (hub.key)}<option value={hub.key}>{hub.label}</option>{/each}
           </select>
         </label>
         <label class="flex items-center gap-2 border border-ink/15 px-3 text-sm text-ink/65">
-          <span class="shrink-0">Region</span>
+          <span class="shrink-0">{$t('destinations_page.region')}</span>
           <select class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none disabled:text-ink/40" value={selectedRegion} on:change={chooseRegion} disabled={!selectedHub}>
-            <option value="">{selectedHub ? 'All regions' : 'Choose a hub first'}</option>
+            <option value="">{selectedHub ? $t('destinations_page.all_regions') : $t('destinations_page.choose_hub_first')}</option>
             {#each regionOptions as region (region.slug)}<option value={region.slug}>{region.label}</option>{/each}
           </select>
         </label>
       </div>
       <div class="my-5 flex items-center justify-between gap-4">
-        <p class="text-xs text-ink/55" role="status">{shownCount} {shownCount === 1 ? 'destination' : 'destinations'}{filtering ? ' found' : ''}</p>
-        {#if filtering}<button type="button" class="text-xs font-semibold text-forest underline underline-offset-4" on:click={clearFilters}>Clear filters</button>{/if}
+        <p class="text-xs text-ink/55" role="status">{filtering ? $t('destinations_page.found_count', { count: shownCount }) : $t('destinations_page.destinations_count', { count: shownCount })}</p>
+        {#if filtering}<button type="button" class="text-xs font-semibold text-forest underline underline-offset-4" on:click={clearFilters}>{$t('cta.clear_filters')}</button>{/if}
       </div>
 
       {#if shownCount}
@@ -307,7 +308,7 @@
         {/each}
         {#if looseShown.length}
           <div class="mt-10">
-            <h3 class="type-h3 text-heading">More destinations</h3>
+            <h3 class="type-h3 text-heading">{$t('destinations_page.more_destinations')}</h3>
             <div class="mt-4 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {#each looseShown as destination (destination.id)}<DestinationCard destination={destination} headingLevel={4} />{/each}
             </div>
@@ -315,9 +316,9 @@
         {/if}
       {:else}
         <div class="border border-dashed border-ink/20 p-10 text-center">
-          <h3 class="type-h3 text-heading">No destinations match just yet</h3>
-          <p class="mt-3 text-base text-ink/60">Try another name, or choose a different hub or region.</p>
-          <button class="mt-5 text-sm font-semibold text-forest underline underline-offset-4" type="button" on:click={clearFilters}>Show all destinations</button>
+          <h3 class="type-h3 text-heading">{$t('destinations_page.no_match_title')}</h3>
+          <p class="mt-3 text-base text-ink/60">{$t('destinations_page.no_match_message')}</p>
+          <button class="mt-5 text-sm font-semibold text-forest underline underline-offset-4" type="button" on:click={clearFilters}>{$t('destinations_page.show_all')}</button>
         </div>
       {/if}
     </div>
@@ -331,11 +332,11 @@
   {#if posts.length}
     <JournalFeatureSection
       posts={posts}
-      eyebrow="Planning hub"
-      title="Planning a"
-      accentTitle="Tanzania safari"
-      ctaLabel="All guides"
-      ctaHref="/blog"
+      eyebrow={$t('destinations_page.planning_hub')}
+      title={$t('destinations_page.planning_a')}
+      accentTitle={$t('destinations_page.tanzania_safari')}
+      ctaLabel={$t('destinations_page.all_guides')}
+      ctaHref={$lh('/blog')}
     />
   {/if}
 
@@ -346,17 +347,17 @@
 
   <!-- Founder message -->
   <FounderStorySection
-    eyebrow="A message from Nelson Laizer · Founder"
-    title="Tell us what you're imagining"
-    accentTitle="and we'll build it around you."
-    content="I grew up in Arusha, at the foot of Mount Meru, with Kilimanjaro visible on clear mornings. The guides who work with us have spent years in these parks — not as observers, but as people who understand how the bush moves. When guests ask me which park is best, I ask them a question back: what does a good day in the bush look like to you? That answer shapes everything. We don't sell packages — we design safaris around people."
-    quote="“We don’t sell packages. We design safaris around people.”"
+    eyebrow={$t('destinations_page.founder_eyebrow')}
+    title={$t('destinations_page.founder_title')}
+    accentTitle={$t('destinations_page.founder_accent')}
+    content={$t('destinations_page.founder_content')}
+    quote={$t('destinations_page.founder_quote')}
     imageUrl={founderImage || undefined}
-    imageCaption="Nelson Laizer, Founder — Emnel Adventures"
-    primaryCta="Start a conversation"
-    primaryHref="/plan-my-trip"
-    secondaryCta="Message on WhatsApp"
-    secondaryHref="/contact"
+    imageCaption={$t('destinations_page.founder_caption')}
+    primaryCta={$t('cta.start_conversation')}
+    primaryHref={$lh('/plan-my-trip')}
+    secondaryCta={$t('destinations_page.message_whatsapp')}
+    secondaryHref={$lh('/contact')}
   />
 
   <!-- FAQs -->
@@ -364,19 +365,19 @@
     <section class="bg-sand/30 py-14 md:py-20">
       <div class="container-shell">
         <SectionHeader
-          eyebrow={spotlight ? `${spotlight.name} FAQs` : 'Tanzania safari FAQs'}
-          title={spotlight ? `Questions about ${spotlight.name}` : 'Questions we hear most often'}
+          eyebrow={spotlight ? $t('destinations_page.faq_eyebrow_named', { name: spotlight.name }) : $t('destinations_page.faq_eyebrow')}
+          title={spotlight ? $t('destinations_page.faq_title_named', { name: spotlight.name }) : $t('destinations_page.faq_title')}
           description={spotlight
-            ? `The questions travellers ask us most about ${spotlight.name} — answered the way we'd answer them in person.`
-            : "Planning a first safari raises a lot of questions. Here are the ones we're asked most — answered the way we'd answer them in person."}
+            ? $t('destinations_page.faq_desc_named', { name: spotlight.name })
+            : $t('destinations_page.faq_desc')}
         />
         <div class="mt-9 grid gap-8 lg:grid-cols-[1fr_0.4fr]">
           <FAQAccordion faqs={faqs} />
           <div class="h-max border border-emnel-gold/30 bg-surface p-6 shadow-soft">
-            <p class="eyebrow text-clay">Still have questions?</p>
-            <p class="mt-2 font-serif text-xl text-heading">Speak directly with our Arusha team.</p>
-            <a class="mt-5 inline-flex h-11 items-center gap-2 bg-deep-green px-5 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-forest" href="/contact">
-              <MessageCircle size={16} /> Start a conversation
+            <p class="eyebrow text-clay">{$t('common.still_have_questions')}</p>
+            <p class="mt-2 font-serif text-xl text-heading">{$t('destinations_page.speak_team')}</p>
+            <a class="mt-5 inline-flex h-11 items-center gap-2 bg-deep-green px-5 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-forest" href={$lh('/contact')}>
+              <MessageCircle size={16} /> {$t('cta.start_conversation')}
             </a>
           </div>
         </div>
@@ -386,12 +387,12 @@
 
   <!-- Closing CTA -->
   <FinalCtaSection
-    eyebrow="Start planning"
-    title="Ready to plan your Tanzania safari?"
-    subtitle="Tell us your dates and what you have in mind — a local expert will build a tailored plan. No payment needed to start."
-    primaryLabel="Plan My Safari"
-    primaryHref="/plan-my-trip"
-    secondaryLabel="Talk to an Advisor"
-    secondaryHref="/contact"
+    eyebrow={$t('hub_page.start_planning')}
+    title={$t('destinations_page.cta_title')}
+    subtitle={$t('destinations_page.cta_subtitle')}
+    primaryLabel={$t('cta.plan_my_safari')}
+    primaryHref={$lh('/plan-my-trip')}
+    secondaryLabel={$t('destinations_page.talk_advisor')}
+    secondaryHref={$lh('/contact')}
   />
 {/if}

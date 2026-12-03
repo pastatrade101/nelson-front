@@ -1,4 +1,5 @@
 import type { Destination } from '$lib/types';
+import { tr } from '$lib/i18n/ui';
 
 // ── Real facts pulled from the destination's `guide` JSON ────────────────────
 // The official guides carry a "facts" block (the "… in Numbers" table) with
@@ -62,18 +63,18 @@ export const destinationChips = (d: Destination): string[] => {
   const chips: string[] = [];
   const add = (c: string) => { if (!chips.includes(c) && chips.length < 5) chips.push(c); };
   if (f.unesco) add('UNESCO');
-  if (/migration|wildebeest/.test(hay)) add('Great Migration');
-  if (/big five/.test(hay) || (/lion/.test(hay) && /elephant/.test(hay) && /leopard/.test(hay))) add('Big Five');
-  if (/crater|caldera/.test(hay)) add('Crater');
-  if (/baobab/.test(hay)) add('Ancient Baobabs');
-  if (/tree-climbing/.test(hay)) add('Tree-climbing Lions');
-  if (/flamingo/.test(hay)) add('Flamingos');
-  if (/whale shark|coral|reef|diving|marine/.test(hay)) add('Diving & Marine');
-  if (/hadza|hunter-gatherer|datoga|swahili|stone town/.test(hay)) add('Culture & History');
-  if (/\bbird|bird species/.test(hay)) add('Birding');
-  if (/beach|coral sand|indian ocean/.test(hay) || /island|coast/i.test(d.region ?? '')) add('Beach Extension');
-  if ((d.score_family ?? 0) >= 8) add('Family Friendly');
-  if ((d.score_photography ?? 0) >= 9) add('Photography');
+  if (/migration|wildebeest/.test(hay)) add(tr('destination_facts.chip_great_migration'));
+  if (/big five/.test(hay) || (/lion/.test(hay) && /elephant/.test(hay) && /leopard/.test(hay))) add(tr('destination_facts.chip_big_five'));
+  if (/crater|caldera/.test(hay)) add(tr('destination_facts.chip_crater'));
+  if (/baobab/.test(hay)) add(tr('destination_facts.chip_baobabs'));
+  if (/tree-climbing/.test(hay)) add(tr('destination_facts.chip_tree_climbing_lions'));
+  if (/flamingo/.test(hay)) add(tr('destination_facts.chip_flamingos'));
+  if (/whale shark|coral|reef|diving|marine/.test(hay)) add(tr('destination_facts.chip_diving_marine'));
+  if (/hadza|hunter-gatherer|datoga|swahili|stone town/.test(hay)) add(tr('destination_facts.chip_culture_history'));
+  if (/\bbird|bird species/.test(hay)) add(tr('destination_facts.chip_birding'));
+  if (/beach|coral sand|indian ocean/.test(hay) || /island|coast/i.test(d.region ?? '')) add(tr('destination_facts.chip_beach_extension'));
+  if ((d.score_family ?? 0) >= 8) add(tr('destination_facts.chip_family_friendly'));
+  if ((d.score_photography ?? 0) >= 9) add(tr('destination_facts.chip_photography'));
   return chips.slice(0, 5);
 };
 
@@ -85,12 +86,12 @@ export const luxuryStars = (d: Destination): number | null =>
 // supports — no fabricated facts. Used across the destinations page park cards.
 export const bestForTags = (d: Destination): string[] => {
   const t: string[] = [];
-  if ((d.score_wildlife ?? 0) >= 9) t.push('Big game & predators');
-  else if ((d.score_wildlife ?? 0) >= 7) t.push('Classic game viewing');
-  if ((d.score_photography ?? 0) >= 9) t.push('Photography');
-  if ((d.score_family ?? 0) >= 8) t.push('Families');
-  if ((d.score_luxury ?? 0) >= 8) t.push('Luxury lodges');
-  if ((d.score_adventure ?? 0) >= 9) t.push('Wild & remote');
+  if ((d.score_wildlife ?? 0) >= 9) t.push(tr('destination_facts.tag_big_game'));
+  else if ((d.score_wildlife ?? 0) >= 7) t.push(tr('destination_facts.tag_classic_game'));
+  if ((d.score_photography ?? 0) >= 9) t.push(tr('destination_facts.tag_photography'));
+  if ((d.score_family ?? 0) >= 8) t.push(tr('destination_facts.tag_families'));
+  if ((d.score_luxury ?? 0) >= 8) t.push(tr('destination_facts.tag_luxury_lodges'));
+  if ((d.score_adventure ?? 0) >= 9) t.push(tr('destination_facts.tag_wild_remote'));
   return t.slice(0, 3);
 };
 

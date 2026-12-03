@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, siteText } from '$lib/i18n/ui';
   /**
    * Country hubs to link, and whether the Safari Essentials hub has anything in
    * it. Both come from the root layout and are data-derived, so a new country or
@@ -43,8 +44,8 @@
 
   $: s = $publicSettings;
   $: siteName = settingText(s, 'site_name') || brand.name;
-  $: tagline = settingText(s, 'tagline') || brand.tagline;
-  $: statement = settingText(s, 'brand_statement') || brand.positioning;
+  $: tagline = $siteText(settingText(s, 'tagline') || brand.tagline);
+  $: statement = $siteText(settingText(s, 'brand_statement') || brand.positioning);
   $: logoSrc = cdnUrl($branding.logo_url) || '/emnel.avif';
   $: socials = SOCIAL.filter((item) => settingText(s, item.key));
 
@@ -64,19 +65,19 @@
 
   $: columns = [
     {
-      title: 'Safaris',
+      title: $t('footer.safaris'),
       links: [
-        { href: '/tours', label: 'All Safaris' },
-        ...countries.map((country) => ({ href: countryHref(country), label: `${country} Safaris` })),
-        ...(marketsLive ? [{ href: '/safaris', label: 'Safaris by Departure' }] : []),
-        { href: '/trip-finder', label: 'Safari Trip Finder' },
-        { href: '/plan-my-trip', label: 'Tailor-Made Safari' }
+        { href: '/tours', label: $t('footer.all_safaris') },
+        ...countries.map((country) => ({ href: countryHref(country), label: $t('footer.country_safaris', { country }) })),
+        ...(marketsLive ? [{ href: '/safaris', label: $t('footer.safaris_by_departure') }] : []),
+        { href: '/trip-finder', label: $t('footer.trip_finder') },
+        { href: '/plan-my-trip', label: $t('footer.tailor_made') }
       ]
     },
     {
-      title: 'Travel Styles',
+      title: $t('footer.travel_styles'),
       links: [
-        { href: '/travel-styles', label: 'All Travel Styles' },
+        { href: '/travel-styles', label: $t('footer.all_travel_styles') },
         ...travelStyles.map((style): FooterLink => ({
           href: `/travel-styles/${style.slug}`,
           label: styleLabel(style.name),
@@ -85,23 +86,23 @@
       ]
     },
     {
-      title: 'Plan Your Trip',
+      title: $t('footer.plan_your_trip'),
       links: [
-        { href: '/destinations', label: 'Destinations' },
-        { href: '/accommodation', label: 'Accommodation' },
-        ...(flightsLive ? [{ href: '/tanzania-safari-flights', label: 'Safari flights' }] : []),
-        ...(essentialsLive ? [{ href: '/safari-essentials', label: 'Safari Essentials' }] : []),
-        { href: '/safety', label: 'Health & Safety' }
+        { href: '/destinations', label: $t('nav.destinations') },
+        { href: '/accommodation', label: $t('footer.accommodation') },
+        ...(flightsLive ? [{ href: '/tanzania-safari-flights', label: $t('footer.safari_flights') }] : []),
+        ...(essentialsLive ? [{ href: '/safari-essentials', label: $t('footer.safari_essentials') }] : []),
+        { href: '/safety', label: $t('footer.health_safety') }
       ]
     },
     {
-      title: 'Company',
+      title: $t('nav.company'),
       links: [
-        { href: '/about', label: 'About Us' },
-        { href: '/blog', label: 'Journal' },
-        { href: '/gallery', label: 'Gallery' },
-        { href: '/contact', label: 'Contact' },
-        ...(tripadvisorUrl ? [{ href: tripadvisorUrl, label: 'Guest Reviews', title: 'Guest reviews on Tripadvisor', external: true }] : [])
+        { href: '/about', label: $t('footer.about_us') },
+        { href: '/blog', label: $t('footer.journal') },
+        { href: '/gallery', label: $t('footer.gallery') },
+        { href: '/contact', label: $t('nav.contact') },
+        ...(tripadvisorUrl ? [{ href: tripadvisorUrl, label: $t('footer.guest_reviews'), title: $t('footer.guest_reviews_title'), external: true }] : [])
       ]
     }
   ] satisfies { title: string; links: FooterLink[] }[];
@@ -125,7 +126,7 @@
     <!-- Who we are, and the two ways to start. -->
     <div class="flex flex-col gap-8 border-b border-white/10 pb-10 pt-12 md:py-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
       <div class="max-w-xl">
-        <a href="/" class={`-my-3 -ml-[13px] inline-block md:-my-4 md:-ml-[19px] ${focus}`} aria-label={`${siteName} home`}>
+        <a href={$lh('/')} class={`-my-3 -ml-[13px] inline-block md:-my-4 md:-ml-[19px] ${focus}`} aria-label={$t('footer.home_aria', { name: siteName })}>
           <!-- The logo file has ~9% transparent padding; the negative margin puts the mark on the text edge. -->
           <img src={logoSrc} alt={siteName} width="574" height="226" class="h-14 w-auto object-contain md:h-20" loading="lazy" decoding="async" />
         </a>
@@ -134,7 +135,7 @@
       </div>
       <div class="flex flex-col gap-3 sm:flex-row lg:shrink-0">
         <a
-          href="/plan-my-trip"
+          href={$lh('/plan-my-trip')}
           class={`group inline-flex h-12 items-center justify-center gap-2 bg-emnel-gold px-7 text-sm font-semibold text-deep-green transition hover:brightness-95 active:translate-y-px ${focus}`}
         >
           {brand.primaryCta}
@@ -154,35 +155,35 @@
     <div class="grid gap-12 pb-12 pt-10 md:py-14 lg:grid-cols-12 lg:gap-10">
       <!-- The contact desk: how to reach the team, where, and when. -->
       <section class="lg:col-span-4 lg:pr-6" aria-labelledby="footer-contact">
-        <h2 id="footer-contact" class="font-sans text-[15px] font-semibold leading-snug text-white">Talk to our team in Arusha</h2>
+        <h2 id="footer-contact" class="font-sans text-[15px] font-semibold leading-snug text-white">{$t('footer.talk_to_team')}</h2>
         <!-- Two columns on tablets, where one would run the full width. -->
         <dl class="mt-4 border-t border-white/10 md:grid md:grid-cols-2 md:gap-x-10 lg:block">
           {#if contactPhone}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3.5 border-b border-white/10 py-3.5">
-              <dt class="pt-0.5 text-emnel-gold"><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">Phone</span></dt>
+              <dt class="pt-0.5 text-emnel-gold"><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">{$t('form.phone')}</span></dt>
               <dd><a class={value} href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}>{contactPhone}</a></dd>
             </div>
           {/if}
           {#if waOwnRow}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3.5 border-b border-white/10 py-3.5">
-              <dt class="pt-0.5 text-emnel-gold"><MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">WhatsApp</span></dt>
+              <dt class="pt-0.5 text-emnel-gold"><MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">{$t('cta.whatsapp')}</span></dt>
               <dd><WhatsAppCta variant="ghost" context="footer_contact" message={waMessage} className={value}>{waNumber}</WhatsAppCta></dd>
             </div>
           {/if}
           {#if contactEmail}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3.5 border-b border-white/10 py-3.5">
-              <dt class="pt-0.5 text-emnel-gold"><Mail size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">Email</span></dt>
+              <dt class="pt-0.5 text-emnel-gold"><Mail size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">{$t('form.email')}</span></dt>
               <dd class="min-w-0"><a class={`break-words ${value}`} href={`mailto:${contactEmail}`}>{contactEmail}</a></dd>
             </div>
           {/if}
           {#if office}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3.5 border-b border-white/10 py-3.5">
-              <dt class="pt-0.5 text-emnel-gold"><MapPin size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">Office</span></dt>
+              <dt class="pt-0.5 text-emnel-gold"><MapPin size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">{$t('footer.office')}</span></dt>
               <dd>
                 <p class="text-[15px] leading-snug text-white">{office}</p>
                 {#if mapsUrl}
                   <a class={`group inline-flex min-h-[44px] items-center gap-1 text-[13px] font-semibold md:mt-1.5 md:min-h-0 text-white/70 transition-colors hover:text-white ${focus}`} href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                    Get directions <ArrowUpRight size={14} class="transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
+                    {$t('footer.get_directions')} <ArrowUpRight size={14} class="transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
                   </a>
                 {/if}
               </dd>
@@ -190,7 +191,7 @@
           {/if}
           {#if hours}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3.5 border-b border-white/10 py-3.5">
-              <dt class="pt-0.5 text-emnel-gold"><Clock size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">Hours</span></dt>
+              <dt class="pt-0.5 text-emnel-gold"><Clock size={18} strokeWidth={1.75} aria-hidden="true" /><span class="sr-only">{$t('footer.hours')}</span></dt>
               <dd>
                 <p class="text-[15px] leading-snug text-white">{hours}</p>
                 {#if responseNote}<p class="mt-1 text-[13px] leading-snug text-white/55">{responseNote}</p>{/if}
@@ -200,7 +201,7 @@
         </dl>
       </section>
 
-      <nav class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:col-span-8" aria-label="Footer">
+      <nav class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:col-span-8" aria-label={$t('footer.footer_aria')}>
         {#each columns as column (column.title)}
           <div class="min-w-0">
             <h2 class="font-sans text-[15px] font-semibold leading-snug text-white">{column.title}</h2>
@@ -213,7 +214,7 @@
                       <ArrowUpRight size={14} class="shrink-0 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
                     </a>
                   {:else}
-                    <a class={link} href={item.href}>{item.label}</a>
+                    <a class={link} href={$lh(item.href)}>{item.label}</a>
                   {/if}
                 </li>
               {/each}
@@ -234,7 +235,7 @@
               href={settingText(s, social.key)}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${siteName} on ${social.label}`}
+              aria-label={$t('footer.social_aria', { name: siteName, network: social.label })}
               title={social.label}
             >
               <SocialIcon name={social.name} size={18} />
@@ -243,12 +244,12 @@
         </div>
       {/if}
       <div class="flex flex-col gap-2 text-[13px] text-white/55 lg:flex-row lg:items-center lg:gap-6">
-        <p>© {year} {settingText(s, 'company_name') || brand.companyName}. All rights reserved.</p>
-        <nav class="flex flex-wrap items-center gap-x-5" aria-label="Legal">
-          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={privacyUrl}>Privacy Policy</a>
-          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={termsUrl}>Terms</a>
-          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={cancellationUrl}>Cancellation Policy</a>
-          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href="/data-retention">Data Retention</a>
+        <p>© {year} {settingText(s, 'company_name') || brand.companyName}. {$t('footer.rights_reserved')}</p>
+        <nav class="flex flex-wrap items-center gap-x-5" aria-label={$t('footer.legal_aria')}>
+          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={$lh(privacyUrl)}>{$t('nav.privacy_policy')}</a>
+          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={$lh(termsUrl)}>{$t('footer.terms')}</a>
+          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={$lh(cancellationUrl)}>{$t('footer.cancellation_policy')}</a>
+          <a class={`inline-flex min-h-[44px] items-center transition-colors hover:text-white lg:min-h-[28px] ${focus}`} href={$lh('/data-retention')}>{$t('nav.data_retention')}</a>
         </nav>
       </div>
     </div>

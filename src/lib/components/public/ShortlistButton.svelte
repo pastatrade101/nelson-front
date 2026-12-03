@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { Heart } from '@lucide/svelte';
   import { shortlist, toggleShortlist, type ShortlistItem } from '$lib/shortlist';
 
@@ -25,12 +26,12 @@
     on:click={toggle}
   >
     <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
-    {saved ? 'Saved' : item.kind === 'lodge' ? 'Save stay' : 'Save trip'}
+    {saved ? $t('shortlist_button.saved') : item.kind === 'lodge' ? $t('shortlist_button.save_stay') : $t('shortlist_button.save_trip')}
   </button>
 {:else}
   <button
     type="button"
-    aria-label={saved ? (item.kind === 'lodge' ? 'Remove saved stay' : 'Remove from saved trips') : item.kind === 'lodge' ? 'Save this stay' : 'Save this trip'}
+    aria-label={saved ? (item.kind === 'lodge' ? $t('shortlist_button.remove_stay') : $t('shortlist_button.remove_trip')) : item.kind === 'lodge' ? $t('shortlist_button.save_this_stay') : $t('shortlist_button.save_this_trip')}
     aria-pressed={saved}
     class={`grid h-9 w-9 place-items-center rounded-full shadow-sm backdrop-blur transition ${
       saved ? 'bg-clay text-white' : 'bg-surface/85 text-ink/70 hover:bg-surface hover:text-clay'

@@ -8,6 +8,7 @@
   import { toMetaText } from '$lib/richtext';
   import type { SafariEssential } from '$lib/types';
   import type { PageData } from './$types';
+  import { t, lh } from '$lib/i18n/ui';
 
   export let data: PageData;
 
@@ -20,7 +21,7 @@
   // is entirely editorial — no code change to re-sequence the hub.
   type Group = { topic: string; items: SafariEssential[] };
   $: groups = articles.reduce<Group[]>((acc, article) => {
-    const topic = article.topic?.trim() || 'Guides';
+    const topic = article.topic?.trim() || $t('safari_essentials_page.default_topic');
     const existing = acc.find((g) => g.topic === topic);
     if (existing) existing.items.push(article);
     else acc.push({ topic, items: [article] });
@@ -31,20 +32,19 @@
     article.summary?.trim() || toMetaText(article.content, 160);
 
   const title = 'Tanzania Safari Essentials | Emnel Adventures';
-  const description =
-    'Straight answers to the questions that decide a safari: when to go, what it costs, how the migration times out, and what to pack.';
+  $: description = $t('safari_essentials_page.description');
 </script>
 
 <section class="container-shell py-14">
   <SectionHeader
     as="h1"
-    eyebrow="Safari Essentials"
-    title="Everything worth knowing before you go"
+    eyebrow={$t('safari_essentials_page.eyebrow')}
+    title={$t('safari_essentials_page.title')}
     description={description}
   />
 
   {#if loadFailed}
-    <ErrorState message="We could not load the guides right now. Please refresh in a moment." />
+    <ErrorState message={$t('safari_essentials_page.load_failed')} />
   {:else if articles.length}
     <div class="mt-12 space-y-14">
       {#each groups as group (group.topic)}
@@ -53,7 +53,7 @@
           <div class="mt-6 grid gap-6 md:grid-cols-3" use:staggeredCardReveal={{ y: 16, stagger: 0.06 }}>
             {#each group.items as article (article.id)}
               <a
-                href={`/safari-essentials/${article.slug}`}
+                href={$lh(`/safari-essentials/${article.slug}`)}
                 class="group flex flex-col bg-linen shadow-soft transition hover:shadow-lg"
               >
                 {#if article.hero_image_url}
@@ -72,7 +72,7 @@
                     <p class="mt-3 flex-1 text-sm leading-[1.6] text-ink/75">{cardSummary(article)}</p>
                   {/if}
                   <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-deep-green">
-                    Read the guide
+                    {$t('safari_essentials_page.read_guide')}
                     <ArrowRight class="h-4 w-4 transition group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -86,10 +86,10 @@
     <!-- Every topic is still a draft. Better an honest empty hub than nine
          placeholder pages competing with the itineraries for the same terms.
          The hidden h2 keeps the outline H1 → H2 → H3 (EmptyState's title is an h3). -->
-    <h2 class="type-h2 sr-only">Safari guides</h2>
+    <h2 class="type-h2 sr-only">{$t('safari_essentials_page.guides_heading')}</h2>
     <EmptyState
-      title="Our guides are being written"
-      message="We are writing these properly rather than publishing filler. In the meantime, tell us what you are planning and we will answer it directly."
+      title={$t('safari_essentials_page.empty_title')}
+      message={$t('safari_essentials_page.empty_message')}
     />
   {/if}
 </section>

@@ -1,4 +1,7 @@
+import { get } from 'svelte/store';
 import type { TourPriceOption } from './types';
+import { formatterFor, locale, tr } from '$lib/i18n/ui';
+import { localised } from '$lib/localisedLabels';
 
 // ----------------------------------------------------------------------------
 // Comfort tiers — the single source of truth for tour `budget_tier` AND lodge
@@ -14,12 +17,14 @@ export type TierKey = 'essential' | 'classic' | 'luxury' | 'ultra_luxury';
 
 export const TIER_KEYS: TierKey[] = ['essential', 'classic', 'luxury', 'ultra_luxury'];
 
-export const TIER_LABELS: Record<TierKey, string> = {
+// English names; read through TIER_LABELS, whose values follow the page language.
+const TIER_LABELS_EN: Record<TierKey, string> = {
   essential: 'Classic',
   classic: 'Mid-Luxury',
   luxury: 'Luxury',
   ultra_luxury: 'Ultra Luxury'
 };
+export const TIER_LABELS: Record<TierKey, string> = localised('tiers', TIER_LABELS_EN);
 
 // Sort/ordering rank (low → high).
 export const TIER_RANK: Record<TierKey, number> = { essential: 0, classic: 1, luxury: 2, ultra_luxury: 3 };
@@ -62,7 +67,7 @@ export const tierStars = (v?: string | null): number => {
 };
 
 /** Options for admin/select dropdowns (no "Not set" head — add it in the caller). */
-export const TIER_OPTIONS = TIER_KEYS.map((k) => ({ value: k, label: TIER_LABELS[k] }));
+export const TIER_OPTIONS = TIER_KEYS.map((k) => ({ value: k, get label() { return TIER_LABELS[k]; } }));
 
 /**
  * Every tier a tour can be booked at, lowest first: the "Available comfort
@@ -89,7 +94,7 @@ export const tourTierLabel = (tour?: { comfort_tiers?: unknown; budget_tier?: un
   const keys = tourTierKeys(tour);
   if (!keys.length) return '';
   const consecutive = keys.every((key, i) => i === 0 || TIER_RANK[key] === TIER_RANK[keys[i - 1]] + 1);
-  if (keys.length >= 3 && consecutive) return `${TIER_LABELS[keys[0]]} to ${TIER_LABELS[keys[keys.length - 1]]}`;
+  if (keys.length >= 3 && consecutive) return tr('tiers.range', { from: TIER_LABELS[keys[0]], to: TIER_LABELS[keys[keys.length - 1]] });
   return keys.map((key) => TIER_LABELS[key]).join(' · ');
 };
 
@@ -137,7 +142,7 @@ const positive = (value: unknown): number | null => {
 export const tierForTitle = (title?: string | null): TierKey | '' => {
   const t = clean(title).toLowerCase();
   if (!t) return '';
-  return TIER_KEYS.find((key) => TIER_LABELS[key].toLowerCase() === t) ?? normalizeTier(t);
+  return TIER_KEYS.find((key) => TIER_LABELS_EN[key].toLowerCase() === t || TIER_LABELS[key].toLowerCase() === t) ?? normalizeTier(t);
 };
 
 const SEPARATOR = /^[\s:–—\-(,|·/]+/;
@@ -219,12 +224,12 @@ export const levelPrices = (options: TourPriceOption[] = []): Array<{ tier: Tier
 
 export type GridBand = { from: number; to: number; key: string; label: string; note: string };
 
-/** Fixed for now: 1, 2, 3–4, 5–6 travellers. */
+/** Fixed for now: 1, 2, 3–4, 5–6 travellers. Label and note follow the page language. */
 export const GRID_BANDS: GridBand[] = [
-  { from: 1, to: 1, key: '1', label: '1 traveller', note: 'private vehicle' },
-  { from: 2, to: 2, key: '2', label: '2 travellers', note: '' },
-  { from: 3, to: 4, key: '3-4', label: '3–4 travellers', note: '' },
-  { from: 5, to: 6, key: '5-6', label: '5–6 travellers', note: '' }
+  { from: 1, to: 1, key: '1', get label() { return tr('tiers.band_1'); }, get note() { return tr('tiers.band_1_note'); } },
+  { from: 2, to: 2, key: '2', get label() { return tr('tiers.band_2'); }, note: '' },
+  { from: 3, to: 4, key: '3-4', get label() { return tr('tiers.band_3_4'); }, note: '' },
+  { from: 5, to: 6, key: '5-6', get label() { return tr('tiers.band_5_6'); }, note: '' }
 ];
 
 export type GridCell = { band: GridBand; price: number | null };
@@ -311,8 +316,8 @@ export const travelMonths = (from: Date = new Date(), count = 18): TravelMonth[]
   for (let i = 0; i < count; i += 1) {
     const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1));
     const value = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    months.push({ value, label: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) });
+    months.push({ value, label: formatterFor(get(locale)).date(d, { month: 'long', year: 'numeric', timeZone: 'UTC' }) });
   }
-  months.push({ value: 'not_sure', label: 'Not sure yet' });
+  months.push({ value: 'not_sure', label: tr('tour_request.not_sure') });
   return months;
 };

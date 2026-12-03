@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import {
@@ -51,9 +52,9 @@
 
   $: facts = active
     ? [
-        active.tour.duration_nights ? `${active.tour.duration_nights} nights` : '',
-        active.tour.duration_days ? `${active.tour.duration_days} days` : '',
-        'Private & tailor-made'
+        active.tour.duration_nights ? $t('common.nights', { count: active.tour.duration_nights }) : '',
+        active.tour.duration_days ? $t('common.days', { count: active.tour.duration_days }) : '',
+        $t('featured_trips.private_tailor_made')
       ].filter(Boolean)
     : [];
   $: chips = (active?.tour.highlights ?? []).slice(0, 6);
@@ -131,7 +132,7 @@
   <section class="bg-sand/40 py-14 md:py-20" use:fadeUpOnScroll={{ y: 18 }}>
     <div class="container-shell">
       <h2 class="type-h2 text-center text-heading" use:revealHeading>
-        What a trip with {brand.name.split(' ')[0]} can look like
+        {$t('featured_trips.heading', { brand: brand.name.split(' ')[0] })}
       </h2>
 
       <!-- destination tabs (underlined) -->
@@ -182,7 +183,7 @@
                   {:else}{initials}{/if}
                 </span>
                 <div class="leading-tight">
-                  <p class="text-xs font-medium text-ink/70">Designed by</p>
+                  <p class="text-xs font-medium text-ink/70">{$t('featured_trips.designed_by')}</p>
                   <p class="text-sm font-bold text-ink">{specialist.name}</p>
                 </div>
               </div>
@@ -193,7 +194,7 @@
           {#if tiles.length}
             <div class={`grid aspect-[5/4] gap-3 ${gridClass}`}>
               {#each tiles as tile, i (tile.url)}
-                <a href={`/tours/${active.tour.slug}`} class={`group relative overflow-hidden rounded-2xl bg-skywash ${spanClass(i, tiles.length)}`}>
+                <a href={$lh(`/tours/${active.tour.slug}`)} class={`group relative overflow-hidden rounded-2xl bg-skywash ${spanClass(i, tiles.length)}`}>
                   <ResponsiveImage
                     imgClass="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     src={tile.url}
@@ -229,9 +230,9 @@
       <div class="mt-10 flex justify-center">
         <a
           class="inline-flex h-12 items-center gap-2 rounded-full bg-forest px-7 font-bold text-white shadow-sm transition hover:bg-deep-green"
-          href={`/plan-my-trip?destination=${active.slug}`}
+          href={$lh(`/plan-my-trip?destination=${active.slug}`)}
         >
-          <Sparkles size={18} /> Plan your {active.name} trip for free
+          <Sparkles size={18} /> {$t('featured_trips.plan_free', { name: active.name })}
         </a>
       </div>
     </div>

@@ -25,6 +25,7 @@
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
+  import { t, lh, localeTag } from '$lib/i18n/ui';
   import { planTripHref } from '$lib/planHref';
   import { trackEvent } from '$lib/analytics';
   import { api } from '$lib/api/client';
@@ -54,7 +55,7 @@
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import LoadingState from '$lib/components/public/LoadingState.svelte';
   import type { BlogPost, FAQ, ItineraryDay, Specialist, Testimonial, Tour } from '$lib/types';
-  import { FLIGHT_PROMISE, frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
+  import { frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
   import TestimonialCard from '$lib/components/public/TestimonialCard.svelte';
   import SpecialistCard from '$lib/components/public/SpecialistCard.svelte';
 
@@ -78,7 +79,7 @@
         if (!item || typeof item !== 'object') return null;
         const source = item as Record<string, unknown>;
         const dayNumber = Number(source.day_number ?? source.day ?? index + 1);
-        const title = typeof source.title === 'string' ? source.title : `Day ${dayNumber}`;
+        const title = typeof source.title === 'string' ? source.title : $t('tour_page.day_n', { n: dayNumber });
         if (!Number.isFinite(dayNumber) || !title.trim()) return null;
         return {
           day_number: dayNumber,
@@ -124,7 +125,7 @@
       void requestModal.open({ step: 1, entry: 'plan_button', placement: source });
       return;
     }
-    void goto(planTripHref({ tour: tour?.slug, from: $page.url.pathname, placement: source, ...extra }));
+    void goto($lh(planTripHref({ tour: tour?.slug, from: $page.url.pathname, placement: source, ...extra })));
   };
 
   let requestModal: TourRequestModal;
@@ -164,7 +165,7 @@
   // (and in the price grid and request modal) is left out.
   $: waDigits = settingText($publicSettings, 'whatsapp_number').replace(/\D/g, '');
   $: waHref = tour && waDigits
-    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi Emnel, I'm interested in the ${tour.title}. Can you help me plan it?`)}`
+    ? `https://wa.me/${waDigits}?text=${encodeURIComponent($t('tour_page.whatsapp_message', { title: tour.title }))}`
     : '';
 
   // SEO schema (SRS v2.0 §7.4): TouristTrip + BreadcrumbList.
@@ -177,11 +178,11 @@
   // The tour's "reason to exist" answers, in the editor's words; empty ones are skipped.
   $: fitRows = tour
     ? [
-        { label: 'Designed for', value: String(tour.target_traveller ?? '').trim() },
-        { label: tour.duration_days ? `Why ${tour.duration_days} days` : 'Why this length', value: String(tour.duration_rationale ?? '').trim() },
-        { label: 'Best season', value: String(tour.best_season ?? '').trim() },
-        { label: 'Not suited for', value: String(tour.not_suited_for ?? '').trim() },
-        { label: 'Comfort levels', value: (Array.isArray(tour.comfort_tiers) ? tour.comfort_tiers : []).map((k) => tierLabel(k)).filter(Boolean).join(' · ') }
+        { label: $t('tour_page.fit_designed_for'), value: String(tour.target_traveller ?? '').trim() },
+        { label: tour.duration_days ? $t('tour_page.fit_why_days', { n: tour.duration_days }) : $t('tour_page.fit_why_length'), value: String(tour.duration_rationale ?? '').trim() },
+        { label: $t('tour_page.fit_best_season'), value: String(tour.best_season ?? '').trim() },
+        { label: $t('tour_page.fit_not_suited'), value: String(tour.not_suited_for ?? '').trim() },
+        { label: $t('tour_page.fit_comfort_levels'), value: (Array.isArray(tour.comfort_tiers) ? tour.comfort_tiers : []).map((k) => tierLabel(k)).filter(Boolean).join(' · ') }
       ].filter((row) => row.value)
     : [];
 
@@ -288,15 +289,15 @@
     : null;
 
   // Human-readable labels for the tour_price_options.price_type enum.
-  const priceTypeLabels: Record<string, string> = {
-    per_person: 'Per person',
-    per_group: 'Per group',
-    per_child: 'Per child',
-    single_supplement: 'Single supplement',
-    upgrade: 'Upgrade',
-    discount: 'Discount'
+  const priceTypeKeys: Record<string, string> = {
+    per_person: 'tour_page.price_per_person',
+    per_group: 'tour_page.price_per_group',
+    per_child: 'tour_page.price_per_child',
+    single_supplement: 'tour_page.price_single_supplement',
+    upgrade: 'tour_page.price_upgrade',
+    discount: 'tour_page.price_discount'
   };
-  const priceTypeLabel = (value?: string | null) => (value ? priceTypeLabels[value] ?? value : 'Per person');
+  const priceTypeLabel = (value?: string | null) => (value ? (priceTypeKeys[value] ? $t(priceTypeKeys[value]) : value) : $t('tour_page.price_per_person'));
 
   // Day-by-day itinerary + what's included (embedded in the tour detail response).
   $: itineraryDays = [...(tour?.itinerary_days ?? [])].sort((a, b) => (a.day_number ?? 0) - (b.day_number ?? 0));
@@ -341,7 +342,7 @@
 
   const activityPrice = (a: { price_from?: number | null; currency?: string | null; price_unit?: string | null }) =>
     a.price_from != null
-      ? `${a.currency ?? 'USD'} ${Math.round(a.price_from).toLocaleString()}${a.price_unit ? ` ${a.price_unit.toLowerCase()}` : ''}`
+      ? `${a.currency ?? 'USD'} ${Math.round(a.price_from).toLocaleString($localeTag)}${a.price_unit ? ` ${a.price_unit.toLowerCase()}` : ''}`
       : '';
 
   $: inclusions = [...(tour?.tour_inclusions ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
@@ -367,9 +368,9 @@
   $: highlights = tour?.highlights ?? [];
   $: groupSize = tour
     ? tour.group_size_min && tour.group_size_max
-      ? `${tour.group_size_min}–${tour.group_size_max} people`
+      ? $t('tour_page.people_range', { min: tour.group_size_min, max: tour.group_size_max })
       : tour.group_size_max
-        ? `Up to ${tour.group_size_max} people`
+        ? $t('tour_page.people_up_to', { max: tour.group_size_max })
         : tour.group_size ?? ''
     : '';
 
@@ -420,7 +421,7 @@
       const response = await api.tours.get(slug);
       tour = response.data;
     } catch (requestError) {
-      error = requestError instanceof Error ? requestError.message : 'Unable to load tour.';
+      error = requestError instanceof Error ? requestError.message : $t('tour_page.load_failed');
       // A failed refresh keeps the tour already on screen.
       if (!seeded) tour = null;
     } finally {
@@ -457,7 +458,7 @@
   // Linked only when the destination still exists — a tour can point at a deleted one.
   $: destinationHref = (() => {
     const d = tour?.destinations as { slug?: string | null; deleted_at?: string | null } | null | undefined;
-    return d?.slug && !d.deleted_at ? canonicalHref(`/destinations/${d.slug}`) : '';
+    return d?.slug && !d.deleted_at ? $lh(canonicalHref(`/destinations/${d.slug}`)) : '';
   })();
   // The properties this route sleeps at, once each, in the order of the nights.
   $: stayLodges = (() => {
@@ -466,35 +467,35 @@
       .map((day) => day.lodge)
       .filter((lodge): lodge is NonNullable<typeof lodge> => Boolean(lodge?.id && lodge.slug) && !seen.has(lodge!.id) && Boolean(seen.add(lodge!.id)));
   })();
-  $: categoryName = tour?.tour_categories?.name ?? tour?.experience_type ?? 'Private Safari';
+  $: categoryName = tour?.tour_categories?.name ?? tour?.experience_type ?? $t('tour_page.private_safari');
   $: durationText = tour?.duration_days
-    ? `${tour.duration_days} days${tour.duration_nights ? ` / ${tour.duration_nights} nights` : ''}`
-    : 'Tailor-made timing';
-  $: priceText = tour?.price_from ? formatUsd(tour.price_from, $currency) : 'On request';
+    ? `${$t('common.days', { count: tour.duration_days })}${tour.duration_nights ? ` / ${$t('common.nights', { count: tour.duration_nights })}` : ''}`
+    : $t('tour_page.tailor_made_timing');
+  $: priceText = tour?.price_from ? formatUsd(tour.price_from, $currency) : $t('common.on_request');
   $: routeLabel = tour?.start_location || tour?.end_location
-    ? `${tour.start_location ?? destinationName} to ${tour.end_location ?? destinationName}`
-    : `${destinationName} route`;
+    ? $t('tour_page.route_to', { from: tour.start_location ?? destinationName, to: tour.end_location ?? destinationName })
+    : $t('tour_page.route_name', { name: destinationName });
   // Compact trip facts for the overview grid — only the ones we actually have.
   $: tripFacts = [
-    tour?.duration_days ? { icon: CalendarDays, label: 'Duration', value: durationText } : null,
-    groupSize ? { icon: Users, label: 'Group size', value: groupSize } : null,
-    tourTierLabel(tour) ? { icon: Sparkles, label: 'Comfort', value: tourTierLabel(tour) } : null,
-    tour?.difficulty_level ? { icon: Mountain, label: 'Pace', value: `${tour.difficulty_level}` } : null,
-    { icon: Route, label: 'Route', value: routeLabel },
-    tour?.minimum_age ? { icon: Check, label: 'Minimum age', value: `${tour.minimum_age}+` } : null
+    tour?.duration_days ? { icon: CalendarDays, label: $t('common.duration'), value: durationText } : null,
+    groupSize ? { icon: Users, label: $t('tour_page.group_size'), value: groupSize } : null,
+    tourTierLabel(tour) ? { icon: Sparkles, label: $t('common.comfort'), value: tourTierLabel(tour) } : null,
+    tour?.difficulty_level ? { icon: Mountain, label: $t('tour_page.pace'), value: `${tour.difficulty_level}` } : null,
+    { icon: Route, label: $t('tour_page.route'), value: routeLabel },
+    tour?.minimum_age ? { icon: Check, label: $t('tour_page.minimum_age'), value: `${tour.minimum_age}+` } : null
   ].filter(Boolean) as Array<{ icon: typeof CalendarDays; label: string; value: string }>;
 
   $: planningCards = recentPosts.slice(0, 6);
   $: tourNavLinks = [
-    { key: 'overview', label: 'Overview', show: true },
-    { key: 'itinerary', label: 'Day by Day', show: displayDays.length > 0 },
-    { key: 'gallery', label: 'Gallery', show: galleryImages.length > 0 },
-    { key: 'included', label: 'Inclusions', show: inclusions.length > 0 || exclusions.length > 0 },
-    { key: 'pricing', label: 'Prices', show: priceOptions.length > 0 },
-    { key: 'stays', label: 'Where You Stay', show: stayLodges.length > 0 },
-    { key: 'related', label: 'More Trips', show: relatedTours.length > 0 },
-    { key: 'planning', label: 'Journal', show: planningCards.length > 0 },
-    { key: 'faqs', label: 'Good to Know', show: faqs.length > 0 }
+    { key: 'overview', label: $t('common.overview'), show: true },
+    { key: 'itinerary', label: $t('tour_page.tab_day_by_day'), show: displayDays.length > 0 },
+    { key: 'gallery', label: $t('tour_page.tab_gallery'), show: galleryImages.length > 0 },
+    { key: 'included', label: $t('tour_page.tab_inclusions'), show: inclusions.length > 0 || exclusions.length > 0 },
+    { key: 'pricing', label: $t('tour_page.tab_prices'), show: priceOptions.length > 0 },
+    { key: 'stays', label: $t('tour_page.tab_where_you_stay'), show: stayLodges.length > 0 },
+    { key: 'related', label: $t('tour_page.tab_more_trips'), show: relatedTours.length > 0 },
+    { key: 'planning', label: $t('tour_page.tab_journal'), show: planningCards.length > 0 },
+    { key: 'faqs', label: $t('common.good_to_know'), show: faqs.length > 0 }
   ].filter((link) => link.show);
 
   // Sticky scroll-spy tab bar (mirrors the previous behaviour).
@@ -580,11 +581,11 @@
 
 {#if loading}
   <section class="container-shell py-20">
-    <LoadingState message="Loading itinerary..." />
+    <LoadingState message={$t('tour_page.loading')} />
   </section>
 {:else if !tour}
   <section class="container-shell py-20">
-    <ErrorState message={error || 'Tour not found.'} />
+    <ErrorState message={error || $t('tour_page.not_found')} />
   </section>
 {:else}
   <!-- ── Hero ─────────────────────────────────────────────────────────────── -->
@@ -594,8 +595,8 @@
     <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,18,15,0.28)_0%,transparent_32%,transparent_54%,rgba(20,18,15,0.72)_100%)]"></div>
 
     <div class="container-shell relative flex min-h-[78vh] flex-col justify-end pb-11 pt-28 [text-shadow:0_2px_18px_rgba(0,0,0,0.5)] md:pb-16">
-      <a class="mb-8 hidden w-fit items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/60 transition hover:text-emnel-gold md:inline-flex" href="/tours">
-        <ArrowLeft size={15} strokeWidth={2.4} /> Back to itineraries
+      <a class="mb-8 hidden w-fit items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/60 transition hover:text-emnel-gold md:inline-flex" href={$lh('/tours')}>
+        <ArrowLeft size={15} strokeWidth={2.4} /> {$t('tour_page.back_to_itineraries')}
       </a>
 
       <div class="max-w-4xl">
@@ -612,14 +613,14 @@
           <div class="flex items-center gap-3 border-l-2 border-emnel-gold/70 bg-deep-green/45 px-3.5 py-3 backdrop-blur-md">
             <CalendarDays class="shrink-0 text-emnel-gold" size={19} strokeWidth={1.7} />
             <div class="min-w-0">
-              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">Duration</p>
+              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">{$t('common.duration')}</p>
               <p class="truncate text-[13px] font-extrabold text-white">{durationText}</p>
             </div>
           </div>
           <div class="flex items-center gap-3 border-l-2 border-emnel-gold/70 bg-deep-green/45 px-3.5 py-3 backdrop-blur-md">
             <MapPin class="shrink-0 text-emnel-gold" size={19} strokeWidth={1.7} />
             <div class="min-w-0">
-              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">Destination</p>
+              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">{$t('common.destination')}</p>
               {#if destinationHref}
                 <a class="block truncate text-[13px] font-extrabold text-white underline decoration-white/30 underline-offset-4 transition hover:text-emnel-gold" href={destinationHref}>{destinationName}</a>
               {:else}
@@ -630,7 +631,7 @@
           <div class="flex items-center gap-3 border-l-2 border-emnel-gold/70 bg-deep-green/45 px-3.5 py-3 backdrop-blur-md">
             <Wallet class="shrink-0 text-emnel-gold" size={19} strokeWidth={1.7} />
             <div class="min-w-0">
-              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">Starting from</p>
+              <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50">{$t('tour_page.starting_from')}</p>
               <p class="truncate text-[13px] font-extrabold text-white">{priceText}</p>
             </div>
           </div>
@@ -642,7 +643,7 @@
             type="button"
             on:click={() => openPlanner('hero')}
           >
-            Plan this trip <ArrowRight size={16} strokeWidth={2.5} />
+            {$t('cta.plan_this_trip')} <ArrowRight size={16} strokeWidth={2.5} />
           </button>
           {#if waHref}
             <a
@@ -668,7 +669,7 @@
   <div id="tour-tabs" use:stickBelowNav class="sticky top-0 z-30 border-b border-ink/10 bg-canvas/95 backdrop-blur">
     <div class="container-shell flex min-h-[60px] items-center justify-between gap-4">
       <!-- The tabs run the bar's full height and 1px into its border, so the active line covers the border. -->
-      <div class="hide-scroll -mb-px flex min-w-0 flex-1 gap-6 self-stretch overflow-x-auto" role="tablist" aria-label="Itinerary sections">
+      <div class="hide-scroll -mb-px flex min-w-0 flex-1 gap-6 self-stretch overflow-x-auto" role="tablist" aria-label={$t('tour_page.itinerary_sections')}>
         {#each tourNavLinks as link}
           <button
             type="button"
@@ -683,7 +684,7 @@
         {/each}
       </div>
       <button class="hidden h-9 shrink-0 items-center gap-2 bg-deep-green px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-forest md:inline-flex" type="button" on:click={() => openPlanner('tabbar')}>
-        Plan this trip <ArrowRight size={13} />
+        {$t('cta.plan_this_trip')} <ArrowRight size={13} />
       </button>
     </div>
   </div>
@@ -693,8 +694,8 @@
     <main class="min-w-0 space-y-12 md:space-y-16">
       <!-- Overview -->
       <section id="overview" class="scroll-mt-32">
-        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> Overview</span>
-        <h2 class="type-h2 mt-4 text-heading">About this safari</h2>
+        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('common.overview')}</span>
+        <h2 class="type-h2 mt-4 text-heading">{$t('tour_page.about_this_safari')}</h2>
 
         <div class="relative mt-6 max-w-[680px]">
           <div bind:this={overviewEl} class={`overflow-hidden ${overviewExpanded ? '' : 'max-h-[7.25rem]'}`}>
@@ -704,7 +705,7 @@
               <RichText value={tour.short_description} className="text-base leading-[1.75] text-ink/70" />
             {:else}
               <p class="text-base leading-[1.75] text-ink/70">
-                This itinerary is a starting point. The route, pace, lodges, activities and final cost can all be adjusted by the Emnel team around your dates and travel style.
+                {$t('tour_page.overview_fallback')}
               </p>
             {/if}
           </div>
@@ -714,7 +715,7 @@
         </div>
         {#if overviewOverflows}
           <button type="button" class="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-bold uppercase tracking-[0.12em] text-clay transition hover:text-heading" on:click={() => (overviewExpanded = !overviewExpanded)}>
-            {overviewExpanded ? 'Read less' : 'Read more'}
+            {overviewExpanded ? $t('tour_page.read_less') : $t('cta.read_more')}
             <ChevronDown size={14} class={`transition-transform ${overviewExpanded ? 'rotate-180' : ''}`} />
           </button>
         {/if}
@@ -735,7 +736,7 @@
         <!-- Is this the right trip? The tour's "reason to exist" answers, where filled (task list 2.9). -->
         {#if fitRows.length}
           <div class="mt-9">
-            <h3 class="type-h3 text-heading">Is this the right safari for you?</h3>
+            <h3 class="type-h3 text-heading">{$t('tour_page.is_this_right')}</h3>
             <dl class="mt-4 divide-y divide-ink/10 border-y border-ink/10">
               {#each fitRows as row (row.label)}
                 <div class="grid gap-1 py-3.5 sm:grid-cols-[170px_1fr] sm:gap-6">
@@ -749,7 +750,7 @@
 
         {#if highlights.length}
           <div class="mt-9">
-            <h3 class="type-h3 text-heading">Trip highlights</h3>
+            <h3 class="type-h3 text-heading">{$t('tour_page.trip_highlights')}</h3>
             <ul class="mt-4 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
               {#each highlights as h}
                 <li class="flex items-start gap-2.5 text-base leading-[1.75] text-heading">
@@ -762,17 +763,17 @@
         {/if}
 
         <button class="mt-8 inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] text-clay transition hover:text-heading" type="button" on:click={() => openPlanner('overview')}>
-          Customize this route <ArrowRight size={14} />
+          {$t('tour_page.customize_route')} <ArrowRight size={14} />
         </button>
       </section>
 
       <!-- Day by Day -->
       {#if displayDays.length}
         <section id="itinerary" class="scroll-mt-32">
-          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> The route</span>
-          <h2 class="type-h2 mt-4 text-heading">Day by day</h2>
+          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.the_route')}</span>
+          <h2 class="type-h2 mt-4 text-heading">{$t('tour_page.day_by_day')}</h2>
           <p class="mt-4 max-w-[640px] text-base leading-[1.75] text-ink/70">
-            The itinerary stored for this trip. The Emnel team can adjust each day around your dates, lodge preference, flight timing and pace.
+            {$t('tour_page.itinerary_intro')}
           </p>
 
           <div class="mt-8 grid gap-2.5">
@@ -781,7 +782,7 @@
                 <summary class="tour-day-summary flex cursor-pointer list-none items-center gap-4 p-4">
                   <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-deep-green text-[13px] font-bold text-white">{day.day_number}</span>
                   <div class="min-w-0 flex-1">
-                    <p class="eyebrow text-clay">Day {day.day_number}</p>
+                    <p class="eyebrow text-clay">{$t('tour_page.day_n', { n: day.day_number })}</p>
                     <h3 class="type-card mt-0.5 text-heading">{day.title}</h3>
                     {#if day.accommodation || day.meals}
                       <p class="mt-0.5 truncate text-sm leading-[1.6] text-ink/55">{[day.accommodation, day.meals].filter(Boolean).join(' · ')}</p>
@@ -801,13 +802,13 @@
                   {#if day.activities || day.accommodation || day.meals}
                     <ul class="mt-6 grid gap-3 border border-ink/10 bg-savanna/45 p-5">
                       {#if day.activities}
-                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><Compass size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">Activities:</span> {day.activities}</span></li>
+                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><Compass size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">{$t('tour_page.activities')}</span> {day.activities}</span></li>
                       {/if}
                       {#if day.accommodation}
-                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><BedDouble size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">Accommodation:</span> {day.accommodation}</span></li>
+                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><BedDouble size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">{$t('tour_page.accommodation')}</span> {day.accommodation}</span></li>
                       {/if}
                       {#if day.meals}
-                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><Utensils size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">Meals:</span> {day.meals}</span></li>
+                        <li class="flex gap-2.5 text-sm leading-[1.6] text-ink/70"><Utensils size={16} class="mt-0.5 shrink-0 text-clay" /><span><span class="font-semibold text-heading">{$t('tour_page.meals')}</span> {day.meals}</span></li>
                       {/if}
                     </ul>
                   {/if}
@@ -819,7 +820,7 @@
                   {#if dayActivities(day).length}
                     {@const linked = dayActivities(day)}
                     <div class="mt-5">
-                      <p class="eyebrow text-clay">On this day</p>
+                      <p class="eyebrow text-clay">{$t('tour_page.on_this_day')}</p>
                       <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
                         {#each linked as a (a.id)}
                           {@const img = a.hero_image_url || a.image_url}
@@ -865,15 +866,15 @@
 
           {#if tourFlights.length}
             <div class="mt-8 border-t border-ink/10 pt-6">
-              <h3 class="type-card text-heading">Flights in this itinerary</h3>
+              <h3 class="type-card text-heading">{$t('tour_page.flights_in_itinerary')}</h3>
               <ul class="mt-3 grid gap-2">
                 {#each tourFlights as f (f.id)}
                   <li class="text-[15px] leading-[1.6] text-ink/70">
-                    <a class="font-semibold text-forest transition hover:text-heading" href={routePath(f.slug)}>{f.name} flight</a>{#if f.flight_time} · {f.flight_time}{/if}{#if frequencyLabel(f)} · {frequencyLabel(f)}{/if}
+                    <a class="font-semibold text-forest transition hover:text-heading" href={$lh(routePath(f.slug))}>{$t('tour_page.flight_name', { name: f.name })}</a>{#if f.flight_time} · {f.flight_time}{/if}{#if frequencyLabel(f)} · {frequencyLabel(f)}{/if}
                   </li>
                 {/each}
               </ul>
-              <p class="mt-3 text-sm leading-[1.6] text-ink/60">These flights are included in your quote. {FLIGHT_PROMISE}</p>
+              <p class="mt-3 text-sm leading-[1.6] text-ink/60">{$t('tour_page.flights_included')} {$t('flights.promise')}</p>
             </div>
           {/if}
         </section>
@@ -882,8 +883,8 @@
       <!-- Gallery -->
       {#if galleryImages.length}
         <section id="gallery" class="scroll-mt-32">
-          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> From the field</span>
-          <h2 class="type-h2 mt-4 text-heading">A closer look</h2>
+          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.from_the_field')}</span>
+          <h2 class="type-h2 mt-4 text-heading">{$t('tour_page.closer_look')}</h2>
           <div class="mt-8 grid gap-3 sm:grid-cols-2" use:staggeredCardReveal={{ selector: '.tour-gallery-card', y: 16, stagger: 0.05 }}>
             {#each galleryImages as image (image.id)}
               <figure class="tour-gallery-card group overflow-hidden border border-ink/10 bg-surface">
@@ -902,8 +903,8 @@
       <!-- Inclusions -->
       {#if inclusions.length || exclusions.length}
         <section id="included" class="scroll-mt-32">
-          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> What is covered</span>
-          <h2 class="type-h2 mt-4 text-heading">What's included</h2>
+          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.what_is_covered')}</span>
+          <h2 class="type-h2 mt-4 text-heading">{$t('common.whats_included')}</h2>
           <InclusionsGrid included={inclusionTitles} excluded={exclusionTitles} />
         </section>
       {/if}
@@ -911,13 +912,13 @@
       <!-- Prices: one row per comfort level (tours without a price grid) -->
       {#if priceOptions.length && !gridColumns.length}
         <section id="pricing" class="scroll-mt-32">
-          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> Pricing</span>
-          <h2 class="type-h2 mt-4 text-heading">{comfortRows.length > 1 ? 'Prices by comfort level' : 'Tour rates'}</h2>
+          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.pricing')}</span>
+          <h2 class="type-h2 mt-4 text-heading">{comfortRows.length > 1 ? $t('tour_page.prices_by_level') : $t('tour_page.tour_rates')}</h2>
           <p class="mt-4 max-w-[640px] text-base leading-[1.75] text-ink/70">
             {#if comfortRows.length > 1}
-              The same route at every level; what changes is where you stay. Prices are per person, and the Emnel team confirms the final figure for your dates, group size and lodges.
+              {$t('tour_page.pricing_intro_levels')}
             {:else}
-              Indicative rates from the live record. Final pricing is confirmed by the Emnel team around your dates, group size and chosen lodges.
+              {$t('tour_page.pricing_intro_rates')}
             {/if}
           </p>
 
@@ -937,15 +938,15 @@
                   <div class="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-ink/[0.06] pt-4">
                     <dl class="grid grid-cols-2 gap-x-10 sm:gap-x-14">
                       <div>
-                        <dt class="text-xs text-ink/60">Per adult{row.perGroup ? ' (group)' : ''}</dt>
+                        <dt class="text-xs text-ink/60">{$t('tour_page.per_adult')}{row.perGroup ? ` ${$t('tour_page.group_suffix')}` : ''}</dt>
                         <dd class="mt-1.5 font-serif text-[26px] font-light leading-none text-heading [font-variant-numeric:tabular-nums]">
-                          {#if row.adult}{formatUsd(row.adult, $currency)}{:else}<span class="font-sans text-sm text-ink/60">On request</span>{/if}
+                          {#if row.adult}{formatUsd(row.adult, $currency)}{:else}<span class="font-sans text-sm text-ink/60">{$t('common.on_request')}</span>{/if}
                         </dd>
                       </div>
                       <div>
-                        <dt class="text-xs text-ink/60">Per child{row.childNote ? `, ${row.childNote}` : ''}</dt>
+                        <dt class="text-xs text-ink/60">{$t('tour_page.per_child')}{row.childNote ? `, ${row.childNote}` : ''}</dt>
                         <dd class="mt-1.5 font-serif text-[26px] font-light leading-none text-heading [font-variant-numeric:tabular-nums]">
-                          {#if row.child}{formatUsd(row.child, $currency)}{:else}<span class="font-sans text-sm text-ink/60">On request</span>{/if}
+                          {#if row.child}{formatUsd(row.child, $currency)}{:else}<span class="font-sans text-sm text-ink/60">{$t('common.on_request')}</span>{/if}
                         </dd>
                       </div>
                     </dl>
@@ -954,7 +955,7 @@
                       type="button"
                       on:click={() => openPlanner('pricing', { topic: `Comfort level: ${row.title}` })}
                     >
-                      Plan at {row.title} <ArrowRight size={14} />
+                      {$t('tour_page.plan_at', { title: row.title })} <ArrowRight size={14} />
                     </button>
                   </div>
                 </article>
@@ -964,7 +965,7 @@
 
           {#if extraOptions.length}
             <div class="mt-8">
-              <h3 class="text-[15px] font-semibold text-heading">Supplements and offers</h3>
+              <h3 class="text-[15px] font-semibold text-heading">{$t('tour_page.supplements')}</h3>
               <ul class="mt-3 border-t border-ink/[0.08]">
                 {#each extraOptions as option (option.id)}
                   <li class="flex items-start justify-between gap-4 border-b border-ink/[0.08] py-3.5">
@@ -972,7 +973,7 @@
                       <p class="font-medium text-heading">{option.title}</p>
                       <p class="mt-0.5 text-sm leading-[1.6] text-ink/60">{priceTypeLabel(option.price_type)}{option.description ? ` · ${option.description}` : ''}</p>
                     </div>
-                    <p class="shrink-0 font-serif text-[20px] font-light text-heading [font-variant-numeric:tabular-nums]">{option.price ? formatUsd(option.price, $currency) : 'On request'}</p>
+                    <p class="shrink-0 font-serif text-[20px] font-light text-heading [font-variant-numeric:tabular-nums]">{option.price ? formatUsd(option.price, $currency) : $t('common.on_request')}</p>
                   </li>
                 {/each}
               </ul>
@@ -980,7 +981,7 @@
           {/if}
 
           <button class="mt-7 inline-flex h-12 items-center justify-center gap-2 bg-emnel-gold px-6 text-[12px] font-bold uppercase tracking-[0.14em] text-deep-green transition hover:bg-savanna" type="button" on:click={() => openPlanner('pricing')}>
-            Get my exact quote <ArrowRight size={15} />
+            {$t('cta.get_exact_quote')} <ArrowRight size={15} />
           </button>
         </section>
       {/if}
@@ -992,11 +993,11 @@
         {#if gridColumns.length}
           <section class="border border-ink/10 bg-white p-6 sm:p-8">
             <Compass size={28} class="text-clay" strokeWidth={1.3} />
-            <h3 class="type-card mt-5 text-heading">Request this safari</h3>
-            <p class="mt-4 text-base leading-[1.75] text-ink/65">Choose your comfort level and who is travelling, see an estimate, and Nelson replies within 24 hours with your route and exact price.</p>
-            <p class="mt-5 flex items-center gap-2 text-xs text-ink/65"><Check size={14} /> No payment needed to ask</p>
+            <h3 class="type-card mt-5 text-heading">{$t('cta.request_this_safari')}</h3>
+            <p class="mt-4 text-base leading-[1.75] text-ink/65">{$t('tour_page.sidebar_lead')}</p>
+            <p class="mt-5 flex items-center gap-2 text-xs text-ink/65"><Check size={14} /> {$t('tour_page.no_payment_ask')}</p>
             <button class="mt-6 flex min-h-12 w-full items-center justify-center gap-3 bg-deep-green px-4 py-3 text-sm font-semibold text-white hover:bg-forest" type="button" on:click={() => openPlanner('sidebar')}>
-              Plan this trip <ArrowRight size={16} />
+              {$t('cta.plan_this_trip')} <ArrowRight size={16} />
             </button>
           </section>
         {:else}
@@ -1004,7 +1005,7 @@
         {/if}
         {#if waHref}
           <a class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 border border-forest/25 bg-surface text-[12px] font-bold uppercase tracking-[0.12em] text-forest transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
-            <MessageCircle size={15} /> Prefer to talk? WhatsApp
+            <MessageCircle size={15} /> {$t('tour_page.prefer_to_talk')} WhatsApp
           </a>
         {/if}
       </div>
@@ -1015,7 +1016,7 @@
   {#if gridColumns.length}
     <section id="pricing" class="scroll-mt-32 border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
       <div class="container-shell">
-        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> Pricing</span>
+        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.pricing')}</span>
         <TourPriceGrid
           columns={gridColumns}
           note={tour.price_note ?? ''}
@@ -1026,7 +1027,7 @@
         />
         {#if extraOptions.length}
           <div class="mt-10 max-w-[760px]">
-            <h3 class="text-[15px] font-semibold text-heading">Supplements and offers</h3>
+            <h3 class="text-[15px] font-semibold text-heading">{$t('tour_page.supplements')}</h3>
             <ul class="mt-3 border-t border-ink/[0.08]">
               {#each extraOptions as option (option.id)}
                 <li class="flex items-start justify-between gap-4 border-b border-ink/[0.08] py-3.5">
@@ -1034,7 +1035,7 @@
                     <p class="font-medium text-heading">{option.title}</p>
                     <p class="mt-0.5 text-sm leading-[1.6] text-ink/60">{priceTypeLabel(option.price_type)}{option.description ? ` · ${option.description}` : ''}</p>
                   </div>
-                  <p class="shrink-0 font-serif text-[20px] font-light text-heading [font-variant-numeric:tabular-nums]">{option.price ? formatUsd(option.price, $currency) : 'On request'}</p>
+                  <p class="shrink-0 font-serif text-[20px] font-light text-heading [font-variant-numeric:tabular-nums]">{option.price ? formatUsd(option.price, $currency) : $t('common.on_request')}</p>
                 </li>
               {/each}
             </ul>
@@ -1049,9 +1050,9 @@
     <section id="stays" class="scroll-mt-32 border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeader eyebrow="Where you stay" title={stayLodges.length === 1 ? 'The property on this route' : 'The properties on this route'} description="Each night is spent at a property we know personally. Open one to see its rooms, setting and photographs." />
-          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href="/accommodation">
-            All accommodation <ArrowRight size={14} />
+          <SectionHeader eyebrow={$t('tour_page.where_you_stay')} title={stayLodges.length === 1 ? $t('tour_page.property_on_route') : $t('tour_page.properties_on_route')} description={$t('tour_page.stays_description')} />
+          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href={$lh('/accommodation')}>
+            {$t('nav.all_accommodation')} <ArrowRight size={14} />
           </a>
         </div>
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -1068,9 +1069,9 @@
     <section id="reviews" class="scroll-mt-32 border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
       <div class="container-shell">
         <SectionHeader
-          eyebrow={reviews.length ? 'Guest reviews' : 'Your specialist'}
-          title={reviews.length ? 'What guests said about this safari' : 'The person who plans your trip'}
-          description={reviews.length ? 'From guests who travelled this route with us.' : ''}
+          eyebrow={reviews.length ? $t('tour_page.guest_reviews') : $t('tour_page.your_specialist')}
+          title={reviews.length ? $t('tour_page.guests_said') : $t('tour_page.person_who_plans')}
+          description={reviews.length ? $t('tour_page.from_guests') : ''}
         />
         <div class="mt-10 grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
           {#each reviews as testimonial (testimonial.id)}<TestimonialCard {testimonial} />{/each}
@@ -1085,9 +1086,9 @@
     <section id="related" class="scroll-mt-32 border-t border-ink/[0.07] bg-savanna/30 py-14 md:py-20">
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeader eyebrow="You might also like" title="More itineraries" description="Other private routes you can compare and combine." />
-          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href="/tours">
-            Browse all tours <ArrowRight size={14} />
+          <SectionHeader eyebrow={$t('tour_page.you_might_like')} title={$t('tour_page.more_itineraries')} description={$t('tour_page.more_itineraries_desc')} />
+          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href={$lh('/tours')}>
+            {$t('tour_page.browse_all_tours')} <ArrowRight size={14} />
           </a>
         </div>
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ selector: '.related-tour-card', y: 16, stagger: 0.06 }}>
@@ -1106,9 +1107,9 @@
     <section id="planning" class="scroll-mt-32 py-14 md:py-20">
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeader eyebrow="Stories & guides" title="From the journal" description="Read up on the region before you enquire." />
-          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href="/blog">
-            Read the blog <ArrowRight size={14} />
+          <SectionHeader eyebrow={$t('tour_page.stories_guides')} title={$t('tour_page.from_the_journal')} description={$t('tour_page.journal_desc')} />
+          <a class="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:text-emnel-gold" href={$lh('/blog')}>
+            {$t('tour_page.read_blog')} <ArrowRight size={14} />
           </a>
         </div>
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ selector: '.planning-card', y: 16, stagger: 0.05 }}>
@@ -1127,8 +1128,8 @@
     <section id="faqs" class="scroll-mt-32 border-t border-ink/10 bg-savanna/25 py-14 md:py-20">
       <div class="container-shell">
         <div class="mx-auto max-w-4xl">
-          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> Good to know</span>
-          <h2 class="type-h2 mt-4 text-heading">Frequently asked questions</h2>
+          <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('common.good_to_know')}</span>
+          <h2 class="type-h2 mt-4 text-heading">{$t('tour_page.faq_title')}</h2>
 
           <ol class="relative mt-10">
             {#each faqs as faq, i (faq.id)}
@@ -1154,20 +1155,20 @@
   <section class="border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
     <div class="container-shell grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
       <div>
-        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> Ask for this route</span>
+        <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.ask_for_route')}</span>
         <h2 class="type-h2 mt-4 text-heading">
-          Tell us what you're imagining and we'll build it around you.
+          {$t('tour_page.tell_us')}
         </h2>
         <p class="mt-5 max-w-[540px] text-base leading-[1.75] text-ink/68">
-          No payment is required to start. Share your email for the full itinerary{#if waHref}, or speak directly on WhatsApp for a faster answer{/if}.
+          {#if waHref}{$t('tour_page.enquiry_lead_wa')}{:else}{$t('tour_page.enquiry_lead')}{/if}
         </p>
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
           <button class="inline-flex h-[52px] items-center justify-center gap-3 bg-emnel-gold px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-deep-green transition hover:bg-savanna" type="button" on:click={() => openPlanner('enquiry')}>
-            Start a conversation <ArrowRight size={16} />
+            {$t('cta.start_conversation')} <ArrowRight size={16} />
           </button>
           {#if waHref}
             <a class="inline-flex h-[52px] items-center justify-center gap-3 border border-ink/20 px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-heading transition hover:border-emnel-gold hover:text-emnel-gold" href={waHref} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={16} /> WhatsApp us
+              <MessageCircle size={16} /> {$t('tour_page.whatsapp_us')}
             </a>
           {/if}
         </div>
@@ -1182,11 +1183,11 @@
   <div class="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-surface px-4 py-3 shadow-[0_-6px_20px_rgba(28,26,22,0.1)] lg:hidden" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));">
     <div class="flex items-center gap-3">
       <div class="min-w-0 flex-1">
-        <p class="truncate text-[13px] font-bold text-heading">{priceText === 'On request' ? 'Price on request' : `From ${priceText}`}</p>
+        <p class="truncate text-[13px] font-bold text-heading">{priceText === $t('common.on_request') ? $t('tour_page.price_on_request') : $t('tour_page.from_price', { price: priceText })}</p>
         <p class="truncate text-[11.5px] text-ink/55">{durationText} · {destinationName}</p>
       </div>
       <button class="inline-flex h-11 shrink-0 items-center gap-2 bg-emnel-gold px-5 text-[12px] font-bold uppercase tracking-[0.12em] text-deep-green transition hover:bg-savanna" type="button" on:click={() => openPlanner('mobile-bar')}>
-        Plan this trip <ArrowRight size={14} />
+        {$t('cta.plan_this_trip')} <ArrowRight size={14} />
       </button>
     </div>
   </div>

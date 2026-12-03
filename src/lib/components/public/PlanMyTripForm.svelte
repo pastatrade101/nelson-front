@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount, tick } from 'svelte';
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -9,7 +10,7 @@
   import { shortlist } from '$lib/shortlist';
   import { newIdempotencyKey } from '$lib/idempotency';
   import { trackEvent } from '$lib/analytics';
-  import { STEPS, SAFARI_TYPES, BUDGETS, CUSTOM_BUDGET, MAX_DAYS, emptyDraft, applyEntry, validateStep, localToday, briefRows, recommendations, submission, readDraft, type PlannerCatalog, type Entry, type PlannerDraft } from '$lib/tripPlanner';
+  import { STEPS, stepLabel, safariTypeOptions, budgetLabel, budgetStays, BUDGETS, CUSTOM_BUDGET, MAX_DAYS, emptyDraft, applyEntry, validateStep, localToday, briefRows, recommendations, submission, readDraft, type PlannerCatalog, type Entry, type PlannerDraft } from '$lib/tripPlanner';
   import PlannerChoices from './PlannerChoices.svelte';
   import WhatsAppCta from './WhatsAppCta.svelte';
   import { publicSettings, settingText } from '$lib/settings';
@@ -21,8 +22,8 @@
   export let onClose: (() => void) | null = null;
   const STORAGE = 'emnel_trip_planner_v3';
   const LAST = STEPS.length - 1;
-  const headings = ['What kind of safari would you like?', 'Who’s travelling, and for how long?', 'Your budget and accommodation.', 'Where should we send your quote?'];
-  const intros = ['Choose the trip closest to what you have in mind. We’ll shape the route around you.', 'A rough idea is fine. Your specialist can adjust everything with you later.', 'Indicative prices per person sharing, per night. A guide to plan with, not a quote.', 'A local specialist will reply with a tailored itinerary and price.'];
+  $: headings = [0, 1, 2, 3].map((n) => $t(`planner_form.heading_${n}`));
+  $: intros = [0, 1, 2, 3].map((n) => $t(`planner_form.intro_${n}`));
   let d: PlannerDraft = applyEntry(emptyDraft(), entry, catalog);
   let entries: Entry[] = [entry];
   let savedTrips: unknown[] = [];
@@ -48,7 +49,7 @@
         if (pending) step = LAST;
         if (!pending && !entries.some((e) => e.url === entry.url)) { d = applyEntry(d, entry, catalog); entries = [...entries, entry]; }
       }
-    } catch { storageWarning = 'This browser cannot save a draft. Keep this tab open until your request is confirmed.'; }
+    } catch { storageWarning = $t('planner_form.storage_unsupported'); }
     if (!pending) savedTrips = [...savedTrips, ...$shortlist.filter((item) => !savedTrips.some((existing) => (existing as { slug?: string }).slug === item.slug))];
     mounted = true; trackEvent('plan_my_trip_opened');
     return () => media.removeEventListener('change', motion);
@@ -57,12 +58,12 @@
   $: if (mounted && !bookingCode) persist(d, entries, savedTrips, step, key, pending);
   function persist(draft: PlannerDraft, entryPoints: Entry[], saved: unknown[], active: number, attempt: string, request: typeof pending) {
     try { sessionStorage.setItem(STORAGE, JSON.stringify({ v: 3, at: Date.now(), draft, entries: entryPoints, savedTrips: saved, step: active, key: attempt, pending: request })); }
-    catch { storageWarning = 'Draft saving is unavailable. Keep this tab open, or download your brief before leaving.'; }
+    catch { storageWarning = $t('planner_form.storage_unavailable'); }
   }
   $: rows = briefRows(d);
   $: picks = recommendations(d, catalog.tours, [...entries].reverse().find((e) => e.tour)?.tour?.id);
-  $: contextLabels = [...new Set(entries.flatMap((e) => [e.tour?.title || (e.params.tour?.length ? `Tour: ${e.params.tour.join(', ')}` : ''), e.lodge?.name || (e.params.lodge?.length ? `Stay: ${e.params.lodge.join(', ')}` : ''), ...(e.params.topic || []), ...(e.params.place || [])]).filter(Boolean))];
-  $: monthHint = d.month && !d.startDate ? rows.find(([label]) => label === 'Preferred start')?.[1] : '';
+  $: contextLabels = [...new Set(entries.flatMap((e) => [e.tour?.title || (e.params.tour?.length ? $t('planner_form.tour_prefix', { name: e.params.tour.join(', ') }) : ''), e.lodge?.name || (e.params.lodge?.length ? $t('planner_form.stay_prefix', { name: e.params.lodge.join(', ') }) : ''), ...(e.params.topic || []), ...(e.params.place || [])]).filter(Boolean))];
+  $: monthHint = d.month && !d.startDate ? rows[2]?.[1] : '';
   async function chooseBudget(tier: string) {
     d = { ...d, budgetTier: tier };
     if (tier === CUSTOM_BUDGET) { await tick(); budgetInput?.focus(); }
@@ -80,7 +81,7 @@
     preparedFor: d.fullName.trim(),
     rows,
     startingPoints: contextLabels,
-    details: [['Name', d.fullName], ['Email', d.email], ['WhatsApp', d.phone || 'Not provided']],
+    details: [[$t('form.name'), d.fullName], [$t('form.email'), d.email], ['WhatsApp', d.phone || $t('planner_form.not_provided')]],
     specialRequests: '',
     notes: d.notes,
     contact: {
@@ -98,7 +99,7 @@
       await downloadTripBriefPdf({ ...brief, logo: logo?.dataUrl ?? null, logoRatio: logo?.ratio }, `emnel-trip-brief-${brief.reference || 'draft'}.pdf`);
       trackEvent('cta_click', { cta_name: 'download_trip_brief', cta_location: 'plan_my_trip_confirmation' });
     } catch {
-      submitError = 'We could not create the PDF just now. Your request is saved; please try again in a moment.';
+      submitError = $t('planner_form.pdf_error');
     } finally {
       downloading = false;
     }
@@ -115,7 +116,7 @@
     try {
       const response = await api.bookings.create(pending, controller.signal);
       const code = (response.data as { booking_code?: string } | null)?.booking_code;
-      if (!code) throw new Error('We could not verify a saved request. Your answers are still here; please retry.');
+      if (!code) throw new Error($t('planner_form.err_unverified'));
       bookingCode = code; sentBrief = briefData(); pending = null;
       try { sessionStorage.removeItem(STORAGE); } catch { /* Confirmation remains visible if storage is disabled. */ }
       trackEvent('plan_my_trip_submitted', { transaction_id: code, lead_type: 'trip_planner' }); await tick(); document.getElementById('planner-confirmation')?.focus();
@@ -123,7 +124,7 @@
       // A validation rejection is definitely not saved. An uncertain network/5xx
       // result stays frozen, so retry always resends the identical payload/key.
       if (error instanceof ApiRequestError && [400, 422].includes(error.status)) { pending = null; key = newIdempotencyKey(); }
-      submitError = controller.signal.aborted ? 'The connection took too long. Your answers are safe here; retry to confirm delivery.' : error instanceof Error ? error.message : 'We could not confirm your request. Please retry.';
+      submitError = controller.signal.aborted ? $t('planner_form.err_timeout') : error instanceof Error ? error.message : $t('planner_form.err_unconfirmed');
       trackEvent('form_submit_error', { form_name: 'trip_planner', error_type: 'submission' });
     }
     finally { window.clearTimeout(timeout); busy = false; }
@@ -132,87 +133,87 @@
 </script>
 
 {#if variant === 'modal'}
-  <div class="modal-bar"><p class="eyebrow">Free safari quote</p>{#if onClose}<button type="button" class="modal-close" aria-label="Close" on:click={onClose}><X size={20} /></button>{/if}</div>
+  <div class="modal-bar"><p class="eyebrow">{$t('planner_form.free_quote')}</p>{#if onClose}<button type="button" class="modal-close" aria-label={$t('a11y.close')} on:click={onClose}><X size={20} /></button>{/if}</div>
 {/if}
 {#if bookingCode}
   <div class="confirmation" class:in-modal={variant === 'modal'} id="planner-confirmation" tabindex="-1">
-    <CheckCircle2 size={42} strokeWidth={1.3} /><p class="eyebrow">Your quote request is saved</p><h2 class="type-h2">Now, let’s make it yours.</h2>
-    <p>Thank you, {d.fullName.trim().split(' ')[0]}. Your request is with Emnel’s team. We’ll reply to {d.email.trim()}{d.phone.trim() ? ' or on WhatsApp' : ''} with a tailored itinerary and price.</p>
-    <div class="reference"><span>Your reference</span><strong>{bookingCode}</strong><button type="button" on:click={copyCode}>{copied ? 'Copied' : 'Copy reference'}</button></div>
-    <p class="fine">This is a free quote request, not a booking. No payment has been taken and there is no obligation to book.</p>
-    <div class="success-actions"><button type="button" class="primary" on:click={downloadBrief} disabled={downloading} aria-busy={downloading}><Download size={16} /> {downloading ? 'Preparing your PDF…' : 'Download your brief (PDF)'}</button><WhatsAppCta message={`Hello Emnel Adventures, I requested a quote, reference ${bookingCode}. My name is ${d.fullName.trim()}.`} label="Continue on WhatsApp" /></div>
+    <CheckCircle2 size={42} strokeWidth={1.3} /><p class="eyebrow">{$t('planner_form.saved_eyebrow')}</p><h2 class="type-h2">{$t('planner_form.now_make_yours')}</h2>
+    <p>{$t(d.phone.trim() ? 'planner_form.confirm_body_whatsapp' : 'planner_form.confirm_body', { name: d.fullName.trim().split(' ')[0], email: d.email.trim() })}</p>
+    <div class="reference"><span>{$t('common.your_reference')}</span><strong>{bookingCode}</strong><button type="button" on:click={copyCode}>{copied ? $t('planner_form.copied') : $t('planner_form.copy_reference')}</button></div>
+    <p class="fine">{$t('planner_form.free_note')}</p>
+    <div class="success-actions"><button type="button" class="primary" on:click={downloadBrief} disabled={downloading} aria-busy={downloading}><Download size={16} /> {downloading ? $t('planner_form.preparing_pdf') : $t('planner_form.download_brief')}</button><WhatsAppCta message={`Hello Emnel Adventures, I requested a quote, reference ${bookingCode}. My name is ${d.fullName.trim()}.`} label={$t('planner_form.continue_wa')} /></div>
     {#if submitError}<p class="fine" role="alert">{submitError}</p>{/if}
-    <a class="text-link" href="/tours">Explore more journeys <ArrowRight size={15} /></a>
+    <a class="text-link" href={$lh('/tours')}>{$t('planner_form.explore_more')} <ArrowRight size={15} /></a>
   </div>
 {:else}
   <div class="planner-layout" class:modal={variant === 'modal'}>
     <div class="planner-main">
       <!-- Phones show the first word of each step ("Contact"), so all four fit on one line. -->
-      <nav aria-label="Quote request steps" class="progress-nav">{#each STEPS as label, index}<button type="button" class:complete={index < step} class:active={index === step} aria-current={index === step ? 'step' : undefined} aria-label={`Step ${index + 1}: ${label}`} disabled={index > furthest || !!pending || busy} on:click={() => move(index)}><span class="progress-line"></span><span class="step-label">{label.split(' ')[0]}<span class="label-rest">{label.includes(' ') ? ` ${label.split(' ').slice(1).join(' ')}` : ''}</span></span></button>{/each}</nav>
+      <nav aria-label={$t('planner_form.steps_aria')} class="progress-nav">{#each STEPS as _step, index}{@const label = stepLabel(index)}<button type="button" class:complete={index < step} class:active={index === step} aria-current={index === step ? 'step' : undefined} aria-label={$t('planner_form.step_aria', { n: index + 1, label })} disabled={index > furthest || !!pending || busy} on:click={() => move(index)}><span class="progress-line"></span><span class="step-label">{label.split(' ')[0]}<span class="label-rest">{label.includes(' ') ? ` ${label.split(' ').slice(1).join(' ')}` : ''}</span></span></button>{/each}</nav>
       <div class="form-body">
-        {#if restored}<p class="draft-note"><Check size={14} /> Your answers are back. Continue where you left off.</p>{/if}
+        {#if restored}<p class="draft-note"><Check size={14} /> {$t('planner_form.answers_back')}</p>{/if}
         {#if storageWarning}<p class="warning" role="status">{storageWarning}</p>{/if}
-        <div class="step-meta eyebrow"><span>Step {step + 1} of {STEPS.length}</span><span>{STEPS[step]}</span></div>
+        <div class="step-meta eyebrow"><span>{$t('planner_form.step_of', { n: step + 1, total: STEPS.length })}</span><span>{stepLabel(step)}</span></div>
         {#key step}
           <div in:fly={{ x: reducedMotion ? 0 : direction * 16, duration: reducedMotion ? 0 : 260, easing: cubicOut }}>
             <h2 class="type-h2" bind:this={heading} tabindex="-1">{headings[step]}</h2><p class="intro">{intros[step]}</p>
-            {#if errors.length}<div class="error-box" role="alert" tabindex="-1" bind:this={errorsEl}><strong>A little more detail, please</strong><ul>{#each errors as error}<li>{error}</li>{/each}</ul></div>{/if}
-            <fieldset disabled={busy || !!pending} class="step-fields"><legend class="sr-only">{STEPS[step]}</legend>
+            {#if errors.length}<div class="error-box" role="alert" tabindex="-1" bind:this={errorsEl}><strong>{$t('planner_form.error_title')}</strong><ul>{#each errors as error}<li>{error}</li>{/each}</ul></div>{/if}
+            <fieldset disabled={busy || !!pending} class="step-fields"><legend class="sr-only">{stepLabel(step)}</legend>
               {#if step === 0}
-                <PlannerChoices options={SAFARI_TYPES} selected={[d.safariType]} on:choose={(e) => d.safariType = e.detail} />
+                <PlannerChoices options={safariTypeOptions()} selected={[d.safariType]} on:choose={(e) => d.safariType = e.detail} />
               {:else if step === 1}
                 <div class="fields two">
-                  <label>How many days would you like to spend?<input type="number" min="1" max={MAX_DAYS} step="1" inputmode="numeric" placeholder="For example, 7" value={d.days} on:input={(e) => d.days = e.currentTarget.value} /></label>
-                  <label>Preferred start date <span class="inline-note">Optional</span><input type="date" min={localToday()} bind:value={d.startDate} />{#if monthHint}<span>You mentioned {monthHint.replace(/^Around /, '')}. Pick a day, or leave it blank.</span>{/if}</label>
-                  <label>Number of adults<input type="number" min="1" max="100" step="1" inputmode="numeric" value={d.adults} on:input={(e) => d.adults = Number(e.currentTarget.value)} /></label>
-                  <label>Number of children<input type="number" min="0" max="50" step="1" inputmode="numeric" value={d.children} on:input={(e) => d.children = Number(e.currentTarget.value)} /></label>
+                  <label>{$t('planner_form.days_question')}<input type="number" min="1" max={MAX_DAYS} step="1" inputmode="numeric" placeholder={$t('planner_form.days_placeholder')} value={d.days} on:input={(e) => d.days = e.currentTarget.value} /></label>
+                  <label>{$t('planner_form.start_date')} <span class="inline-note">{$t('form.optional')}</span><input type="date" min={localToday()} bind:value={d.startDate} />{#if monthHint}<span>{$t('planner_form.month_hint', { month: monthHint.replace(/^Around /, '') })}</span>{/if}</label>
+                  <label>{$t('planner_form.adults_number')}<input type="number" min="1" max="100" step="1" inputmode="numeric" value={d.adults} on:input={(e) => d.adults = Number(e.currentTarget.value)} /></label>
+                  <label>{$t('planner_form.children_number')}<input type="number" min="0" max="50" step="1" inputmode="numeric" value={d.children} on:input={(e) => d.children = Number(e.currentTarget.value)} /></label>
                 </div>
               {:else if step === 2}
-                <div class="budgets" role="group" aria-label="Indicative budget and accommodation">
+                <div class="budgets" role="group" aria-label={$t('planner_form.budget_aria')}>
                   {#each BUDGETS as tier}
                     <button type="button" class="budget" class:chosen={d.budgetTier === tier.key} aria-pressed={d.budgetTier === tier.key} on:click={() => chooseBudget(tier.key)}>
                       <span class="check" aria-hidden="true">{#if d.budgetTier === tier.key}<Check size={14} />{/if}</span>
-                      <span class="budget-text"><strong>{tier.label}</strong><small>Safari with {tier.stays}</small></span>
-                      <span class="budget-price"><strong>{tier.price}</strong><small>per person sharing, per night</small></span>
+                      <span class="budget-text"><strong>{budgetLabel(tier.key)}</strong><small>{$t('planner_form.safari_with', { stays: budgetStays(tier.key) })}</small></span>
+                      <span class="budget-price"><strong>{tier.price}</strong><small>{$t('planner_form.per_sharing_night')}</small></span>
                     </button>
                   {/each}
                   <button type="button" class="budget" class:chosen={d.budgetTier === CUSTOM_BUDGET} aria-pressed={d.budgetTier === CUSTOM_BUDGET} on:click={() => chooseBudget(CUSTOM_BUDGET)}>
                     <span class="check" aria-hidden="true">{#if d.budgetTier === CUSTOM_BUDGET}<Check size={14} />{/if}</span>
-                    <span class="budget-text"><strong>My own budget</strong><small>Give us your budget for the whole trip and we’ll work around it to deliver an exceptional experience.</small></span>
+                    <span class="budget-text"><strong>{$t('planner_form.own_budget')}</strong><small>{$t('planner_form.own_budget_text')}</small></span>
                   </button>
                 </div>
                 {#if d.budgetTier === CUSTOM_BUDGET}
-                  <div class="field-section"><label for="planner-budget">Your budget for the whole trip</label>
-                    <div class="affix"><span aria-hidden="true">US$</span><input id="planner-budget" bind:this={budgetInput} type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="For example, 5000" aria-describedby="planner-budget-unit" value={d.budget} on:input={(e) => d.budget = e.currentTarget.value} /><span id="planner-budget-unit">per person</span></div>
+                  <div class="field-section"><label for="planner-budget">{$t('planner_form.budget_whole_trip')}</label>
+                    <div class="affix"><span aria-hidden="true">US$</span><input id="planner-budget" bind:this={budgetInput} type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder={$t('planner_form.budget_placeholder')} aria-describedby="planner-budget-unit" value={d.budget} on:input={(e) => d.budget = e.currentTarget.value} /><span id="planner-budget-unit">{$t('common.per_person')}</span></div>
                   </div>
                 {/if}
               {:else}
                 <div class="fields two">
-                  <label>Full name<input autocomplete="name" bind:value={d.fullName} /></label>
-                  <label>Email address<input type="email" autocomplete="email" bind:value={d.email} /></label>
-                  <label class="span-2">WhatsApp phone number <span class="inline-note">Optional</span><input type="tel" autocomplete="tel" placeholder="Include the country code, e.g. +44 7700 900123" bind:value={d.phone} /></label>
-                  <label class="span-2">Additional requests or questions <span class="inline-note">Optional</span><textarea rows="4" bind:value={d.notes} placeholder="Parks you’d love to see, a special occasion, anything we should know"></textarea></label>
+                  <label>{$t('planner_form.full_name')}<input autocomplete="name" bind:value={d.fullName} /></label>
+                  <label>{$t('planner_form.email_address')}<input type="email" autocomplete="email" bind:value={d.email} /></label>
+                  <label class="span-2">{$t('planner_form.whatsapp_phone')} <span class="inline-note">{$t('form.optional')}</span><input type="tel" autocomplete="tel" placeholder={$t('planner_form.phone_placeholder')} bind:value={d.phone} /></label>
+                  <label class="span-2">{$t('planner_form.notes_label')} <span class="inline-note">{$t('form.optional')}</span><textarea rows="4" bind:value={d.notes} placeholder={$t('planner_form.notes_placeholder')}></textarea></label>
                 </div>
                 <div class="honeypot" aria-hidden="true"><label>Company<input tabindex="-1" autocomplete="off" bind:value={hp} /></label></div>
               {/if}
             </fieldset>
           </div>
         {/key}
-        {#if pending && !busy}<div class="warning" role="status">Your answers are kept unchanged while we confirm delivery. Retrying uses the same request reference, so a lost connection won’t create another request.</div>{/if}
-        {#if submitError}<div class="error-box" role="alert">{submitError}<p>Your answers have not been cleared. Retry below, or download your brief to keep a copy.</p><button type="button" class="text-link" on:click={downloadBrief}><Download size={14} /> Download brief</button></div>{/if}
-        <div class="step-footer"><button class="back" type="button" disabled={step === 0 || busy || !!pending} on:click={() => move(step - 1)}><ArrowLeft size={16} /> Back</button>{#if step < LAST}<button type="button" class="primary" on:click={() => move(step + 1)}>Continue <ArrowRight size={17} /></button>{:else}<button type="button" class="primary" disabled={busy} on:click={submit}>{#if busy}Sending your request…{:else if pending}<RotateCcw size={16} /> Retry safely{:else}Request my free quote <ArrowRight size={16} />{/if}</button>{/if}</div>
+        {#if pending && !busy}<div class="warning" role="status">{$t('planner_form.pending_note')}</div>{/if}
+        {#if submitError}<div class="error-box" role="alert">{submitError}<p>{$t('planner_form.kept_note')}</p><button type="button" class="text-link" on:click={downloadBrief}><Download size={14} /> {$t('planner_form.download_brief_short')}</button></div>{/if}
+        <div class="step-footer"><button class="back" type="button" disabled={step === 0 || busy || !!pending} on:click={() => move(step - 1)}><ArrowLeft size={16} /> {$t('cta.back')}</button>{#if step < LAST}<button type="button" class="primary" on:click={() => move(step + 1)}>{$t('planner_form.continue')} <ArrowRight size={17} /></button>{:else}<button type="button" class="primary" disabled={busy} on:click={submit}>{#if busy}{$t('planner_form.sending')}{:else if pending}<RotateCcw size={16} /> {$t('planner_form.retry')}{:else}{$t('planner_form.request_quote')} <ArrowRight size={16} />{/if}</button>{/if}</div>
         {#if step === LAST}
-          <p class="disclaimer">Requesting a quote is free and there is no obligation to book.</p>
-          <p class="privacy-note"><ShieldCheck size={14} /><span>We use your details only to reply to this request, never for marketing. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></span></p>
+          <p class="disclaimer">{$t('planner_form.disclaimer')}</p>
+          <p class="privacy-note"><ShieldCheck size={14} /><span>{$t('planner_form.privacy_note')} <a href={$lh('/privacy')} target="_blank" rel="noopener">{$t('nav.privacy_policy')}</a></span></p>
         {:else}
-          <p class="privacy-note"><ShieldCheck size={14} /><span>Free quote, no obligation. Your answers stay in this browser tab for up to 24 hours.</span></p>
+          <p class="privacy-note"><ShieldCheck size={14} /><span>{$t('planner_form.free_no_obligation')}</span></p>
         {/if}
       </div>
     </div>
     {#if variant === 'page'}
-    <aside class="sidebar" aria-label="Your safari so far">
-      <div class="trip-summary"><div class="summary-top eyebrow"><Compass size={25} strokeWidth={1.2} /><span>Made around you</span></div><h2 class="type-h2">Your safari so far.</h2><p>A starting point, not a fixed itinerary.</p><dl>{#each rows as [label, value]}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}</dl>{#if contextLabels.length}<div class="context-tags">{#each contextLabels as label}<span>{label}</span>{/each}</div>{/if}<div class="summary-bottom"><ShieldCheck size={18} /><span>A local specialist will review your route, stays and practical details.</span></div></div>
-      {#if step > 0 && picks.length}<div class="suggestions"><p class="eyebrow">Ideas from our collection</p><p class="fine">Starting points, not availability or price guarantees.</p>{#each picks as pick}<a href={`/tours/${pick.tour.slug}`} target="_blank" rel="noopener">{#if pick.tour.main_image_url}<img src={pick.tour.main_image_url} alt="" loading="lazy" />{/if}<span><small>{pick.tour.duration_days} days{pick.reason ? ` · ${pick.reason}` : ''}</small><strong>{pick.tour.title}</strong><span>Explore itinerary ↗</span></span></a>{/each}</div>{/if}
+    <aside class="sidebar" aria-label={$t('planner_form.sidebar_aria')}>
+      <div class="trip-summary"><div class="summary-top eyebrow"><Compass size={25} strokeWidth={1.2} /><span>{$t('planner_form.made_around')}</span></div><h2 class="type-h2">{$t('planner_form.so_far')}</h2><p>{$t('planner_form.starting_point')}</p><dl>{#each rows as [label, value]}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}</dl>{#if contextLabels.length}<div class="context-tags">{#each contextLabels as label}<span>{label}</span>{/each}</div>{/if}<div class="summary-bottom"><ShieldCheck size={18} /><span>{$t('planner_form.specialist_review')}</span></div></div>
+      {#if step > 0 && picks.length}<div class="suggestions"><p class="eyebrow">{$t('planner_form.ideas')}</p><p class="fine">{$t('planner_form.ideas_note')}</p>{#each picks as pick}<a href={$lh(`/tours/${pick.tour.slug}`)} target="_blank" rel="noopener">{#if pick.tour.main_image_url}<img src={pick.tour.main_image_url} alt="" loading="lazy" />{/if}<span><small>{$t('common.days', { count: pick.tour.duration_days })}{pick.reason ? ` · ${pick.reason}` : ''}</small><strong>{pick.tour.title}</strong><span>{$t('planner_form.explore_itinerary')}</span></span></a>{/each}</div>{/if}
     </aside>
     {/if}
   </div>

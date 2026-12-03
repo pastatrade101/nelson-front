@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   import { inlineRichText } from '$lib/richtext';
   /**
    * Draws a travel style's sections. Every layout decision lives here; the CMS
@@ -75,7 +76,7 @@
     const groups = new Map<string, typeof items>();
     const hasTopics = items.some((item) => item.topic);
     for (const item of items) {
-      const topic = item.topic || (hasTopics ? 'Other questions' : '');
+      const topic = item.topic || (hasTopics ? $t('style_sections.other_questions') : '');
       groups.set(topic, [...(groups.get(topic) ?? []), item]);
     }
     return [...groups].map(([topic, questions]) => ({ topic, questions }));
@@ -102,10 +103,10 @@
         seed={s.id}
         title={s.title}
         subtitle={s.subtitle}
-        primaryLabel={s.label || 'Plan this trip'}
-        primaryHref={s.href || planHref}
-        secondaryLabel={s.final ? 'Browse itineraries' : ''}
-        secondaryHref={s.final ? toursHref : ''}
+        primaryLabel={s.label || $t('cta.plan_this_trip')}
+        primaryHref={s.href || $lh(planHref)}
+        secondaryLabel={s.final ? $t('style_sections.browse_itineraries') : ''}
+        secondaryHref={s.final ? $lh(toursHref) : ''}
         points={s.points}
       />
     </div>
@@ -119,7 +120,7 @@
           <!-- Opening read: heading and pull quote on the left, body on the right. -->
           <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
             <div class="lg:col-span-5">
-              {@render heading(s.eyebrow || 'Overview', s.title)}
+              {@render heading(s.eyebrow || $t('common.overview'), s.title)}
               {#if p.callout}
                 <p class="mt-8 border-l-2 border-emnel-gold bg-linen/60 p-6 font-serif text-lg font-light italic leading-[1.6] text-heading md:text-xl md:leading-[1.6]">
                   {p.callout}
@@ -279,7 +280,7 @@
                   <h3 class="type-h3 text-heading">{stay.title}</h3>
                   {#if stay.bestFor}
                     <p class="mt-4 text-base leading-[1.75] text-ink/80">
-                      <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-clay">Best for</span><span class="rich-inline">{@html inlineRichText(stay.bestFor)}</span>
+                      <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-clay">{$t('common.best_for')}</span><span class="rich-inline">{@html inlineRichText(stay.bestFor)}</span>
                     </p>
                   {/if}
                   {#each stay.body as para, k (k)}
@@ -356,11 +357,11 @@
       <!-- ── Included / not included ────────────────────────────────────── -->
       {:else if s.kind === 'inclusions'}
         <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
-          <div class="lg:col-span-4">{@render heading(s.eyebrow, s.title || "What's included")}</div>
+          <div class="lg:col-span-4">{@render heading(s.eyebrow, s.title || $t('common.whats_included'))}</div>
           <div class="grid gap-4 sm:grid-cols-2 lg:col-span-8">
             {#if s.included.length}
               <div class="min-w-0 border border-deep-green/15 bg-deep-green/[0.035] p-5 md:p-7">
-                <p class="eyebrow text-heading">Included</p>
+                <p class="eyebrow text-heading">{$t('common.included')}</p>
                 <ul class="mt-5 divide-y divide-ink/10 border-t border-ink/10">
                   {#each s.included as item, k (k)}
                     <li class="flex gap-3 py-3 text-base leading-[1.75] text-ink/75"><Check class="mt-1 h-4 w-4 shrink-0 text-clay" strokeWidth={2.4} />{item}</li>
@@ -370,7 +371,7 @@
             {/if}
             {#if s.excluded.length}
               <div class="min-w-0 border border-ink/10 bg-linen/50 p-5 md:p-7">
-                <p class="eyebrow text-ink/75">Not included</p>
+                <p class="eyebrow text-ink/75">{$t('common.not_included')}</p>
                 <ul class="mt-5 divide-y divide-ink/10 border-t border-ink/10">
                   {#each s.excluded as item, k (k)}
                     <li class="flex gap-3 py-3 text-base leading-[1.75] text-ink/75"><Minus class="mt-1 h-4 w-4 shrink-0 text-clay" strokeWidth={2.4} />{item}</li>
@@ -384,7 +385,7 @@
       <!-- ── Destinations (picked in the CMS) ───────────────────────────── -->
       {:else if s.kind === 'destinations'}
         <div class="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-16">
-          <div class="lg:col-span-6">{@render heading(s.eyebrow || 'Where to go', s.title)}</div>
+          <div class="lg:col-span-6">{@render heading(s.eyebrow || $t('style_sections.where_to_go'), s.title)}</div>
           {#if s.intro}<p class="max-w-[60ch] text-base leading-[1.75] text-ink/65 lg:col-span-6">{s.intro}</p>{/if}
         </div>
         <div class={`mt-12 grid gap-5 sm:grid-cols-2 md:mt-16 ${s.destinations.length === 4 || s.destinations.length >= 7 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
@@ -397,11 +398,11 @@
       {:else if s.kind === 'tours'}
         <div class="flex flex-wrap items-end justify-between gap-6">
           <div class="max-w-3xl">
-            {@render heading(s.eyebrow || 'Itineraries', s.title || 'Trips to start from')}
+            {@render heading(s.eyebrow || $t('style_sections.itineraries'), s.title || $t('style_sections.trips_to_start_from'))}
             {#if s.intro}<p class="mt-5 text-base leading-[1.75] text-ink/65">{s.intro}</p>{/if}
           </div>
-          <a class="group inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={toursHref}>
-            Browse all itineraries
+          <a class="group inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh(toursHref)}>
+            {$t('cta.browse_all_itineraries')}
             <ArrowUpRight class="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </a>
         </div>
@@ -416,11 +417,11 @@
         <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
           <div class="lg:col-span-4">
             <div class="lg:sticky lg:top-[calc(var(--nav-h,70px)+88px)]">
-              {@render heading(s.eyebrow || 'Questions', s.title || 'Frequently asked')}
-              <p class="mt-5 inline-flex border border-ink/15 bg-linen/50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-clay">{s.items.length} questions answered</p>
-              <p class="mt-6 text-base leading-[1.75] text-ink/65">Something we haven't covered? Ask us directly — a member of the team replies personally.</p>
-              <a class="group mt-6 inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href="/contact">
-                Ask a question
+              {@render heading(s.eyebrow || $t('style_sections.questions'), s.title || $t('style_sections.frequently_asked'))}
+              <p class="mt-5 inline-flex border border-ink/15 bg-linen/50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-clay">{$t('style_sections.questions_answered', { count: s.items.length })}</p>
+              <p class="mt-6 text-base leading-[1.75] text-ink/65">{$t('style_sections.ask_directly')}</p>
+              <a class="group mt-6 inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh('/contact')}>
+                {$t('style_sections.ask_a_question')}
                 <ArrowRight class="h-4 w-4 transition group-hover:translate-x-0.5" />
               </a>
             </div>

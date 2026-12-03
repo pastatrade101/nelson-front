@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, CalendarDays, Camera, Film, MapPin, Quote, Route, Star } from '@lucide/svelte';
   import { cdnUrl, thumbUrl } from '$lib/img';
   import { fadeUpOnScroll, sectionReveal, staggeredCardReveal } from '$lib/animations';
@@ -7,9 +8,9 @@
 
   export let images: GalleryItem[] = [];
   export let testimonials: Testimonial[] = [];
-  export let eyebrow = 'Real Traveller Proof';
-  export let title = 'From Our Recent Safaris';
-  export let description = 'Real moments from Emnel journeys, labelled by the place and safari they belong to.';
+  export let eyebrow: string | undefined = undefined;
+  export let title: string | undefined = undefined;
+  export let description: string | undefined = undefined;
 
   // One feature and four supporting moments. Documents are intentionally not
   // rendered as visual proof; existing image/video records keep their CMS order.
@@ -33,17 +34,17 @@
 </script>
 
 {#if shown.length || reviews.length}
-  <section class="bg-canvas py-16 md:py-24" use:sectionReveal aria-label="Recent safari and guest proof">
+  <section class="bg-canvas py-16 md:py-24" use:sectionReveal aria-label={$t('gallery_section.section_label')}>
     <div class="container-shell">
       {#if shown.length}
         <div class="flex flex-wrap items-end justify-between gap-4" use:fadeUpOnScroll={{ y: 14 }}>
           <div class="max-w-2xl">
-            <p class="brand-eyebrow">{eyebrow}</p>
-            <h2 id="recent-safaris-heading" class="type-h2 mt-3 text-heading">{title}</h2>
-            <p class="mt-3 text-base leading-[1.75] font-medium text-ink/70">{description}</p>
+            <p class="brand-eyebrow">{eyebrow ?? $t('gallery_section.eyebrow')}</p>
+            <h2 id="recent-safaris-heading" class="type-h2 mt-3 text-heading">{title ?? $t('gallery_section.title')}</h2>
+            <p class="mt-3 text-base leading-[1.75] font-medium text-ink/70">{description ?? $t('gallery_section.description')}</p>
           </div>
-          <a class="inline-flex shrink-0 items-center gap-2 border border-forest px-5 py-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:bg-forest hover:text-white" href="/gallery">
-            View full gallery <ArrowRight size={15} strokeWidth={2.5} />
+          <a class="inline-flex shrink-0 items-center gap-2 border border-forest px-5 py-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-forest transition hover:bg-forest hover:text-white" href={$lh('/gallery')}>
+            {$t('gallery_section.view_full')} <ArrowRight size={15} strokeWidth={2.5} />
           </a>
         </div>
 
@@ -55,11 +56,11 @@
             {@const tour = linkedTour(item)}
             {@const quote = text(item.guest_quote)}
             {@const month = text(item.travel_month)}
-            {@const href = tour?.slug ? `/tours/${tour.slug}` : '/gallery'}
+            {@const href = $lh(tour?.slug ? `/tours/${tour.slug}` : '/gallery')}
             <a
               class={`group relative isolate overflow-hidden bg-deep-green ${i === 0 ? 'col-span-2 aspect-[16/10] md:col-span-2 md:row-span-2 md:aspect-auto' : 'aspect-square md:aspect-auto'}`}
               {href}
-              aria-label={tour?.title ? `Explore ${tour.title}` : cap || 'Open the safari gallery'}
+              aria-label={tour?.title ? $t('gallery_section.explore_tour', { title: tour.title }) : cap || $t('gallery_section.open_gallery')}
             >
               {#if item.media_type === 'video'}
                 <!-- Decorative silent preview; the card itself is the only interactive element. -->
@@ -78,7 +79,7 @@
                 <ResponsiveImage
                   src={item.image_url}
                   fallbackSrc={item.image_url_thumbnail || thumbUrl(item as unknown as Record<string, unknown>, 'image_url')}
-                  alt={item.alt_text || item.title || 'Safari gallery image'}
+                  alt={item.alt_text || item.title || $t('gallery_section.image_alt')}
                   width={i === 0 ? 900 : 480}
                   sizes={i === 0 ? '(min-width:768px) 50vw, 100vw' : '(min-width:768px) 25vw, 50vw'}
                   imgClass="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-105"
@@ -115,11 +116,11 @@
                 {#if detail && i === 0}<p class="mt-1 line-clamp-1 text-sm leading-[1.6] text-white/65">{detail}</p>{/if}
                 {#if tour?.title}
                   <span class="mt-2 inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-emnel-gold md:text-[11px]">
-                    <Route size={12} strokeWidth={2.4} /> Explore {tour.title}
+                    <Route size={12} strokeWidth={2.4} /> {$t('gallery_section.explore_tour', { title: tour.title })}
                   </span>
                 {:else}
                   <span class="mt-2 inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-emnel-gold md:text-[11px]">
-                    <Camera size={12} strokeWidth={2.4} /> View gallery
+                    <Camera size={12} strokeWidth={2.4} /> {$t('gallery_section.view_gallery')}
                   </span>
                 {/if}
               </div>
@@ -129,12 +130,12 @@
       {/if}
 
       {#if reviews.length}
-        <aside class={`${shown.length ? 'mt-10' : ''} overflow-hidden bg-deep-green text-white`} aria-label="Published guest testimonials" use:fadeUpOnScroll={{ y: 14 }}>
+        <aside class={`${shown.length ? 'mt-10' : ''} overflow-hidden bg-deep-green text-white`} aria-label={$t('gallery_section.testimonials_label')} use:fadeUpOnScroll={{ y: 14 }}>
           <div class="grid lg:grid-cols-[0.72fr_2.28fr]">
             <div class="border-b border-white/12 p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-9">
               <Quote class="text-emnel-gold" size={28} strokeWidth={1.5} />
-              <p class="eyebrow mt-5 text-emnel-gold">Traveller Notes</p>
-              <h3 class="type-h3 mt-3">Real words from real journeys.</h3>
+              <p class="eyebrow mt-5 text-emnel-gold">{$t('gallery_section.traveller_notes')}</p>
+              <h3 class="type-h3 mt-3">{$t('gallery_section.real_words')}</h3>
             </div>
 
             <div class={`grid ${reviews.length === 1 ? '' : reviews.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
@@ -142,7 +143,7 @@
                 {@const reviewRating = rating(review)}
                 <article class={`flex min-h-[250px] flex-col p-6 sm:p-8 ${index < reviews.length - 1 ? 'border-b border-white/12 md:border-b-0 md:border-r' : ''}`}>
                   {#if reviewRating}
-                    <div class="flex gap-0.5 text-emnel-gold" aria-label={`${reviewRating} out of 5 stars`}>
+                    <div class="flex gap-0.5 text-emnel-gold" aria-label={$t('gallery_section.stars', { rating: reviewRating })}>
                       {#each Array(5) as _, starIndex}
                         <Star size={14} fill={starIndex < reviewRating ? 'currentColor' : 'none'} strokeWidth={1.7} />
                       {/each}
@@ -162,7 +163,7 @@
                       </div>
                     </div>
                     {#if review.tours?.slug && review.tours?.title}
-                      <a class="mt-4 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-emnel-gold transition hover:text-white" href={`/tours/${review.tours.slug}`}>
+                      <a class="mt-4 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-emnel-gold transition hover:text-white" href={$lh(`/tours/${review.tours.slug}`)}>
                         <Route size={12} /> {review.tours.title}
                       </a>
                     {/if}

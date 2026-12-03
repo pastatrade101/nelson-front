@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
   import { Check } from '@lucide/svelte';
-  export let options: Array<string | { label: string; description?: string }> = [];
+  export let options: Array<string | { value?: string; label: string; description?: string }> = [];
   export let selected: string[] = [];
   export let compact = false;
   const dispatch = createEventDispatcher<{ choose: string }>();
@@ -9,9 +9,10 @@
 <div class:compact class="choices">
   {#each options as option}
     {@const label = typeof option === 'string' ? option : option.label}
-    <button type="button" aria-pressed={selected.includes(label)} class:chosen={selected.includes(label)} on:click={() => dispatch('choose', label)}>
+    {@const value = typeof option === 'string' ? option : option.value ?? option.label}
+    <button type="button" aria-pressed={selected.includes(value)} class:chosen={selected.includes(value)} on:click={() => dispatch('choose', value)}>
       <span><strong>{label}</strong>{#if typeof option !== 'string' && option.description}<small>{option.description}</small>{/if}</span>
-      <span class="check" aria-hidden="true">{#if selected.includes(label)}<Check size={14} />{/if}</span>
+      <span class="check" aria-hidden="true">{#if selected.includes(value)}<Check size={14} />{/if}</span>
     </button>
   {/each}
 </div>

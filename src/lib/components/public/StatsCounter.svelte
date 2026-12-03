@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr, fmt as uiFmt } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { Award, Compass, MapPin, Star } from '@lucide/svelte';
   import { api } from '$lib/api/client';
@@ -10,11 +11,12 @@
   type Stat = StatInput & { icon: typeof Award };
 
   // Sensible defaults; trip/destination counts are still filled from the API.
-  export let stats: StatInput[] = [
-    { value: 9, suffix: '+', label: 'Years in Tanzania' },
-    { value: 20, suffix: '+', label: 'Tailor-made safaris designed' },
-    { value: 5, suffix: '', label: 'Destinations covered' },
-    { value: 4.9, decimals: 1, suffix: '★', label: 'Average traveller rating' }
+  export let stats: StatInput[] | null = null;
+  $: baseStats = stats ?? [
+    { value: 9, suffix: '+', label: $tr('stats_counter.stat1') },
+    { value: 20, suffix: '+', label: $tr('stats_counter.stat2') },
+    { value: 5, suffix: '', label: $tr('stats_counter.stat3') },
+    { value: 4.9, decimals: 1, suffix: '★', label: $tr('stats_counter.stat4') }
   ];
 
   const icons = [Award, Compass, MapPin, Star];
@@ -32,13 +34,13 @@
       icon: icons[i % icons.length]
     }));
 
-  $: items = resolve(stats, apiTours, apiDests);
+  $: items = resolve(baseStats, apiTours, apiDests);
 
   let displays: number[] = [];
   let el: HTMLElement;
   let started = false;
 
-  const fmt = (v: number, s: Stat) => (s.decimals ? v.toFixed(s.decimals) : Math.round(v).toLocaleString());
+  const fmt = (v: number, s: Stat) => (s.decimals ? v.toFixed(s.decimals) : $uiFmt.number(Math.round(v)));
 
   const run = () => {
     if (started) return;
@@ -72,7 +74,7 @@
         const dests = Number(d.data.pagination?.total ?? 0);
         if (tours) apiTours = tours;
         if (dests) apiDests = dests;
-        if (started) displays = resolve(stats, apiTours, apiDests).map((s) => s.value);
+        if (started) displays = resolve(baseStats, apiTours, apiDests).map((s) => s.value);
       } catch {
         /* keep defaults */
       }

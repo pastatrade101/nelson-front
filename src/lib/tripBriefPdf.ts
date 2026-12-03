@@ -8,6 +8,9 @@
  * first rather than printing boxes for curly quotes or arrows.
  */
 
+import { get } from 'svelte/store';
+import { formatterFor, locale, tr } from '$lib/i18n/ui';
+
 export type TripBrief = {
   reference: string;
   preparedFor: string;
@@ -78,7 +81,7 @@ export async function buildTripBriefPdf(brief: TripBrief) {
       doc.setPage(p);
       stroke(C.linen); doc.setLineWidth(0.3); doc.line(M, H - FOOT + 4, W - M, H - FOOT + 4);
       font('helvetica', 'normal', 7.8); ink(C.muted);
-      doc.text(pdfText('A planning request, not a confirmed booking. No payment has been taken.'), M, H - FOOT + 9.5);
+      doc.text(pdfText(tr('trip_pdf.footer_note')), M, H - FOOT + 9.5);
       const contact = [brief.contact.email, brief.contact.phone, brief.contact.website].filter(Boolean).map(pdfText).join('   ·   ');
       font('helvetica', 'bold', 7.8); ink(C.bark);
       doc.text(contact, M, H - FOOT + 14);
@@ -90,7 +93,7 @@ export async function buildTripBriefPdf(brief: TripBrief) {
   const continuationHeader = () => {
     fill(C.charcoal); doc.rect(0, 0, W, 14, 'F');
     font('helvetica', 'bold', 7.5); ink(C.gold); doc.setCharSpace(0.9);
-    doc.text('EMNEL ADVENTURES  ·  YOUR TRIP BRIEF', M, 9); doc.setCharSpace(0);
+    doc.text(pdfText(`EMNEL ADVENTURES  ·  ${tr('trip_pdf.header')}`).toUpperCase(), M, 9); doc.setCharSpace(0);
     font('helvetica', 'normal', 8); ink(C.linen);
     doc.text(pdfText(brief.reference), W - M, 9, { align: 'right' });
     y = 26;
@@ -114,21 +117,21 @@ export async function buildTripBriefPdf(brief: TripBrief) {
     font('helvetica', 'bold', 7.5); ink(C.gold); doc.setCharSpace(2.2); doc.text('ADVENTURES', M + 1, 29); doc.setCharSpace(0);
   }
   font('helvetica', 'bold', 7.5); ink(C.gold);
-  spacedRight('YOUR TRIP BRIEF', W - M, 16, 1.1);
+  spacedRight(pdfText(tr('trip_pdf.header')).toUpperCase(), W - M, 16, 1.1);
   font('times', 'normal', 21); ink(C.white);
   doc.text(pdfText(brief.reference), W - M, 26, { align: 'right' });
   font('helvetica', 'normal', 8.5); ink(C.linen);
-  const prepared = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  doc.text(`Prepared ${prepared}`, W - M, 32.5, { align: 'right' });
+  const prepared = formatterFor(get(locale)).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
+  doc.text(pdfText(tr('trip_pdf.prepared', { date: prepared })), W - M, 32.5, { align: 'right' });
 
   // ── Title ──────────────────────────────────────────────────────────────
   y = 59;
   font('times', 'normal', 24); ink(C.charcoal);
-  doc.text('Your safari, taking shape.', M, y);
+  doc.text(pdfText(tr('trip_pdf.title')), M, y);
   y += 7;
   font('helvetica', 'normal', 9.5); ink(C.muted);
   font('helvetica', 'normal', 9.5);
-  const intro = lines(`Prepared for ${brief.preparedFor}. This is the starting point your local Emnel specialist will shape into a route, stays and a personal quote.`, W - M * 2);
+  const intro = lines(tr('trip_pdf.intro', { name: brief.preparedFor }), W - M * 2);
   doc.text(intro, M, y); y += intro.length * lh(9.5) + 6;
 
   // ── Two-column label / value grid ──────────────────────────────────────
@@ -169,18 +172,18 @@ export async function buildTripBriefPdf(brief: TripBrief) {
     y += height + 3;
   };
 
-  ensure(30); eyebrow('Your journey');
+  ensure(30); eyebrow(tr('trip_pdf.journey'));
   grid(brief.rows);
 
   if (brief.startingPoints.length) {
     y += 1;
-    panel('Your starting point', brief.startingPoints.map((s) => `· ${s}`).join('\n'));
+    panel(tr('trip_pdf.starting_point'), brief.startingPoints.map((s) => `· ${s}`).join('\n'));
   }
 
-  y += 2; ensure(26); eyebrow('Your details');
+  y += 2; ensure(26); eyebrow(tr('trip_pdf.details'));
   grid(brief.details);
 
-  const notes = [['Special requests', brief.specialRequests], ['Your notes', brief.notes]].filter(([, v]) => pdfText(v));
+  const notes = [[tr('trip_pdf.special_requests'), brief.specialRequests], [tr('trip_page.your_notes'), brief.notes]].filter(([, v]) => pdfText(v));
   if (notes.length) {
     y += 1;
     for (const [label, value] of notes) panel(label, value);
@@ -188,11 +191,11 @@ export async function buildTripBriefPdf(brief: TripBrief) {
 
   // ── What happens next ──────────────────────────────────────────────────
   // Eyebrow (7.5mm) + three short steps (~24mm).
-  y += 2; ensure(31.5); eyebrow('What happens next');
+  y += 2; ensure(31.5); eyebrow(tr('trip_pdf.next'));
   const steps = [
-    ['A specialist reads your brief', 'A local Emnel planner reviews every detail you shared.'],
-    ['Route, stays and a quote', 'We come back with route ideas, lodge options and a personal price.'],
-    ['Shaped together', 'We refine it with you. Nothing is booked or paid until you confirm.']
+    [tr('trip_pdf.step_1_title'), tr('trip_pdf.step_1_body')],
+    [tr('trip_pdf.step_2_title'), tr('trip_pdf.step_2_body')],
+    [tr('trip_pdf.step_3_title'), tr('trip_pdf.step_3_body')]
   ];
   const sw = (W - M * 2 - 12) / 3;
   const stepTop = y;

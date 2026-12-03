@@ -1,5 +1,6 @@
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/config/env';
+import { localeFromPath, withLocale } from '$lib/i18n/locale';
 import type { CurrencyApiState } from '$lib/types';
 import type { AdminAirstrip, AdminFlightHub, AdminFlightRoute, FlightAccessAirstrip, FlightRouteData, FlightRouteSummary, FlightsHubData } from '$lib/flights';
 import type { Activity, AdvisorDonePayload, AdvisorMeta, AdvisorPageContext, AdvisorRecommendation, AiChatResponse, ApiResponse, BlogPost, Comparison, Destination, FAQ, GalleryItem, InternalLinkTarget, LinkHealthReport, LodgeDetails, Lodge, LodgeImage, MarketPage, PageSeo, Paginated, ResolvedLinkRef, SafariEssential, SafetyTopic, Testimonial, Tour, TravelStyle, TripPoint } from '$lib/types';
@@ -37,9 +38,12 @@ export class ApiRequestError extends Error {
   constructor(message: string, public status: number) { super(message); this.name = 'ApiRequestError'; }
 }
 
-export const apiRequest = async <T>(path: string, options: RequestOptions = {}) => {
+export const apiRequest = async <T>(requestPath: string, options: RequestOptions = {}) => {
   const token = authToken();
   const method = (options.method ?? 'GET').toUpperCase();
+  // A read made from a page in another language asks for that language. The
+  // page address decides (/sw/... is Kiswahili); CMS pages are always English.
+  const path = browser && method === 'GET' ? withLocale(requestPath, localeFromPath(window.location.pathname)) : requestPath;
   const cacheable = browser && !token && method === 'GET';
 
   if (cacheable) {

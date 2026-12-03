@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { ArrowRight, MapPin } from '@lucide/svelte';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
 
@@ -35,7 +36,7 @@
     {#if meta}<p class="mt-1 truncate text-sm leading-[1.6] text-ink/60">{meta}</p>{/if}
     <div class="mt-auto flex items-end justify-between gap-2 pt-1.5">
       {#if price}
-        <p class="text-[13px] text-ink/70">From <span class="font-semibold text-heading">{price}</span>{#if priceNote}<span class="text-ink/50"> {priceNote}</span>{/if}</p>
+        <p class="text-[13px] text-ink/70">{$t('common.from')} <span class="font-semibold text-heading">{price}</span>{#if priceNote}<span class="text-ink/50"> {priceNote}</span>{/if}</p>
       {:else}<span></span>{/if}
       <ArrowRight size={16} class="shrink-0 text-ink/40 transition group-hover:translate-x-0.5 group-hover:text-clay" />
     </div>

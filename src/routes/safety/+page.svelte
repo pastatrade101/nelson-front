@@ -21,6 +21,7 @@
   import SectionHeader from '$lib/components/public/SectionHeader.svelte';
   import { breadcrumbLd } from '$lib/seo';
   import type { Destination, SafetyTopic } from '$lib/types';
+  import { t, lh } from '$lib/i18n/ui';
 
   $: origin = $page.url.origin;
 
@@ -71,13 +72,11 @@
   <div class="container-shell relative py-16 md:py-24">
     <div class="max-w-2xl">
       <span class="eyebrow inline-flex items-center gap-2 rounded-full bg-surface/10 px-3 py-1 text-savanna">
-        <ShieldCheck size={14} /> Health &amp; Safety
+        <ShieldCheck size={14} /> {$t('safety_page.badge')}
       </span>
-      <h1 class="type-h1 mt-5">Travel with confidence</h1>
+      <h1 class="type-h1 mt-5">{$t('safety_page.title')}</h1>
       <p class="type-lead mt-4 text-white/80">
-        Africa is an extraordinary, welcoming place to travel — and with the right planning, a safari is
-        wonderfully safe. Here's our honest guidance on health, wildlife, security and the support you can
-        count on before and during your trip.
+        {$t('safety_page.lead')}
       </p>
     </div>
   </div>
@@ -86,9 +85,9 @@
 <!-- Safety topics -->
 <section class="container-shell py-14 md:py-20">
   <SectionHeader
-    eyebrow="The essentials"
-    title="What you should know"
-    description="Straightforward answers to the questions travellers ask us most."
+    eyebrow={$t('safety_page.essentials_eyebrow')}
+    title={$t('safety_page.essentials_title')}
+    description={$t('safety_page.essentials_description')}
   />
 
   {#if loading}
@@ -117,7 +116,7 @@
     </div>
   {:else}
     <p class="mt-10 rounded-2xl border border-ink/10 bg-sand/40 p-6 text-center text-ink/70">
-      Safety guidance is being prepared. Please <a class="font-semibold text-forest underline" href="/contact">contact us</a> with any questions in the meantime.
+      {$t('safety_page.empty_before')} <a class="font-semibold text-forest underline" href={$lh('/contact')}>{$t('safety_page.empty_link')}</a> {$t('safety_page.empty_after')}
     </p>
   {/if}
 </section>
@@ -127,20 +126,20 @@
   <section class="border-t border-ink/[0.06] bg-sand/30 py-14 md:py-20">
     <div class="container-shell">
       <SectionHeader
-        eyebrow="By destination"
-        title="Safety where you're going"
-        description="A quick overview for each region — full health & safety notes are on every destination page."
+        eyebrow={$t('safety_page.dest_eyebrow')}
+        title={$t('safety_page.dest_title')}
+        description={$t('safety_page.dest_description')}
       />
       <div class="mt-9 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {#each destinations as dest (dest.id)}
           <a
             class="group flex h-full flex-col rounded-2xl border border-ink/10 bg-surface p-6 shadow-soft transition hover:border-emnel-gold/40 hover:shadow-md"
-            href={canonicalHref(`/destinations/${dest.slug}`)}
+            href={$lh(canonicalHref(`/destinations/${dest.slug}`))}
           >
             <h3 class="type-card text-ink">{dest.name}</h3>
             <p class="mt-2 line-clamp-4 text-sm leading-[1.6] text-ink/65">{dest.safety_overview}</p>
             <span class="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-forest transition group-hover:text-heading">
-              Read full safety notes <ArrowRight size={16} />
+              {$t('safety_page.read_full')} <ArrowRight size={16} />
             </span>
           </a>
         {/each}
@@ -151,11 +150,11 @@
 
 <!-- CTA -->
 <FinalCtaSection
-  eyebrow="Talk it through"
-  title="Still have a safety question?"
-  subtitle="Our team plans these trips every day and is happy to talk through anything — health, insurance, wildlife or logistics — before you commit."
-  primaryLabel="Plan My Safari"
-  primaryHref="/plan-my-trip"
-  secondaryLabel="Talk to an Advisor"
-  secondaryHref="/contact"
+  eyebrow={$t('safety_page.cta_eyebrow')}
+  title={$t('safety_page.cta_title')}
+  subtitle={$t('safety_page.cta_subtitle')}
+  primaryLabel={$t('cta.plan_my_safari')}
+  primaryHref={$lh('/plan-my-trip')}
+  secondaryLabel={$t('safety_page.cta_secondary')}
+  secondaryHref={$lh('/contact')}
 />

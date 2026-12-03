@@ -1,10 +1,11 @@
 import { toMetaText } from './richtext';
 import type { Destination } from './types';
 import { canonicalHref } from './redirects';
+import { tr } from '$lib/i18n/ui';
 
 export function destinationSeo(destination: Destination) {
   return {
-    title: destination.meta_title?.trim() || `${destination.name} Safaris — ${destination.country || 'Tanzania'} | Emnel Adventures`,
+    title: destination.meta_title?.trim() || tr('destination_seo.title', { name: destination.name, country: destination.country || tr('destination_seo.default_country') }),
     description: toMetaText(destination.meta_description || destination.short_description || destination.description, 160),
     image: destination.og_image_url || destination.banner_image_url || destination.main_image_url || destination.image_url || ''
   };

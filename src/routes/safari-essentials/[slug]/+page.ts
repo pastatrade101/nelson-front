@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { SafariEssential } from '$lib/types';
 import { cachedJson } from '$lib/cache';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * One Safari Essentials guide.
@@ -10,7 +11,9 @@ import { cachedJson } from '$lib/cache';
  * by slug without a status filter, so the check happens here — otherwise any of
  * the nine seeded topics would be readable at its URL before it was written.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let article: SafariEssential | null = null;
 
   try {

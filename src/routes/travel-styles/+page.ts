@@ -2,6 +2,7 @@ import type { PageLoad } from './$types';
 import { withImageMeta } from '$lib/responsiveImage';
 import type { TravelStyle } from '$lib/types';
 import { cachedJson } from '$lib/cache';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * The travel styles index, server-rendered.
@@ -10,7 +11,9 @@ import { cachedJson } from '$lib/cache';
  * existed only after hydration. Crawlers saw an empty section, which left the
  * style pages with no internal links despite sitting in the sitemap.
  */
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   try {
     const body = await cachedJson<{ data?: { items?: TravelStyle[] } }>(
       '/api/travel-styles?status=published&limit=100',

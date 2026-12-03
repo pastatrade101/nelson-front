@@ -9,6 +9,7 @@
   import { collectionLd } from '$lib/seo';
   import { page } from '$app/stores';
   import type { TravelStyle } from '$lib/types';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -17,9 +18,8 @@
   $: loadFailed = data.loadFailed;
   $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
 
-  const title = 'Travel Styles | Emnel Adventures';
-  const description =
-    'Honeymoon, family, luxury, photography, group and solo — we shape a Tanzania safari around how you travel, not only where you go.';
+  $: title = `${$t('nav.travel_styles')} | Emnel Adventures`;
+  $: description = $t('travel_styles_page.description');
 </script>
 
 {#if styles.length}
@@ -28,13 +28,13 @@
 
 <section class="bg-deep-green text-white">
   <div class="container-shell py-20 md:py-28">
-    <nav class="text-[11px] uppercase tracking-[0.24em] text-white/55" aria-label="Breadcrumb">
-      <a class="transition hover:text-emnel-gold" href="/">Home</a>
+    <nav class="text-[11px] uppercase tracking-[0.24em] text-white/55" aria-label={$t('a11y.breadcrumb')}>
+      <a class="transition hover:text-emnel-gold" href={$lh('/')}>{$t('nav.home')}</a>
       <span class="px-2 text-white/25">/</span>
-      <span class="text-emnel-gold">Travel Styles</span>
+      <span class="text-emnel-gold">{$t('nav.travel_styles')}</span>
     </nav>
     <h1 class="type-h1 mt-9 max-w-3xl" use:revealHeading>
-      How do you want to travel?
+      {$t('travel_styles_page.title')}
     </h1>
     <p class="type-lead mt-7 max-w-2xl text-white/80">{description}</p>
   </div>
@@ -43,14 +43,14 @@
 <section class="bg-canvas py-16 md:py-24">
   <div class="container-shell">
     {#if loadFailed}
-      <ErrorState message="We couldn't load travel styles right now. Please refresh in a moment." />
+      <ErrorState message={$t('travel_styles_page.load_failed')} />
     {:else if styles.length === 0}
-      <EmptyState title="No travel styles yet" message="Our travel styles are being prepared. Please check back soon." />
+      <EmptyState title={$t('travel_styles_page.empty_title')} message={$t('travel_styles_page.empty_message')} />
     {:else}
-      <h2 class="type-h2 sr-only">All travel styles</h2>
+      <h2 class="type-h2 sr-only">{$t('nav.all_travel_styles')}</h2>
       <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 18, stagger: 0.05 }}>
         {#each styles as style (style.slug)}
-          <a class="group flex flex-col bg-surface shadow-soft transition duration-300 hover:shadow-lg" href={`/travel-styles/${style.slug}`}>
+          <a class="group flex flex-col bg-surface shadow-soft transition duration-300 hover:shadow-lg" href={$lh(`/travel-styles/${style.slug}`)}>
             {#if style.hero_image_url}
               <div class="aspect-[4/3] overflow-hidden bg-linen">
                 <ResponsiveImage
@@ -71,7 +71,7 @@
                 <p class="mt-4 flex-1 text-sm leading-[1.6] text-ink/70">{style.description}</p>
               {/if}
               <span class="mt-7 inline-flex items-center gap-2 border-t border-ink/10 pt-5 text-sm font-medium text-deep-green">
-                Explore {style.name}
+                {$t('travel_styles_page.explore_name', { name: style.name })}
                 <ArrowUpRight class="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
             </div>

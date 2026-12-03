@@ -2,6 +2,29 @@ import type { LayoutLoad } from './$types';
 import { defaultBranding, mergeBranding, settingsNames } from '$lib/branding';
 import { isPrivateOrUtilityPath, type SeoOverride } from '$lib/seo-policy';
 import type { TreeNode } from '$lib/destinationHubs';
+import { DEFAULT_LOCALE, localeFromPath, localizedFetch, stripLocale } from '$lib/i18n/locale';
+import { loadDictionary } from '$lib/i18n/ui';
+
+export type SiteLanguage = { code: string; name: string; native_name: string; locale: string };
+
+/**
+ * The languages a visitor can choose: the ones switched on in the CMS. Just
+ * English (and no language menu) when the list cannot be read.
+ */
+const siteLanguages = async (fetch: typeof globalThis.fetch): Promise<SiteLanguage[]> => {
+  const english: SiteLanguage = { code: DEFAULT_LOCALE, name: 'English', native_name: 'English', locale: 'en-GB' };
+  try {
+    const res = await fetch('/api/translations/languages');
+    if (!res.ok) return [english];
+    const json = (await res.json()) as { data?: Array<Partial<SiteLanguage> & { enabled?: boolean }> };
+    const list = (json?.data ?? [])
+      .filter((row) => row.enabled !== false && row.code)
+      .map((row) => ({ code: String(row.code), name: String(row.name ?? row.code), native_name: String(row.native_name ?? row.name ?? row.code), locale: String(row.locale ?? row.code) }));
+    return list.length ? list : [english];
+  } catch {
+    return [english];
+  }
+};
 
 // Fetch branding on the server so the very first paint — and crawlers — get the
 // correct site name, favicon and colors. Without this, branding only applied
@@ -148,8 +171,15 @@ const destinationTree = async (fetch: typeof globalThis.fetch): Promise<TreeNode
   }
 };
 
-export const load: LayoutLoad = async ({ fetch, url }) => {
-  const [brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles, destinations, flightsLive] = await Promise.all([
+export const load: LayoutLoad = async ({ fetch: rawFetch, url }) => {
+  // The page's language comes from its address; every API read below asks for it.
+  const locale = localeFromPath(url.pathname);
+  const path = stripLocale(url.pathname);
+  const fetch = localizedFetch(rawFetch, locale);
+  const [, languages, brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles, destinations, flightsLive] = await Promise.all([
+    // The interface text for this language, before anything renders.
+    loadDictionary(locale),
+    siteLanguages(rawFetch),
     (async () => {
       try {
         const res = await fetch('/api/branding');
@@ -165,9 +195,9 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
     hasMarketPages(fetch),
     ctaImages(fetch),
     (async (): Promise<SeoOverride | null> => {
-      if (isPrivateOrUtilityPath(url.pathname)) return null;
+      if (isPrivateOrUtilityPath(path)) return null;
       try {
-        const response = await fetch(`/api/page-seo/resolve?path=${encodeURIComponent(url.pathname)}`);
+        const response = await fetch(`/api/page-seo/resolve?path=${encodeURIComponent(path)}`);
         if (!response.ok) return null;
         const body = (await response.json()) as { data?: { match?: boolean; seo?: SeoOverride } };
         return body.data?.match ? body.data.seo ?? null : null;
@@ -194,5 +224,5 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
   // ("Emnel Adventures Africa") must not reach the page or its data.
   const branding = { ...brandingResult, ...settingsNames(publicSettings) };
 
-  return { branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles, destinationTree: destinations, flightsLive };
+  return { locale, languages, branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles, destinationTree: destinations, flightsLive };
 };

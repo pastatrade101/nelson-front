@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import BeginJourneyForm from '$lib/components/public/BeginJourneyForm.svelte';
 </script>
 
 <svelte:head>
-  <title>Begin Your Journey — Tailor-Made Safari Enquiry | Emnel Adventures</title>
+  <title>{$t('enquiry_page.seo_title')} | Emnel Adventures</title>
   <meta
     name="description"
-    content="Answer a few quick questions and a local Emnel specialist will design a private, tailor-made Tanzania safari around you — no payment needed to start."
+    content={$t('enquiry_page.seo_description')}
   />
 </svelte:head>
 
@@ -16,11 +17,10 @@
 
   <div class="container-shell relative py-12 md:py-16">
     <div class="mx-auto mb-8 max-w-2xl text-center">
-      <p class="eyebrow text-emnel-gold">Begin your journey</p>
-      <h1 class="type-h1 mt-3">A few quick questions</h1>
+      <p class="eyebrow text-emnel-gold">{$t('cta.begin_your_journey')}</p>
+      <h1 class="type-h1 mt-3">{$t('enquiry_page.title')}</h1>
       <p class="type-lead mt-4 text-white/80">
-        Tell us the essentials and a local specialist will shape a private Tanzania safari around your dates, budget and
-        travel style. It takes about a minute — and there's no payment to start.
+        {$t('enquiry_page.lead')}
       </p>
     </div>
 

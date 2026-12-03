@@ -1,4 +1,5 @@
 <script lang="ts" context="module">
+  import { t } from '$lib/i18n/ui';
   import type { PlannerCatalog } from '$lib/tripPlanner';
   // The catalogue is fetched once per visit and shared by every opening.
   let catalogLoad: Promise<PlannerCatalog> | null = null;
@@ -84,8 +85,8 @@
 
 {#if $enquiryHref}
   <!-- data-lenis-prevent keeps the smooth-scroll engine off the popup + backdrop -->
-  <div class="fixed inset-0 z-[100] overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label="Request a free safari quote" data-lenis-prevent>
-    <button class="fixed inset-0 cursor-default bg-ink/70 backdrop-blur-sm" type="button" tabindex="-1" aria-label="Close" on:click={closeEnquiry}></button>
+  <div class="fixed inset-0 z-[100] overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label={$t('enquiry_modal.aria_label')} data-lenis-prevent>
+    <button class="fixed inset-0 cursor-default bg-ink/70 backdrop-blur-sm" type="button" tabindex="-1" aria-label={$t('cta.close')} on:click={closeEnquiry}></button>
     <div class="pointer-events-none relative flex min-h-full items-start justify-center sm:p-6 md:items-center">
       <div class="pointer-events-auto relative min-h-[100svh] w-full max-w-[860px] bg-surface shadow-[0_28px_90px_rgba(0,0,0,0.35)] outline-none sm:min-h-0" bind:this={panel} tabindex="-1">
         {#if planner}
@@ -93,7 +94,7 @@
             <PlanMyTripForm catalog={planner.catalog} entry={planner.entry} variant="modal" onClose={closeEnquiry} />
           {/key}
         {:else}
-          <div class="flex min-h-[320px] items-center justify-center text-sm text-ink/60" role="status">Opening your quote request…</div>
+          <div class="flex min-h-[320px] items-center justify-center text-sm text-ink/60" role="status">{$t('enquiry_modal.opening')}</div>
         {/if}
       </div>
     </div>

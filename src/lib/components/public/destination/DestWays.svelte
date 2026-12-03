@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   /**
    * "Your way": one section per kind of traveller (families, couples, luxury,
    * photographers, a first safari), each with a photograph, a few
@@ -17,9 +18,9 @@
   const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const facts = (way: DestinationWay) =>
     [
-      ['Nights', way.nights],
-      ['Best area', way.best_area],
-      [way.extra_label || 'Pair with', way.extra_value]
+      [$t('dest_ways.nights'), way.nights],
+      [$t('dest_ways.best_area'), way.best_area],
+      [way.extra_label || $t('dest_ways.pair_with'), way.extra_value]
     ].filter((f): f is [string, string] => Boolean(f[1]?.trim()));
 </script>
 
@@ -52,7 +53,7 @@
           {#if way.link_href && way.link_label}
             <a class="group inline-flex items-center gap-1 text-forest transition hover:text-heading" href={way.link_href}>{way.link_label} <ArrowRight size={15} class="transition group-hover:translate-x-0.5" /></a>
           {/if}
-          <a class="text-heading underline decoration-ink/25 underline-offset-4 transition hover:decoration-ink" href={planHref}>Plan this with us</a>
+          <a class="text-heading underline decoration-ink/25 underline-offset-4 transition hover:decoration-ink" href={planHref}>{$t('dest_ways.plan_with_us')}</a>
         </p>
       </div>
     </article>

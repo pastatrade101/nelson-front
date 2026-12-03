@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { CalendarClock, MapPin, Users } from '@lucide/svelte';
@@ -24,7 +25,7 @@
 
   $: destination = tour ? rel((tour as Record<string, unknown>).destinations, 'name') : '';
   $: heroImage = tour ? tour.main_image_url || tour.banner_image_url || '' : '';
-  $: durationLabel = tour?.duration_days ? `${tour.duration_days} days${tour.duration_nights ? ` / ${tour.duration_nights} nights` : ''}` : '';
+  $: durationLabel = tour?.duration_days ? `${$t('common.days', { count: tour.duration_days })}${tour.duration_nights ? ` / ${$t('common.nights', { count: tour.duration_nights })}` : ''}` : '';
 
   onMount(async () => {
     const slug = $page.params.slug ?? '';
@@ -32,7 +33,7 @@
       const response = await api.tours.get(slug);
       tour = response.data ?? null;
     } catch (requestError) {
-      error = requestError instanceof Error ? requestError.message : 'Unable to load this trip.';
+      error = requestError instanceof Error ? requestError.message : $t('booking_page.load_failed');
       tour = null;
     } finally {
       loading = false;
@@ -40,7 +41,7 @@
   });
 </script>
 <svelte:head>
-  <title>{tour ? `Book ${tour.title} | Emnel Adventures` : `Book Your Safari | Emnel Adventures`}</title>
+  <title>{tour ? `${$t('booking_page.seo_title_tour', { title: tour.title })} | Emnel Adventures` : `${$t('booking_page.seo_title')} | Emnel Adventures`}</title>
   <!-- A booking step is a private funnel page, not a search result. -->
   <meta name="robots" content="noindex,follow" />
 </svelte:head>
@@ -48,17 +49,17 @@
 
 {#if loading}
   <section class="container-shell py-20">
-    <LoadingState message="Loading this trip..." />
+    <LoadingState message={$t('booking_page.loading')} />
   </section>
 {:else if !tour}
   <section class="container-shell py-20">
-    <ErrorState message="We could not load this trip. Please try again in a moment." />
+    <ErrorState message={$t('booking_page.error')} />
   </section>
 {:else}
 <section class="container-shell grid items-start gap-10 py-12 lg:grid-cols-[0.85fr_1.15fr] lg:py-16">
   <!-- tour summary -->
   <aside class="lg:sticky lg:top-24">
-    <p class="font-serif text-xl italic text-clay">Booking</p>
+    <p class="font-serif text-xl italic text-clay">{$t('booking_page.eyebrow')}</p>
     {#key tour.title}
       <h1 class="type-h1 mt-2 text-heading" use:revealHeading>{tour.title}</h1>
     {/key}
@@ -96,7 +97,7 @@
 
         {#if tour.price_from}
           <div class="mt-1 flex items-end justify-between border-t border-ink/10 pt-4">
-            <span class="text-sm font-medium text-ink/70">From</span>
+            <span class="text-sm font-medium text-ink/70">{$t('common.from')}</span>
             <span class="text-2xl font-extrabold text-heading">{formatUsd(tour.price_from, $currency)}</span>
           </div>
         {/if}
@@ -104,7 +105,7 @@
     </div>
 
     <p class="mt-4 text-sm leading-[1.6] text-ink/70">
-      Submitting a request does not charge you. A Emnel specialist confirms availability, finalises your itinerary, and shares secure payment options separately.
+      {$t('booking_page.no_charge')}
     </p>
   </aside>
 
@@ -112,7 +113,7 @@
   <div>
     <!-- The form's panel title is an H3 (card step); this keeps the page's
          heading order H1 → H2 → H3 without a second visible title. -->
-    <h2 class="type-h2 sr-only">Request this safari</h2>
+    <h2 class="type-h2 sr-only">{$t('cta.request_this_safari')}</h2>
     <BookingForm {tour} />
   </div>
 </section>

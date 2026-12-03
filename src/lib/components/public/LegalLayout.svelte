@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight } from '@lucide/svelte';
   import { revealHeading } from '$lib/animations';
 
-  export let eyebrow = 'Legal';
+  export let eyebrow: string | undefined = undefined;
   export let title: string;
   export let intro = '';
   export let updated = '';
@@ -12,13 +13,13 @@
   <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emnel-gold/20 blur-3xl"></div>
   <div class="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-savanna/15 blur-3xl"></div>
   <div class="container-shell relative py-14 md:py-20">
-    <p class="font-serif text-xl italic text-savanna">{eyebrow}</p>
+    <p class="font-serif text-xl italic text-savanna">{eyebrow ?? $t('legal_layout.eyebrow')}</p>
     <h1 class="type-h1 mt-3 max-w-3xl" use:revealHeading>{title}</h1>
     {#if intro}
       <p class="type-lead mt-4 max-w-2xl text-white/75">{intro}</p>
     {/if}
     {#if updated}
-      <p class="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-savanna/70">Last updated · {updated}</p>
+      <p class="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-savanna/70">{$t('legal_layout.last_updated')} · {updated}</p>
     {/if}
   </div>
 </section>
@@ -29,9 +30,9 @@
   </div>
 
   <div class="mx-auto mt-8 flex max-w-3xl flex-col items-start justify-between gap-3 rounded-none border border-forest/15 bg-forest/[0.04] p-5 sm:flex-row sm:items-center">
-    <p class="text-base leading-[1.75] text-ink/70">Questions about this policy? A Emnel specialist is happy to help.</p>
-    <a class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-forest px-5 text-sm font-bold text-white transition hover:bg-deep-green" href="/contact">
-      Contact us <ArrowRight size={16} />
+    <p class="text-base leading-[1.75] text-ink/70">{$t('legal_layout.questions')}</p>
+    <a class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-forest px-5 text-sm font-bold text-white transition hover:bg-deep-green" href={$lh('/contact')}>
+      {$t('cta.contact_us')} <ArrowRight size={16} />
     </a>
   </div>
 </section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight, LayoutGrid, MessageCircle, Search, Star } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
   import { goto } from '$app/navigation';
@@ -46,12 +47,12 @@
 
   const runSearch = () => {
     const term = query.trim();
-    if (!term) return void goto(href);
+    if (!term) return void goto($lh(href));
     // Pages that filter on ?search get the term; the rest (destinations, styles)
     // jump straight to the best match so Enter is never a silent no-op.
-    if (pageSupportsSearch) return void goto(`${href}?search=${encodeURIComponent(term)}`);
+    if (pageSupportsSearch) return void goto($lh(`${href}?search=${encodeURIComponent(term)}`));
     const first = filteredBrowse[0] ?? featuredItems.find(Boolean);
-    void goto(first ? first.href : href);
+    void goto($lh(first ? first.href : href));
   };
 
   // Centre the wide menu under the navbar and keep it clear of both viewport
@@ -92,7 +93,7 @@
           on:keydown={(e) => e.key === 'Enter' && runSearch()}
         />
         {#if query}
-          <button type="button" class="shrink-0 text-[11px] font-bold uppercase tracking-[0.1em] text-forest transition hover:text-emnel-gold" on:click={runSearch}>Search</button>
+          <button type="button" class="shrink-0 text-[11px] font-bold uppercase tracking-[0.1em] text-forest transition hover:text-emnel-gold" on:click={runSearch}>{$t('cta.search')}</button>
         {/if}
       </div>
     </div>
@@ -101,7 +102,7 @@
   <!-- Column 1 · curated browse list with editorial subtitles -->
   <div class="mm-col col-start-1 row-start-2 border-r border-ink/[0.06] px-6 py-6" style="--d:60ms">
     <p class="eyebrow px-1 pb-2.5 text-ink/40">{browseTitle}</p>
-    <a class="group/all flex items-center justify-between gap-3 rounded-none bg-[#EFE7D8] px-3.5 py-3 text-sm font-bold text-forest ring-1 ring-emnel-gold/20 transition duration-300 hover:bg-[#EAE0CD]" {href}>
+    <a class="group/all flex items-center justify-between gap-3 rounded-none bg-[#EFE7D8] px-3.5 py-3 text-sm font-bold text-forest ring-1 ring-emnel-gold/20 transition duration-300 hover:bg-[#EAE0CD]" href={$lh(href)}>
       <span class="inline-flex items-center gap-3"><LayoutGrid size={17} strokeWidth={2.2} /> {allLabel}</span>
       <ArrowRight size={15} strokeWidth={2.6} class="text-emnel-gold transition-transform duration-300 group-hover/all:translate-x-1" />
     </a>
@@ -110,7 +111,7 @@
         {#each filteredBrowse as it (it.href)}
           <a
             class="group/li relative flex min-w-0 items-center justify-between gap-3 rounded-none {dense ? 'px-2.5 py-2' : 'px-3 py-2.5'} transition duration-300 ease-out hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_26px_-16px_rgba(28,26,22,0.45)]"
-            href={it.href}
+            href={$lh(it.href)}
            
           >
             <span class="flex min-w-0 items-center {dense ? 'gap-3' : 'gap-3.5'}">
@@ -131,7 +132,7 @@
         {/each}
       </div>
     {:else}
-      <p class="px-3 py-6 text-center text-[13px] text-ink/45">No matches for “{query}”.</p>
+      <p class="px-3 py-6 text-center text-[13px] text-ink/45">{$t('mega_menu.no_matches', { query })}</p>
     {/if}
   </div>
 
@@ -140,7 +141,7 @@
     <p class="eyebrow px-1 pb-2.5 text-ink/40">{featuredTitle}</p>
     <div class="grid flex-1 content-start gap-1">
       {#each featuredItems as exp (exp.href)}
-        <a class="group/exp flex items-start gap-4 rounded-none p-2.5 transition duration-300 ease-out hover:-translate-y-px hover:bg-white hover:shadow-[0_14px_34px_-18px_rgba(28,26,22,0.5)]" href={exp.href}>
+        <a class="group/exp flex items-start gap-4 rounded-none p-2.5 transition duration-300 ease-out hover:-translate-y-px hover:bg-white hover:shadow-[0_14px_34px_-18px_rgba(28,26,22,0.5)]" href={$lh(exp.href)}>
           <span class="relative h-[76px] w-[96px] shrink-0 overflow-hidden rounded-none bg-deep-green">
             {#if exp.image}<img class="absolute inset-0 h-full w-full object-cover transition duration-[900ms] ease-out group-hover/exp:scale-[1.08]" src={cdnUrl(exp.image)} alt={exp.label} loading="lazy" />{/if}
           </span>
@@ -159,7 +160,7 @@
         </a>
       {/each}
     </div>
-    <a class="mt-3 inline-flex items-center gap-1.5 px-1 text-[13px] font-bold text-forest transition hover:text-emnel-gold" {href}>
+    <a class="mt-3 inline-flex items-center gap-1.5 px-1 text-[13px] font-bold text-forest transition hover:text-emnel-gold" href={$lh(href)}>
       {viewAllLabel} <ArrowRight size={14} strokeWidth={2.6} />
     </a>
   </div>
@@ -191,12 +192,12 @@
           <span class="inline-flex text-emnel-gold" aria-hidden="true">
             {#each Array(5) as _}<Star size={12} fill="currentColor" strokeWidth={0} />{/each}
           </span>
-          Loved on TripAdvisor
+          {$t('mega_menu.loved')}
         </p>
         <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
-          {#each trust as t}
+          {#each trust as item}
             <span class="inline-flex items-center gap-2 text-[11.5px] font-semibold text-white/80">
-              <svelte:component this={t.icon} size={15} strokeWidth={2.2} class="shrink-0 text-emnel-gold" /> {t.label}
+              <svelte:component this={item.icon} size={15} strokeWidth={2.2} class="shrink-0 text-emnel-gold" /> {item.label}
             </span>
           {/each}
         </div>

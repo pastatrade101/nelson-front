@@ -11,12 +11,13 @@
  */
 import type { Destination } from './types';
 import { canonicalHref } from './redirects';
+import { tr } from '$lib/i18n/ui';
 
 export const HUBS = [
-  { key: 'tanzania', label: 'Tanzania', country: 'Tanzania' },
-  { key: 'kilimanjaro', label: 'Kilimanjaro', country: 'Tanzania' },
-  { key: 'zanzibar', label: 'Zanzibar', country: 'Tanzania' },
-  { key: 'kenya', label: 'Kenya', country: 'Kenya' }
+  { key: 'tanzania', get label() { return tr('destination_hubs.hub_tanzania'); }, country: 'Tanzania' },
+  { key: 'kilimanjaro', get label() { return tr('destination_hubs.hub_kilimanjaro'); }, country: 'Tanzania' },
+  { key: 'zanzibar', get label() { return tr('destination_hubs.hub_zanzibar'); }, country: 'Tanzania' },
+  { key: 'kenya', get label() { return tr('destination_hubs.hub_kenya'); }, country: 'Kenya' }
 ] as const;
 export type HubKey = (typeof HUBS)[number]['key'];
 
@@ -51,6 +52,13 @@ export type TreeNode = Pick<
   Destination,
   'id' | 'name' | 'slug' | 'kind' | 'hub' | 'region' | 'parent_id' | 'sort_order' | 'also_in_hubs' | 'country' | 'location' | 'short_description' | 'main_image_url' | 'image_url'
 > & { trust_line?: string | null; main_image_url_thumbnail?: string; image_url_thumbnail?: string; updated_at?: string };
+
+/** A region's name in the page language; the English `label` stays what is matched and linked. */
+export const regionName = (label: string): string => {
+  const key = `destination_hubs.region_${regionSlug(label).replace(/-/g, '_')}`;
+  const name = tr(key);
+  return name === key ? label : name;
+};
 
 export const isHubKey = (value: unknown): value is HubKey => HUBS.some((h) => h.key === value);
 export const hubLabel = (key: unknown): string => HUBS.find((h) => h.key === key)?.label ?? '';
@@ -207,7 +215,7 @@ export function menuHubs(hubs: HubGroup[]): MenuHub[] {
           const cover = region.record && hasPhoto(region.record) ? region.record : places.find(hasPhoto) ?? null;
           links.push({
             key: `r:${hub.key}:${region.slug}`,
-            label: region.label,
+            label: regionName(region.label),
             href: regionHref(hub, region),
             ...photoOf(cover),
             note: places.map((d) => shortName(d.name)).join(', '),
@@ -262,7 +270,7 @@ export function breadcrumbTrail(d: TreeNode | Destination, items: TreeNode[]): C
     const parent = byId.get(parentId);
     if (!parent) {
       // A parent that is not published (yet): a region page still in draft.
-      if (d.kind !== 'region' && d.region && !GROUPING_REGIONS.includes(d.region)) trail.unshift({ name: d.region, path: null });
+      if (d.kind !== 'region' && d.region && !GROUPING_REGIONS.includes(d.region)) trail.unshift({ name: regionName(d.region), path: null });
       break;
     }
     trail.unshift({ name: parent.kind === 'hub' ? hubLabel(parent.hub) || parent.name : parent.name, path: destinationPath(parent), hub: parent.kind === 'hub' });
@@ -273,7 +281,7 @@ export function breadcrumbTrail(d: TreeNode | Destination, items: TreeNode[]): C
     trail.unshift({ name: hubLabel(d.hub), path: hubRecord ? destinationPath(hubRecord) : null, hub: true });
   }
   const self = d.kind === 'hub' ? hubLabel(d.hub) || d.name : d.name;
-  return [{ name: 'Destinations', path: '/destinations' }, ...trail.map(({ name, path }) => ({ name, path })), { name: self, path: destinationPath(d) }];
+  return [{ name: tr('nav.destinations'), path: '/destinations' }, ...trail.map(({ name, path }) => ({ name, path })), { name: self, path: destinationPath(d) }];
 }
 
 /**

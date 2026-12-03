@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   /**
    * The editor's guide blocks on the flights hub ("Fly in or drive?", "What
    * is a bush flight like?", the practical notes, the FAQ), in one reading
@@ -15,9 +16,9 @@
   export let blocks: GuideBlock[] = [];
 
   const CALLOUT_LABEL: Record<string, string> = {
-    guide_tip: 'Guide’s tip',
-    local_insight: 'Local insight',
-    safari_wisdom: 'Safari wisdom'
+    guide_tip: 'flight_guide.guides_tip',
+    local_insight: 'flight_guide.local_insight',
+    safari_wisdom: 'flight_guide.safari_wisdom'
   };
   const CALLOUT_ICON: Record<string, typeof Compass> = { guide_tip: Lightbulb, local_insight: Compass, safari_wisdom: Sparkles };
   const paras = (s: string): string[] => (s ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -54,18 +55,18 @@
     <div class="guide-block border border-ink/10 bg-surface p-6">
       <p class="flex items-center gap-2 text-sm font-semibold text-heading">
         <svelte:component this={CALLOUT_ICON[block.variant] ?? Lightbulb} size={16} class="text-clay" />
-        {CALLOUT_LABEL[block.variant] ?? 'Insight'}
+        {$t(CALLOUT_LABEL[block.variant] ?? 'flight_guide.insight')}
       </p>
       <p class="mt-2.5 text-[15px] leading-[1.7] text-ink/75">{block.body}</p>
     </div>
   {:else if block.type === 'did_you_know' && block.body}
     <div class="guide-block">
-      <p class="text-sm font-semibold text-clay">Did you know?</p>
+      <p class="text-sm font-semibold text-clay">{$t('flight_guide.did_you_know')}</p>
       <p class="mt-2 font-serif text-[21px] font-normal leading-[1.45] text-heading">{block.body}</p>
     </div>
   {:else if block.type === 'field_notes' && block.body}
     <div class="guide-block bg-deep-green p-6 text-white">
-      <p class="text-sm font-semibold text-emnel-gold">{block.title || 'Field notes'}</p>
+      <p class="text-sm font-semibold text-emnel-gold">{block.title || $t('flight_guide.field_notes')}</p>
       <div class="mt-2.5 grid gap-3">
         {#each paras(block.body) as p}<p class="text-[15px] leading-[1.7] text-white/85">{p}</p>{/each}
       </div>

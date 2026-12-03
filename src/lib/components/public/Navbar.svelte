@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { t, lh, localeTag } from '$lib/i18n/ui';
   import { onDestroy, onMount, tick } from 'svelte';
   import { browser } from '$app/environment';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/stores';
+  import { stripLocale } from '$lib/i18n/locale';
   import { ArrowDownToLine, ArrowRight, BadgeCheck, BedDouble, Binoculars, Camera, ChevronDown, Compass, Gem, Handshake, Headphones, Heart, Home, MapPin, Menu, MessageCircle, Mountain, Plane, Route, Search, ShieldCheck, Sparkles, Tent, Users, Wallet, Waves, X } from '@lucide/svelte';
   import { fade, fly } from 'svelte/transition';
   import MegaMenu from './MegaMenu.svelte';
@@ -10,6 +12,7 @@
   import { buildHubs, menuHubs, type TreeNode } from '$lib/destinationHubs';
   import { TIER_KEYS, TIER_LABELS, tierLabel, tourTierLabel } from '$lib/tiers';
   import CurrencySelector from './CurrencySelector.svelte';
+  import LanguageMenu from './LanguageMenu.svelte';
   import { canonicalHref } from '$lib/redirects';
   import WhatsAppCta from './WhatsAppCta.svelte';
   import { api } from '$lib/api/client';
@@ -71,32 +74,32 @@
 
   // Real, verbatim brand promises per section (each reused from that section's own
   // hero / CTA copy) shown as the mega-menu CTA panel's 2×2 trust badges.
-  const TRUST: Record<DropdownKey, { icon: typeof Compass; label: string }[]> = {
+  $: TRUST = {
     tours: [
-      { icon: BadgeCheck, label: '100% private & tailor-made' },
-      { icon: MapPin, label: 'Local safari experts' },
-      { icon: Wallet, label: 'No hidden costs' },
-      { icon: Headphones, label: '24/7 travel support' }
+      { icon: BadgeCheck, label: $t('navbar.trust_private') },
+      { icon: MapPin, label: $t('navbar.trust_experts') },
+      { icon: Wallet, label: $t('navbar.trust_no_hidden') },
+      { icon: Headphones, label: $t('navbar.trust_support') }
     ],
     destinations: [
-      { icon: MapPin, label: 'Arusha-based since 2016' },
-      { icon: Users, label: 'Tanzania-born guides' },
-      { icon: ShieldCheck, label: 'Private vehicles only' },
-      { icon: Sparkles, label: 'Tailor-made journeys' }
+      { icon: MapPin, label: $t('navbar.trust_arusha') },
+      { icon: Users, label: $t('navbar.trust_guides') },
+      { icon: ShieldCheck, label: $t('navbar.trust_vehicles') },
+      { icon: Sparkles, label: $t('navbar.trust_tailor_journeys') }
     ],
     accommodation: [
-      { icon: BadgeCheck, label: 'Personally visited' },
-      { icon: Handshake, label: 'Booked & managed for you' },
-      { icon: MapPin, label: 'Location-first choices' },
-      { icon: ShieldCheck, label: 'Honest guidance' }
+      { icon: BadgeCheck, label: $t('navbar.trust_visited') },
+      { icon: Handshake, label: $t('navbar.trust_managed') },
+      { icon: MapPin, label: $t('navbar.trust_location') },
+      { icon: ShieldCheck, label: $t('navbar.trust_honest') }
     ],
     'safari-styles': [
-      { icon: ShieldCheck, label: 'Private vehicles only' },
-      { icon: Sparkles, label: 'Tailor-made itineraries' },
-      { icon: Users, label: 'Tanzania-born guides' },
-      { icon: MapPin, label: 'Arusha-based since 2016' }
+      { icon: ShieldCheck, label: $t('navbar.trust_vehicles') },
+      { icon: Sparkles, label: $t('navbar.trust_tailor_itineraries') },
+      { icon: Users, label: $t('navbar.trust_guides') },
+      { icon: MapPin, label: $t('navbar.trust_arusha') }
     ]
-  };
+  } as Record<DropdownKey, { icon: typeof Compass; label: string }[]>;
 
   // Accommodation "browse by style" — ONLY enum values that exist in published
   // Comfort tiers come from the shared vocabulary rather than being retyped here.
@@ -111,15 +114,15 @@
     essential: BedDouble
   };
 
-  const ACCOMMODATION_BROWSE: { label: string; href: string; icon: typeof Compass }[] = [
+  $: ACCOMMODATION_BROWSE = [
     ...[...TIER_KEYS].reverse().map((key) => ({
       label: TIER_LABELS[key],
       href: `/accommodation?level=${key}`,
       icon: TIER_ICON[key] ?? BedDouble
     })),
-    { label: 'Tented camp', href: '/accommodation?type=tented_camp', icon: Tent },
-    { label: 'Lodge', href: '/accommodation?type=lodge', icon: Home }
-  ];
+    { label: $t('navbar.tented_camp'), href: '/accommodation?type=tented_camp', icon: Tent },
+    { label: $t('navbar.lodge'), href: '/accommodation?type=lodge', icon: Home }
+  ] as { label: string; href: string; icon: typeof Compass }[];
 
   const closeAndEnquire = () => { openDropdown = ''; openEnquiry(); };
 
@@ -131,11 +134,11 @@
   const cardTier = (t?: unknown): string | undefined => tierLabel(t as string) || undefined;
   const durationLabel = (days?: unknown): string | undefined => {
     const n = Number(days);
-    return Number.isFinite(n) && n > 0 ? `${n} day${n === 1 ? '' : 's'}` : undefined;
+    return Number.isFinite(n) && n > 0 ? $t('common.days', { count: n }) : undefined;
   };
   const priceLabel = (from?: unknown, currency?: unknown, suffix = ''): string | undefined => {
     const n = Number(from);
-    return Number.isFinite(n) && n > 0 ? `From ${currency ? String(currency) : 'USD'} ${n.toLocaleString()}${suffix}` : undefined;
+    return Number.isFinite(n) && n > 0 ? `${$t('common.from')} ${currency ? String(currency) : 'USD'} ${n.toLocaleString($localeTag)}${suffix}` : undefined;
   };
   // Trim real copy to a single tidy line (for browse subtitles) at a word break.
   const oneLine = (text?: unknown, max = 46): string | undefined => {
@@ -163,13 +166,13 @@
   export let essentialsLive = false;
 
   $: NAV = [
-    { href: '/', label: 'Home' },
-    { href: '/tours', label: 'Tours & Safaris', dropdown: 'tours' },
-    { href: '/destinations', label: 'Destinations', dropdown: 'destinations' },
-    { href: '/accommodation', label: 'Accommodation', dropdown: 'accommodation' },
-    { href: '/safari-styles', label: 'Safari Styles', dropdown: 'safari-styles' },
-    ...(essentialsLive ? [{ href: '/safari-essentials', label: 'Safari Essentials' }] : []),
-    { href: '/about', label: 'About' }
+    { href: '/', label: $t('nav.home') },
+    { href: '/tours', label: $t('navbar.tours'), dropdown: 'tours' },
+    { href: '/destinations', label: $t('nav.destinations'), dropdown: 'destinations' },
+    { href: '/accommodation', label: $t('navbar.accommodation'), dropdown: 'accommodation' },
+    { href: '/safari-styles', label: $t('navbar.safari_styles'), dropdown: 'safari-styles' },
+    ...(essentialsLive ? [{ href: '/safari-essentials', label: $t('navbar.safari_essentials') }] : []),
+    { href: '/about', label: $t('navbar.about') }
   ] as NavItem[];
 
   // Sub-links for the mobile accordion, per dropdown (label + href only are read).
@@ -200,11 +203,13 @@
   export let countries: string[] = [];
   /** Published destinations with their hub and region (layout data): the Destinations menu. */
   export let destinationTree: TreeNode[] = [];
+  /** The languages switched on in the CMS; the language menu shows when there are two or more. */
+  export let languages: { code: string; name: string; native_name: string; locale: string }[] = [];
   $: destinationMenu = menuHubs(buildHubs(destinationTree));
   // Every place, route and gateway (hubs and regions are groupings, not places).
   $: destinationTotal = destinationTree.filter((d) => d.kind !== 'hub' && d.kind !== 'region').length;
   $: countryHubs = countries.map((c) => ({
-    label: `${c} Safaris`,
+    label: $t('navbar.country_safaris', { country: c }),
     href: canonicalHref(`/${c.toLowerCase().replace(/\s+/g, '-')}-safaris`),
     icon: catIcon(c)
   }));
@@ -224,44 +229,44 @@
   // a live search, a concierge CTA (enquiry + WhatsApp) and real trust badges.
   $: megaConfig = {
     tours: {
-      id: 'dd-tours', href: '/tours', searchPlaceholder: 'Search safaris…', pageSupportsSearch: true,
-      browseTitle: 'Browse Tours & Safaris', allLabel: 'All Tours & Safaris', browseItems: browseTours,
-      featuredTitle: 'Popular Experiences', featuredItems: popularTours, viewAllLabel: 'View all tours & safaris',
-      cta: { eyebrow: 'Ready to plan?', title: "Let's create your perfect safari", subtitle: 'Share your dates and a local safari expert designs a private journey around your pace and budget.', buttonLabel: 'Design My Safari', image: ctaImage },
-      trust: TRUST.tours, onCta: closeAndEnquire, secondaryLabel: 'Speak to a Safari Expert', secondaryHref: waHref
+      id: 'dd-tours', href: '/tours', searchPlaceholder: $t('navbar.search_safaris'), pageSupportsSearch: true,
+      browseTitle: $t('navbar.browse_tours'), allLabel: $t('navbar.all_tours'), browseItems: browseTours,
+      featuredTitle: $t('navbar.popular_experiences'), featuredItems: popularTours, viewAllLabel: $t('navbar.view_all_tours'),
+      cta: { eyebrow: $t('navbar.tours_eyebrow'), title: $t('navbar.tours_cta_title'), subtitle: $t('navbar.tours_cta_sub'), buttonLabel: $t('navbar.design_my_safari'), image: ctaImage },
+      trust: TRUST.tours, onCta: closeAndEnquire, secondaryLabel: $t('navbar.speak_expert'), secondaryHref: waHref
     },
     destinations: {
-      id: 'dd-destinations', href: '/destinations', searchPlaceholder: 'Search destinations…',
-      browseTitle: 'Browse Destinations', allLabel: 'All Destinations', browseItems: browseDestinations,
-      featuredTitle: 'Popular Destinations', featuredItems: featuredDestinations, viewAllLabel: 'View all destinations',
-      cta: { eyebrow: 'Not sure where to go?', title: "We'll help you choose", subtitle: 'Tell us what you want to see and a local expert maps the right regions into one seamless journey.', buttonLabel: 'Design My Safari', image: featuredDestinations[0]?.image || ctaImage },
-      trust: TRUST.destinations, onCta: closeAndEnquire, secondaryLabel: 'Speak to a Safari Expert', secondaryHref: waHref
+      id: 'dd-destinations', href: '/destinations', searchPlaceholder: $t('navbar.search_destinations'),
+      browseTitle: $t('navbar.browse_destinations'), allLabel: $t('navbar.all_destinations'), browseItems: browseDestinations,
+      featuredTitle: $t('navbar.popular_destinations'), featuredItems: featuredDestinations, viewAllLabel: $t('navbar.view_all_destinations'),
+      cta: { eyebrow: $t('navbar.dest_eyebrow'), title: $t('navbar.dest_cta_title'), subtitle: $t('navbar.dest_cta_sub'), buttonLabel: $t('navbar.design_my_safari'), image: featuredDestinations[0]?.image || ctaImage },
+      trust: TRUST.destinations, onCta: closeAndEnquire, secondaryLabel: $t('navbar.speak_expert'), secondaryHref: waHref
     },
     accommodation: {
-      id: 'dd-accommodation', href: '/accommodation', searchPlaceholder: 'Search stays…', pageSupportsSearch: true,
-      browseTitle: 'Browse by Style', allLabel: 'All Stays', browseItems: ACCOMMODATION_BROWSE,
-      featuredTitle: 'Featured Stays', featuredItems: featuredLodges, viewAllLabel: 'View all stays',
-      cta: { eyebrow: 'Not sure where to stay?', title: "We'll match you to the right camps", subtitle: 'Tell us your dates and how you like to travel — a local specialist pairs you with the right lodges.', buttonLabel: 'Design My Safari', image: featuredLodges[0]?.image || ctaImage },
-      trust: TRUST.accommodation, onCta: closeAndEnquire, secondaryLabel: 'Speak to a Safari Expert', secondaryHref: waHref
+      id: 'dd-accommodation', href: '/accommodation', searchPlaceholder: $t('navbar.search_stays'), pageSupportsSearch: true,
+      browseTitle: $t('navbar.browse_by_style'), allLabel: $t('navbar.all_stays'), browseItems: ACCOMMODATION_BROWSE,
+      featuredTitle: $t('navbar.featured_stays'), featuredItems: featuredLodges, viewAllLabel: $t('navbar.view_all_stays'),
+      cta: { eyebrow: $t('navbar.stay_eyebrow'), title: $t('navbar.stay_cta_title'), subtitle: $t('navbar.stay_cta_sub'), buttonLabel: $t('navbar.design_my_safari'), image: featuredLodges[0]?.image || ctaImage },
+      trust: TRUST.accommodation, onCta: closeAndEnquire, secondaryLabel: $t('navbar.speak_expert'), secondaryHref: waHref
     },
     'safari-styles': {
-      id: 'dd-safari-styles', href: '/safari-styles', searchPlaceholder: 'Search safari styles…',
-      browseTitle: 'Browse Safari Styles', allLabel: 'All Safari Styles', browseItems: browseStyles,
-      featuredTitle: 'Popular Safari Styles', featuredItems: featuredStyles, viewAllLabel: 'View all safari styles',
-      cta: { eyebrow: 'Still deciding?', title: 'Tell us how you like to travel', subtitle: 'A style is only a starting point — share your dates and a local specialist shapes the right private safari around you.', buttonLabel: 'Design My Safari', image: featuredStyles[0]?.image || ctaImage },
-      trust: TRUST['safari-styles'], onCta: closeAndEnquire, secondaryLabel: 'Speak to a Safari Expert', secondaryHref: waHref
+      id: 'dd-safari-styles', href: '/safari-styles', searchPlaceholder: $t('navbar.search_styles'),
+      browseTitle: $t('navbar.browse_styles'), allLabel: $t('navbar.all_styles'), browseItems: browseStyles,
+      featuredTitle: $t('navbar.popular_styles'), featuredItems: featuredStyles, viewAllLabel: $t('navbar.view_all_styles'),
+      cta: { eyebrow: $t('navbar.style_eyebrow'), title: $t('navbar.style_cta_title'), subtitle: $t('navbar.style_cta_sub'), buttonLabel: $t('navbar.design_my_safari'), image: featuredStyles[0]?.image || ctaImage },
+      trust: TRUST['safari-styles'], onCta: closeAndEnquire, secondaryLabel: $t('navbar.speak_expert'), secondaryHref: waHref
     }
   } as Record<DropdownKey, import('svelte').ComponentProps<MegaMenu>>;
 
   const submitSearch = () => {
     const query = searchQuery.trim();
-    void goto(query ? `/tours?search=${encodeURIComponent(query)}` : '/tours');
+    void goto($lh(query ? `/tours?search=${encodeURIComponent(query)}` : '/tours'));
     menuOpen = false;
     openDropdown = '';
   };
 
   // ── active route ──────────────────────────────────────────────────────────
-  $: path = $page.url.pathname;
+  $: path = stripLocale($page.url.pathname);
   $: isHome = path === '/';
   // On the homepage the header overlays the full-height hero: transparent at the
   // very top, solid once scrolled. On every other page it stays a solid sticky bar.
@@ -462,15 +467,15 @@
         const withImage = items.filter((t) => typeof t.main_image_url === 'string' && (t.main_image_url as string).startsWith('http'));
         // Surface the most promoted trips first (best-sellers, then recommended).
         withImage.sort((a, b) => (b.is_popular ? 1 : 0) - (a.is_popular ? 1 : 0) || (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
-        popularTours = withImage.slice(0, 5).map((t) => ({
-          label: String(t.title ?? t.slug),
-          href: `/tours/${t.slug}`,
-          image: (t.main_image_url_thumbnail || t.main_image_url) as string,
-          description: t.short_description ? String(t.short_description) : undefined,
-          badge: t.is_popular ? 'Best Seller' : t.is_featured ? 'Recommended' : undefined,
-          tier: tourTierLabel(t) || undefined,
-          duration: durationLabel(t.duration_days),
-          price: priceLabel(t.price_from, t.currency)
+        popularTours = withImage.slice(0, 5).map((tr) => ({
+          label: String(tr.title ?? tr.slug),
+          href: `/tours/${tr.slug}`,
+          image: (tr.main_image_url_thumbnail || tr.main_image_url) as string,
+          description: tr.short_description ? String(tr.short_description) : undefined,
+          badge: tr.is_popular ? $t('navbar.best_seller') : tr.is_featured ? $t('common.recommended') : undefined,
+          tier: tourTierLabel(tr) || undefined,
+          duration: durationLabel(tr.duration_days),
+          price: priceLabel(tr.price_from, tr.currency)
         }));
         // Map each category slug -> a real tour photo, for the Safari Styles cards.
         const byStyle: Record<string, string> = {};
@@ -494,9 +499,9 @@
           href: `/accommodation/${l.slug}`,
           image: (l.hero_image_url_thumbnail || l.hero_image_url) as string,
           description: l.why_we_recommend ? String(l.why_we_recommend) : undefined,
-          badge: l.is_featured ? 'Recommended' : undefined,
+          badge: l.is_featured ? $t('common.recommended') : undefined,
           tier: cardTier(l.accommodation_level),
-          price: priceLabel(l.price_per_night_from, l.currency, ' / night')
+          price: priceLabel(l.price_per_night_from, l.currency, ` / ${$t('navbar.night')}`)
         }));
       } catch {
         // keep fallback
@@ -572,11 +577,11 @@
   <!-- ── mobile top bar ─────────────────────────────────────────────────── -->
   <!-- 24px sides: the same edges as the page content (.container-shell). -->
   <div class="flex h-[70px] min-w-0 items-center justify-between gap-2 px-6 sm:gap-3 xl:hidden">
-    <button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-white" type="button" aria-label="Toggle menu" aria-expanded={menuOpen} on:click={() => (menuOpen = !menuOpen)}>
+    <button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-white" type="button" aria-label={$t('navbar.toggle_menu')} aria-expanded={menuOpen} on:click={() => (menuOpen = !menuOpen)}>
       <Menu size={24} strokeWidth={2.4} />
     </button>
 
-    <a href="/" class="flex min-w-0 flex-1 items-center justify-center" aria-label="Emnel Adventures home">
+    <a href={$lh('/')} class="flex min-w-0 flex-1 items-center justify-center" aria-label={$t('navbar.home_label')}>
       <img src={logoSrc} alt={siteName} width="574" height="226" class="h-10 w-full max-w-[150px] object-contain sm:h-12" />
     </a>
 
@@ -594,7 +599,7 @@
     <div class="container-shell flex items-center justify-between gap-4">
       <!-- logo: left, oversized -->
       <!-- The logo file has ~9% transparent padding; the negative margin puts the mark on the content edge. -->
-      <a href="/" class="-ml-[17px] flex shrink-0 items-center py-2 2xl:-ml-[19px]" aria-label="Emnel Adventures home">
+      <a href={$lh('/')} class="-ml-[17px] flex shrink-0 items-center py-2 2xl:-ml-[19px]" aria-label={$t('navbar.home_label')}>
         <img src={logoSrc} alt={siteName} width="574" height="226" class="h-[72px] w-auto object-contain 2xl:h-20" />
       </a>
 
@@ -602,7 +607,7 @@
            the active underline covers the bar's bottom border and a mega menu opens
            flush below it rather than over it. -->
       <div class="flex items-center gap-2 self-stretch">
-        <nav class="flex items-stretch gap-1 self-stretch" aria-label="Primary">
+        <nav class="flex items-stretch gap-1 self-stretch" aria-label={$t('navbar.primary')}>
           {#each NAV as item}
           {@const active = isActive(path, item.href)}
           {#if item.dropdown}
@@ -619,7 +624,7 @@
               <div class="flex items-stretch">
                 <a
                   class={`relative inline-flex items-center gap-1 rounded whitespace-nowrap px-2 py-8 text-[15px] 2xl:px-2.5 font-medium transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40 ${active ? 'text-emnel-gold' : 'text-white/70'}`}
-                  href={item.href}
+                  href={$lh(item.href)}
                   aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
@@ -631,7 +636,7 @@
                   aria-haspopup="true"
                   aria-expanded={openDropdown === item.dropdown}
                   aria-controls={`dd-${item.dropdown}`}
-                  aria-label={`${item.label} menu`}
+                  aria-label={$t('navbar.menu_of', { label: item.label })}
                   on:click|stopPropagation={() => item.dropdown && toggleDropdown(item.dropdown)}
                   on:keydown={(event) => item.dropdown && chevronKeydown(event, item.dropdown)}
                 >
@@ -648,7 +653,7 @@
           {:else}
             <a
               class={`relative inline-flex items-center rounded whitespace-nowrap px-2 py-8 text-[15px] 2xl:px-2.5 font-medium transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/40 ${active ? 'text-emnel-gold' : 'text-white/70'}`}
-              href={item.href}
+              href={$lh(item.href)}
               aria-current={active ? 'page' : undefined}
             >
               {item.label}
@@ -658,6 +663,7 @@
         {/each}
         </nav>
 
+        <LanguageMenu {languages} />
         <CurrencySelector compact />
 
         <!-- Begin Your Journey CTA — opens the enquiry modal -->
@@ -666,7 +672,7 @@
           class="ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border border-emnel-gold px-4 py-2.5 text-[14px] font-semibold 2xl:px-5 2xl:text-[15px] text-emnel-gold shadow-sm transition hover:bg-emnel-gold hover:text-deep-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emnel-gold/50"
           on:click={() => openEnquiry()}
         >
-          Begin Your Journey
+          {$t('navbar.begin_journey')}
           <ArrowRight size={15} strokeWidth={2.6} />
         </button>
       </div>
@@ -676,35 +682,35 @@
   <!-- ── mobile drawer ──────────────────────────────────────────────────── -->
   {#if menuOpen}
     <div class="fixed inset-0 z-[90] xl:hidden" transition:fade={{ duration: 120 }}>
-      <button class="absolute inset-0 bg-black/45 backdrop-blur-md" type="button" aria-label="Close menu" on:click={() => (menuOpen = false)}></button>
+      <button class="absolute inset-0 bg-black/45 backdrop-blur-md" type="button" aria-label={$t('navbar.close_menu')} on:click={() => (menuOpen = false)}></button>
 
       <aside class="absolute right-0 top-0 flex h-dvh w-[86vw] min-w-[300px] max-w-[380px] flex-col overflow-y-auto overscroll-contain border-l border-ink/10 bg-surface px-5 py-5 shadow-[-20px_0_55px_rgba(0,0,0,0.12)]" transition:fly={{ x: 60, duration: 200 }}>
         <div class="flex items-center justify-between gap-4">
           <!-- Logo sits on a deep-green chip so the gold wordmark stays legible on the light drawer. -->
-          <a href="/" class="flex shrink-0 items-center" on:click={() => (menuOpen = false)} aria-label="Emnel Adventures home">
+          <a href={$lh('/')} class="flex shrink-0 items-center" on:click={() => (menuOpen = false)} aria-label={$t('navbar.home_label')}>
             <span class="inline-flex items-center rounded-lg bg-deep-green px-3 py-1.5">
               <img src={logoSrc} alt={siteName} width="574" height="226" class="h-9 w-auto object-contain" />
             </span>
           </a>
-          <button class="grid h-11 w-11 place-items-center rounded-xl border border-ink/15 bg-surface text-ink" type="button" aria-label="Close menu" on:click={() => (menuOpen = false)}>
+          <button class="grid h-11 w-11 place-items-center rounded-xl border border-ink/15 bg-surface text-ink" type="button" aria-label={$t('navbar.close_menu')} on:click={() => (menuOpen = false)}>
             <X size={22} strokeWidth={2.4} />
           </button>
         </div>
 
         <form class="mt-5 flex h-11 items-center rounded-full bg-sand px-2 transition focus-within:ring-2 focus-within:ring-emnel-gold/30" on:submit|preventDefault={submitSearch} role="search">
-          <button class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink" type="submit" aria-label="Search itineraries"><Search size={17} strokeWidth={2.6} /></button>
-          <input class="min-w-0 flex-1 bg-transparent px-1 text-sm font-medium text-ink outline-none placeholder:text-stone" aria-label="Search itineraries" placeholder="Search itineraries..." bind:value={searchQuery} />
+          <button class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink" type="submit" aria-label={$t('navbar.search_itineraries')}><Search size={17} strokeWidth={2.6} /></button>
+          <input class="min-w-0 flex-1 bg-transparent px-1 text-sm font-medium text-ink outline-none placeholder:text-stone" aria-label={$t('navbar.search_itineraries')} placeholder={$t('navbar.search_itineraries_placeholder')} bind:value={searchQuery} />
         </form>
 
-        <nav class="mt-5 grid gap-1" aria-label="Mobile">
+        <nav class="mt-5 grid gap-1" aria-label={$t('navbar.mobile')}>
           {#each NAV as item}
             {@const active = isActive(path, item.href)}
             {#if item.dropdown}
               <div class="rounded-xl">
                 <div class="flex items-center">
-                  <a class={`flex-1 rounded-xl px-3 py-3 text-[17px] font-semibold transition ${active ? 'text-forest dark:text-emnel-gold' : 'text-ink'}`} href={item.href} on:click={() => (menuOpen = false)}>{item.label}</a>
+                  <a class={`flex-1 rounded-xl px-3 py-3 text-[17px] font-semibold transition ${active ? 'text-forest dark:text-emnel-gold' : 'text-ink'}`} href={$lh(item.href)} on:click={() => (menuOpen = false)}>{item.label}</a>
                   {#if (item.dropdown === 'destinations' && destinationMenu.length) || mobileSubLinks[item.dropdown].length}
-                    <button class="grid h-11 w-11 place-items-center rounded-xl text-ink/70 transition hover:bg-sand/50" type="button" aria-expanded={mobileAccordion === item.dropdown} aria-label={`Toggle ${item.label}`} on:click={() => (mobileAccordion = mobileAccordion === item.dropdown ? '' : (item.dropdown ?? ''))}>
+                    <button class="grid h-11 w-11 place-items-center rounded-xl text-ink/70 transition hover:bg-sand/50" type="button" aria-expanded={mobileAccordion === item.dropdown} aria-label={$t('navbar.toggle_item', { label: item.label })} on:click={() => (mobileAccordion = mobileAccordion === item.dropdown ? '' : (item.dropdown ?? ''))}>
                       <ChevronDown size={18} strokeWidth={2.6} class={`transition-transform ${mobileAccordion === item.dropdown ? 'rotate-180' : ''}`} />
                     </button>
                   {/if}
@@ -720,9 +726,9 @@
                         </summary>
                         <div class="grid gap-0.5 pb-1 pl-3">
                           {#each column.links as link (link.href + link.label)}
-                            <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={link.href} on:click={() => (menuOpen = false)}>{link.label}</a>
+                            <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={$lh(link.href)} on:click={() => (menuOpen = false)}>{link.label}</a>
                           {/each}
-                          <a class="rounded-lg px-3 py-2 text-[15px] font-semibold text-forest" href={column.href} on:click={() => (menuOpen = false)}>All {column.label}</a>
+                          <a class="rounded-lg px-3 py-2 text-[15px] font-semibold text-forest" href={$lh(column.href)} on:click={() => (menuOpen = false)}>{$t('navbar.all_hub', { label: column.label })}</a>
                         </div>
                       </details>
                     {/each}
@@ -730,25 +736,26 @@
                 {:else if mobileAccordion === item.dropdown && mobileSubLinks[item.dropdown].length}
                   <div class="grid gap-0.5 pb-2 pl-3" transition:fly={{ y: -4, duration: 150 }}>
                     {#each mobileSubLinks[item.dropdown] as link (link.href)}
-                      <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={link.href} on:click={() => (menuOpen = false)}>{link.label}</a>
+                      <a class="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/65 transition hover:bg-sand/50 hover:text-forest" href={$lh(link.href)} on:click={() => (menuOpen = false)}>{link.label}</a>
                     {/each}
                   </div>
                 {/if}
               </div>
             {:else}
-              <a class={`rounded-xl px-3 py-3 text-[17px] font-semibold transition ${active ? 'text-forest dark:text-emnel-gold' : 'text-ink'}`} href={item.href} on:click={() => (menuOpen = false)}>{item.label}</a>
+              <a class={`rounded-xl px-3 py-3 text-[17px] font-semibold transition ${active ? 'text-forest dark:text-emnel-gold' : 'text-ink'}`} href={$lh(item.href)} on:click={() => (menuOpen = false)}>{item.label}</a>
             {/if}
           {/each}
 
           <button type="button" class="mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-emnel-gold px-4 py-3 text-sm font-semibold text-emnel-gold transition hover:bg-emnel-gold hover:text-deep-green" on:click={() => { menuOpen = false; openEnquiry(); }}>
-            Begin Your Journey <ArrowRight size={15} strokeWidth={2.6} />
+            {$t('navbar.begin_journey')} <ArrowRight size={15} strokeWidth={2.6} />
           </button>
         </nav>
 
         <div class="mt-6 grid gap-2.5 border-t border-ink/10 pt-5">
+          <LanguageMenu {languages} mobile />
           {#if $canInstall}
             <button type="button" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-forest px-4 py-3 text-sm font-bold text-white transition hover:bg-deep-green" on:click={() => { void promptInstall(); menuOpen = false; }}>
-              <ArrowDownToLine size={18} strokeWidth={2.6} /> Install app
+              <ArrowDownToLine size={18} strokeWidth={2.6} /> {$t('navbar.install_app')}
             </button>
           {/if}
           <WhatsAppCta variant="ghost" message={waMessage} context="navbar_menu" className="flex items-center gap-3 rounded-2xl bg-[#25D366]/10 px-4 py-3" on:click={() => (menuOpen = false)}>

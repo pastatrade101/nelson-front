@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowRight } from '@lucide/svelte';
+  import { t, lh } from '$lib/i18n/ui';
   import { staggeredCardReveal } from '$lib/animations';
   import FinalCtaSection from '$lib/components/public/FinalCtaSection.svelte';
   import JsonLd from '$lib/components/public/JsonLd.svelte';
@@ -13,7 +14,7 @@
 
   $: markets = (data.markets ?? []) as MarketPage[];
 
-  const cardTitle = (m: MarketPage) => m.hero_title?.trim() || `Tanzania Safaris from ${m.name}`;
+  const cardTitle = (m: MarketPage) => m.hero_title?.trim() || $t('safaris_page.card_title', { name: m.name });
   const cardBlurb = (m: MarketPage) => m.hero_subtitle?.trim() || m.meta_description?.trim() || '';
 
   const title = 'Tanzania Safaris by Departure Market | Emnel Adventures';
@@ -39,32 +40,31 @@
 
 <section class="bg-deep-green text-white">
   <div class="container-shell py-14 md:py-20">
-    <nav class="text-xs uppercase tracking-[0.2em] text-white/55" aria-label="Breadcrumb">
-      <a href="/" class="transition hover:text-emnel-gold">Home</a>
+    <nav class="text-xs uppercase tracking-[0.2em] text-white/55" aria-label={$t('a11y.breadcrumb')}>
+      <a href={$lh('/')} class="transition hover:text-emnel-gold">{$t('nav.home')}</a>
       <span class="px-2">/</span>
-      <span class="text-emnel-gold">By departure market</span>
+      <span class="text-emnel-gold">{$t('safaris_page.by_market')}</span>
     </nav>
     <h1 class="type-h1 mt-5 max-w-3xl">
-      Tanzania safaris, planned around where you fly from
+      {$t('safaris_page.title')}
     </h1>
     <p class="type-lead mt-5 max-w-2xl text-white/75">
-      Flight routes, trip length and timing all change depending on where you start. These pages
-      are written for a particular departure market rather than translated from a generic one.
+      {$t('safaris_page.lead')}
     </p>
   </div>
 </section>
 
 <section class="container-shell py-14">
   <SectionHeader
-    eyebrow="Choose your departure"
-    title="Where are you travelling from?"
-    description="Each page carries the routes, seasons and pricing that actually apply from that market."
+    eyebrow={$t('safaris_page.choose_eyebrow')}
+    title={$t('safaris_page.choose_title')}
+    description={$t('safaris_page.choose_description')}
   />
 
   <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 16, stagger: 0.06 }}>
     {#each markets as market (market.id)}
       <a
-        href={`/safaris/${market.slug}`}
+        href={$lh(`/safaris/${market.slug}`)}
         class="group flex flex-col bg-linen shadow-soft transition hover:shadow-lg"
       >
         {#if market.hero_image_url}
@@ -86,7 +86,7 @@
             <p class="mt-3 flex-1 text-sm leading-[1.6] text-ink/75">{cardBlurb(market)}</p>
           {/if}
           <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-deep-green">
-            View safaris from {market.name}
+            {$t('safaris_page.view_from', { name: market.name })}
             <ArrowRight class="h-4 w-4 transition group-hover:translate-x-1" />
           </span>
         </div>
@@ -96,9 +96,9 @@
 </section>
 
 <FinalCtaSection
-  eyebrow="Not on the list?"
-  title="We plan from anywhere"
-  subtitle="These pages cover our most common departure markets. Wherever you are flying from, tell us and we will build the trip around it."
-  primaryLabel="Plan My Safari"
-  primaryHref="/plan-my-trip"
+  eyebrow={$t('safaris_page.cta_eyebrow')}
+  title={$t('safaris_page.cta_title')}
+  subtitle={$t('safaris_page.cta_subtitle')}
+  primaryLabel={$t('cta.plan_my_safari')}
+  primaryHref={$lh('/plan-my-trip')}
 />

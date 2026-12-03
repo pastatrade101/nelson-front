@@ -1,4 +1,5 @@
 import type { Branding } from '$lib/branding';
+import { tr, siteTextNow } from '$lib/i18n/ui';
 
 export type SeoOverride = {
   path?: string;
@@ -198,8 +199,8 @@ const entitySeo = (path: string, data: ContentRecord, brand: Branding): Resolved
     const country = text(data.country);
     if (country) {
       return {
-        title: `Private ${country} Safaris | ${company}`,
-        description: `Private, tailor-made ${country} safaris designed by local experts, with transparent planning and no fixed departures.`
+        title: `${tr('seo.country_safaris_title', { country })} | ${company}`,
+        description: tr('seo.country_safaris_description', { country })
       };
     }
   }
@@ -221,12 +222,16 @@ export const resolvePageSeo = (pathname: string, pageData: unknown, brand: Brand
     const sections = record(data.sections);
     const homepageSeo = record(sections.seo);
     return {
-      title: pick(homepageSeo.title, `${brand.tagline.replace(/[.,\s]+$/, '')} | ${brand.company_name}`),
-      description: pick(homepageSeo.description, `${brand.tagline.replace(/[.\s]+$/, '')}. ${brand.positioning}`)
+      title: pick(homepageSeo.title, `${siteTextNow(brand.tagline).replace(/[.,\s]+$/, '')} | ${brand.company_name}`),
+      description: pick(homepageSeo.description, `${siteTextNow(brand.tagline).replace(/[.\s]+$/, '')}. ${siteTextNow(brand.positioning)}`)
     };
   }
 
   const staticPage = staticSeo[path];
-  if (staticPage) return staticPage;
-  return { title: brand.site_name, description: `${brand.tagline}. ${brand.positioning}` };
+  if (staticPage) {
+    // English text stays as written above (it is also what llms.txt lists); other languages read the locale files.
+    const id = `seo.page.${path.slice(1).replace(/-/g, '_')}`;
+    return { title: tr(`${id}.title`) === `${id}.title` ? staticPage.title : tr(`${id}.title`), description: tr(`${id}.description`) === `${id}.description` ? staticPage.description : tr(`${id}.description`) };
+  }
+  return { title: brand.site_name, description: `${siteTextNow(brand.tagline)}. ${siteTextNow(brand.positioning)}` };
 };

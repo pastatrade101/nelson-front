@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+  import { t as tr } from '$lib/i18n/ui';
   /**
    * "Request this safari": the two-step form opened from the price grid and
    * from every "Plan this trip" button on a tour that has one (Nelson's brief,
@@ -93,15 +94,16 @@
   $: estimate = gridEstimate(column, adults, children);
   $: adultPrice = gridAdultPrice(column, adults);
   $: monthLabel = months.find((m) => m.value === month)?.label ?? 'Not sure yet';
-  $: travellersText = `${adults} adult${adults === 1 ? '' : 's'}${children ? `, ${children} ${children === 1 ? 'child' : 'children'}` : ''}`;
+  $: shownMonthLabel = month === 'not_sure' ? $tr('tour_request.not_sure') : monthLabel;
+  $: travellersText = `${$tr('common.adults_count', { count: adults })}${children ? `, ${$tr('common.children_count', { count: children })}` : ''}`;
   $: money = (amount: number | null | undefined) => (amount ? formatUsdWhole(amount, $currency) : '');
-  $: estimateText = estimate ? `About ${money(estimate)}` : 'Price on request';
+  $: estimateText = estimate ? $tr('tour_request.about', { amount: money(estimate) }) : $tr('tour_request.price_on_request');
   $: estimateWhy =
     estimate
-      ? 'Indicative. Your exact quote follows within 24 hours.'
+      ? $tr('tour_request.why_indicative')
       : adults > 6
-        ? 'For 7 or more adults Nelson prices your group directly, within 24 hours.'
-        : 'Nelson prices this for you within 24 hours.';
+        ? $tr('tour_request.why_group')
+        : $tr('tour_request.why_nelson');
 
   const restore = () => {
     try {
@@ -183,11 +185,11 @@
 
   const validate = () => {
     const e: string[] = [];
-    if (fullName.trim().length < 2) e.push('Enter your full name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) e.push('Enter a valid email address.');
+    if (fullName.trim().length < 2) e.push($tr('tour_request.err_name'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) e.push($tr('tour_request.err_email'));
     const p = phone.trim();
     if (p && (!/^[+\d][\d\s().-]*$/.test(p) || p.replace(/\D/g, '').length < 6)) {
-      e.push('Enter your WhatsApp number with its country code, e.g. +44 7700 900123, or leave it empty.');
+      e.push($tr('tour_request.err_phone'));
     }
     return e;
   };
@@ -246,7 +248,7 @@
     try {
       const response = await api.bookings.create(payload, controller.signal);
       const code = (response.data as { booking_code?: string } | null)?.booking_code;
-      if (!code) throw new Error('We could not confirm your request was saved. Please try again.');
+      if (!code) throw new Error($tr('tour_request.err_unconfirmed'));
       bookingCode = code;
       trackEvent('enquiry_submit', {
         ...eventBase(),
@@ -265,8 +267,8 @@
       // uncertain failure keeps it, so a retry cannot save the request twice.
       if (error instanceof ApiRequestError && [400, 422].includes(error.status)) key = newIdempotencyKey();
       submitError = controller.signal.aborted
-        ? 'The connection took too long. Please try again.'
-        : error instanceof Error ? error.message : 'We could not send your request. Please try again.';
+        ? $tr('tour_request.err_timeout')
+        : error instanceof Error ? error.message : $tr('tour_request.err_send');
       trackEvent('form_submit_error', { form_name: 'tour_enquiry', error_type: 'submission' });
     } finally {
       window.clearTimeout(timeout);
@@ -292,31 +294,31 @@
 
 {#if isOpen}
   <div class="fixed inset-0 z-[100] overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="tour-request-title" data-lenis-prevent>
-    <button class="fixed inset-0 cursor-default bg-ink/70 backdrop-blur-sm" type="button" tabindex="-1" aria-label="Close" on:click={close}></button>
+    <button class="fixed inset-0 cursor-default bg-ink/70 backdrop-blur-sm" type="button" tabindex="-1" aria-label={$tr('a11y.close')} on:click={close}></button>
     <div class="pointer-events-none relative flex min-h-full items-start justify-center sm:items-center sm:p-6">
       <div class="pointer-events-auto relative min-h-[100svh] w-full bg-surface shadow-[0_28px_90px_rgba(0,0,0,0.35)] outline-none sm:min-h-0 sm:max-w-[480px]" bind:this={panel} tabindex="-1">
         <div class="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 sm:px-7">
           {#if step === 'done'}
-            <span class="text-[13px] font-semibold text-heading">Request sent</span>
+            <span class="text-[13px] font-semibold text-heading">{$tr('tour_request.request_sent')}</span>
           {:else}
             <p class="text-[13px] text-ink/55">
-              <span class={step === 1 ? 'font-semibold text-heading' : ''}>1 Your trip</span>
+              <span class={step === 1 ? 'font-semibold text-heading' : ''}>{$tr('tour_request.step1')}</span>
               <span aria-hidden="true"> · </span>
-              <span class={step === 2 ? 'font-semibold text-heading' : ''}>2 Your details</span>
+              <span class={step === 2 ? 'font-semibold text-heading' : ''}>{$tr('tour_request.step2')}</span>
             </p>
           {/if}
-          <button class="-mr-2 grid h-11 w-11 place-items-center text-ink/60 transition hover:text-heading" type="button" aria-label="Close" on:click={close}>
+          <button class="-mr-2 grid h-11 w-11 place-items-center text-ink/60 transition hover:text-heading" type="button" aria-label={$tr('a11y.close')} on:click={close}>
             <X size={20} />
           </button>
         </div>
 
         <div class="px-5 pb-7 pt-6 sm:px-7">
           {#if step === 1}
-            <h2 id="tour-request-title" class="font-serif text-[30px] font-normal leading-tight text-heading">Request this safari</h2>
+            <h2 id="tour-request-title" class="font-serif text-[30px] font-normal leading-tight text-heading">{$tr('cta.request_this_safari')}</h2>
             <p class="mt-1.5 text-[14px] text-ink/65">{tour.title}</p>
 
             <fieldset class="mt-6">
-              <legend class="text-[14px] font-semibold text-heading">Comfort level</legend>
+              <legend class="text-[14px] font-semibold text-heading">{$tr('tour_request.comfort_level')}</legend>
               <div class="mt-2.5 grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));">
                 {#each columns as c (c.tier)}
                   {@const two = c.cells[1]?.price ?? null}
@@ -327,64 +329,64 @@
                     on:click={() => (tier = c.tier)}
                   >
                     <span class="text-[14px] font-semibold text-heading">{c.label}</span>
-                    <span class="text-[12px] text-ink/60 [font-variant-numeric:tabular-nums]">{two ? `${money(two)} pp` : 'On request'}</span>
+                    <span class="text-[12px] text-ink/60 [font-variant-numeric:tabular-nums]">{two ? $tr('tour_request.pp', { price: money(two) }) : $tr('common.on_request')}</span>
                   </button>
                 {/each}
               </div>
-              <p class="mt-2 text-[12px] text-ink/50">Prices per person for 2 travellers.</p>
+              <p class="mt-2 text-[12px] text-ink/50">{$tr('tour_request.prices_for_two')}</p>
             </fieldset>
 
             <fieldset class="mt-6">
-              <legend class="text-[14px] font-semibold text-heading">Who is travelling</legend>
+              <legend class="text-[14px] font-semibold text-heading">{$tr('tour_request.who_travelling')}</legend>
               <div class="mt-1 divide-y divide-ink/[0.07]">
                 <div class="flex items-center justify-between gap-4 py-3">
-                  <span id="adults-label" class="text-[15px] text-heading">Adults</span>
+                  <span id="adults-label" class="text-[15px] text-heading">{$tr('form.adults')}</span>
                   <div class="flex items-center gap-3" role="group" aria-labelledby="adults-label">
-                    <button class={stepperClass} type="button" aria-label="One adult fewer" disabled={adults <= MIN_ADULTS} on:click={() => (adults = Math.max(MIN_ADULTS, adults - 1))}><Minus size={16} /></button>
+                    <button class={stepperClass} type="button" aria-label={$tr('tour_request.one_adult_fewer')} disabled={adults <= MIN_ADULTS} on:click={() => (adults = Math.max(MIN_ADULTS, adults - 1))}><Minus size={16} /></button>
                     <span class="w-6 text-center text-[16px] font-semibold text-heading [font-variant-numeric:tabular-nums]" aria-live="polite">{adults}</span>
-                    <button class={stepperClass} type="button" aria-label="One adult more" disabled={adults >= MAX_ADULTS} on:click={() => (adults = Math.min(MAX_ADULTS, adults + 1))}><Plus size={16} /></button>
+                    <button class={stepperClass} type="button" aria-label={$tr('tour_request.one_adult_more')} disabled={adults >= MAX_ADULTS} on:click={() => (adults = Math.min(MAX_ADULTS, adults + 1))}><Plus size={16} /></button>
                   </div>
                 </div>
                 <div class="flex items-center justify-between gap-4 py-3">
-                  <span id="children-label" class="text-[15px] text-heading">Children under 11</span>
+                  <span id="children-label" class="text-[15px] text-heading">{$tr('tour_request.children_under_11')}</span>
                   <div class="flex items-center gap-3" role="group" aria-labelledby="children-label">
-                    <button class={stepperClass} type="button" aria-label="One child fewer" disabled={children <= 0} on:click={() => (children = Math.max(0, children - 1))}><Minus size={16} /></button>
+                    <button class={stepperClass} type="button" aria-label={$tr('tour_request.one_child_fewer')} disabled={children <= 0} on:click={() => (children = Math.max(0, children - 1))}><Minus size={16} /></button>
                     <span class="w-6 text-center text-[16px] font-semibold text-heading [font-variant-numeric:tabular-nums]" aria-live="polite">{children}</span>
-                    <button class={stepperClass} type="button" aria-label="One child more" disabled={children >= MAX_CHILDREN} on:click={() => (children = Math.min(MAX_CHILDREN, children + 1))}><Plus size={16} /></button>
+                    <button class={stepperClass} type="button" aria-label={$tr('tour_request.one_child_more')} disabled={children >= MAX_CHILDREN} on:click={() => (children = Math.min(MAX_CHILDREN, children + 1))}><Plus size={16} /></button>
                   </div>
                 </div>
               </div>
             </fieldset>
 
             <label class="mt-5 block">
-              <span class="text-[14px] font-semibold text-heading">When would you like to travel?</span>
+              <span class="text-[14px] font-semibold text-heading">{$tr('form.when_travel')}</span>
               <select class={`${inputClass} appearance-auto`} bind:value={month}>
                 {#each months as m (m.value)}
-                  <option value={m.value}>{m.label}</option>
+                  <option value={m.value}>{m.value === 'not_sure' ? $tr('tour_request.not_sure') : m.label}</option>
                 {/each}
               </select>
             </label>
 
             <div class="mt-6 bg-savanna/40 px-4 py-4" aria-live="polite">
-              <p class="text-[12.5px] text-ink/60">Estimated total · {tierLabelOf(tier)} · {travellersText}</p>
+              <p class="text-[12.5px] text-ink/60">{$tr('tour_request.estimated_total_line', { tier: tierLabelOf(tier), travellers: travellersText })}</p>
               <p class="mt-1 font-serif text-[30px] font-normal leading-tight text-heading [font-variant-numeric:tabular-nums]">{estimateText}</p>
               <p class="mt-1 text-[12.5px] text-ink/60">{estimateWhy}</p>
             </div>
 
             <button class="mt-6 inline-flex min-h-[52px] w-full items-center justify-center bg-deep-green px-6 text-[15px] font-semibold text-white transition hover:bg-forest" type="button" on:click={step2}>
-              Continue
+              {$tr('tour_request.continue')}
             </button>
           {:else if step === 2}
             <div class="flex items-start justify-between gap-4 bg-savanna/40 px-4 py-3.5">
               <div class="min-w-0 text-[13.5px] leading-[1.55]">
                 <p class="font-semibold text-heading">{tour.title}</p>
-                <p class="text-ink/70">{tierLabelOf(tier)} · {travellersText} · {monthLabel}</p>
-                <p class="text-ink/70">Estimated total: {estimate ? `about ${money(estimate)}` : 'price on request'}</p>
+                <p class="text-ink/70">{tierLabelOf(tier)} · {travellersText} · {shownMonthLabel}</p>
+                <p class="text-ink/70">{estimate ? $tr('tour_request.est_total_about', { amount: money(estimate) }) : $tr('tour_request.est_total_request')}</p>
               </div>
-              <button class="shrink-0 text-[13px] font-semibold text-clay underline underline-offset-4 transition hover:text-heading" type="button" on:click={() => void show(1)}>Change</button>
+              <button class="shrink-0 text-[13px] font-semibold text-clay underline underline-offset-4 transition hover:text-heading" type="button" on:click={() => void show(1)}>{$tr('tour_request.change')}</button>
             </div>
 
-            <h2 id="tour-request-title" class="mt-6 font-serif text-[27px] font-normal leading-tight text-heading">Where should Nelson send your quote?</h2>
+            <h2 id="tour-request-title" class="mt-6 font-serif text-[27px] font-normal leading-tight text-heading">{$tr('tour_request.send_quote_title')}</h2>
 
             <form class="mt-5" on:submit|preventDefault={submit} novalidate>
               {#if errors.length}
@@ -395,19 +397,19 @@
                 </div>
               {/if}
               <label class="block">
-                <span class="text-[14px] font-semibold text-heading">Full name</span>
+                <span class="text-[14px] font-semibold text-heading">{$tr('tour_request.full_name')}</span>
                 <input class={inputClass} type="text" autocomplete="name" bind:value={fullName} required maxlength="120" />
               </label>
               <label class="mt-4 block">
-                <span class="text-[14px] font-semibold text-heading">Email</span>
+                <span class="text-[14px] font-semibold text-heading">{$tr('form.email')}</span>
                 <input class={inputClass} type="email" autocomplete="email" inputmode="email" bind:value={email} required maxlength="160" />
               </label>
               <label class="mt-4 block">
-                <span class="text-[14px] font-semibold text-heading">WhatsApp number <span class="font-normal text-ink/55">(optional)</span></span>
-                <input class={inputClass} type="tel" autocomplete="tel" inputmode="tel" placeholder="With country code, e.g. +44 7700 900123" bind:value={phone} maxlength="30" />
+                <span class="text-[14px] font-semibold text-heading">{$tr('tour_request.whatsapp_number')} <span class="font-normal text-ink/55">{$tr('tour_request.optional_paren')}</span></span>
+                <input class={inputClass} type="tel" autocomplete="tel" inputmode="tel" placeholder={$tr('tour_request.phone_placeholder')} bind:value={phone} maxlength="30" />
               </label>
               <label class="mt-4 block">
-                <span class="text-[14px] font-semibold text-heading">Dates, children’s ages or anything else <span class="font-normal text-ink/55">(optional)</span></span>
+                <span class="text-[14px] font-semibold text-heading">{$tr('tour_request.notes_label')} <span class="font-normal text-ink/55">{$tr('tour_request.optional_paren')}</span></span>
                 <textarea class={`${inputClass} min-h-[96px]`} rows="3" bind:value={notes} maxlength="2000"></textarea>
               </label>
               <!-- Honeypot: hidden from people, filled by bots. -->
@@ -420,28 +422,28 @@
               {/if}
 
               <button class="mt-6 inline-flex min-h-[52px] w-full items-center justify-center bg-deep-green px-6 text-[15px] font-semibold text-white transition hover:bg-forest disabled:opacity-60" type="submit" disabled={busy}>
-                {busy ? 'Sending…' : 'Send my request'}
+                {busy ? $tr('tour_request.sending') : $tr('tour_request.send')}
               </button>
               <p class="mt-3 text-center text-[13px] leading-[1.55] text-ink/60">
-                Nelson replies within 24 hours with your route and exact price. No payment needed.
+                {$tr('tour_request.reply_note')}
               </p>
             </form>
           {:else}
             <div class="py-4 text-center">
               <CheckCircle2 size={42} strokeWidth={1.4} class="mx-auto text-forest" />
-              <h2 id="tour-request-title" class="mt-4 font-serif text-[27px] font-normal leading-tight text-heading">Thank you. Nelson will be in touch within 24 hours.</h2>
+              <h2 id="tour-request-title" class="mt-4 font-serif text-[27px] font-normal leading-tight text-heading">{$tr('tour_request.thanks_title')}</h2>
               <p class="mt-3 text-[14px] leading-[1.6] text-ink/70">
-                We have sent a copy to {email.trim()}.
+                {$tr('tour_request.copy_sent', { email: email.trim() })}
               </p>
-              <p class="mt-5 text-[14px] text-ink/65">Your reference <span class="ml-1 font-semibold text-heading [font-variant-numeric:tabular-nums]">{bookingCode}</span></p>
+              <p class="mt-5 text-[14px] text-ink/65">{$tr('common.your_reference')} <span class="ml-1 font-semibold text-heading [font-variant-numeric:tabular-nums]">{bookingCode}</span></p>
               <div class="mt-6 grid gap-2.5">
                 {#if waHref}
                   <a class="inline-flex min-h-12 items-center justify-center gap-2 bg-deep-green px-6 text-[14px] font-semibold text-white transition hover:bg-forest" href={waHref} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle size={16} /> Message Nelson on WhatsApp
+                    <MessageCircle size={16} /> {$tr('tour_request.message_wa')}
                   </a>
                 {/if}
                 <button class="inline-flex min-h-12 items-center justify-center gap-2 border border-ink/20 px-6 text-[14px] font-semibold text-heading transition hover:border-deep-green" type="button" on:click={close}>
-                  <ArrowLeft size={15} /> Back to the safari
+                  <ArrowLeft size={15} /> {$tr('tour_request.back')}
                 </button>
               </div>
             </div>

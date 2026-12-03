@@ -21,6 +21,7 @@
  * and anything unrecognised falls back to well-set plain prose.
  */
 import { sanitizeRichText, toPlainText } from '$lib/richtext';
+import { tr } from '$lib/i18n/ui';
 import type { Destination, Lodge, Tour } from '$lib/types';
 
 type Raw = Record<string, unknown>;
@@ -343,10 +344,10 @@ export const readTiers = (raw: unknown, lodges: Lodge[] = []): TierCard[] =>
         .filter((l): l is Lodge => Boolean(l));
       return {
         title: cleanTitle(t.title), label: str(t.label), price,
-        unit: str(t.price_unit) || unit || (price !== null ? 'per person sharing per day' : ''),
+        unit: str(t.price_unit) || unit || (price !== null ? tr('style_content.per_person_sharing_per_day') : ''),
         notes, highlights: strings(t.highlights),
         image: str(t.image_url) || str(picked[0]?.hero_image_url) || str(picked[0]?.image_url),
-        imageAlt: str(t.image_alt) || (picked[0]?.name ? picked[0].name : `${cleanTitle(t.title)} safari accommodation`),
+        imageAlt: str(t.image_alt) || (picked[0]?.name ? picked[0].name : tr('style_content.tier_image_alt', { title: cleanTitle(t.title) })),
         lodges: picked,
         example: Object.values(example).some((value) => value !== null) ? example : null
       };
@@ -377,21 +378,23 @@ export type FaqItem = { q: string; a: string; topic: string; markup?: boolean };
 
 export type StylePage = { trust: string[]; sections: Section[] };
 
-const NAV: Record<string, string> = {
-  overview: 'Overview',
-  numbered: 'Why us',
-  places: 'Where to go',
-  stays: 'Where to stay',
-  people: 'Your team',
-  tiers: 'Prices',
-  seasons: 'When to go',
-  route: 'Sample route',
-  schedule: 'A safari day',
-  steps: 'How it works',
-  inclusions: "What's included",
-  tours: 'Itineraries',
-  faq: 'FAQ'
+// Section nav labels; read through navLabel so they follow the page language.
+const NAV_KEYS: Record<string, string> = {
+  overview: 'common.overview',
+  numbered: 'style_content.nav_why_us',
+  places: 'destination_page.where_to_go',
+  stays: 'destination_page.where_to_stay',
+  people: 'style_content.nav_team',
+  tiers: 'tour_page.tab_prices',
+  seasons: 'destination_page.when_to_go',
+  route: 'style_content.nav_route',
+  schedule: 'style_content.nav_schedule',
+  steps: 'style_content.nav_steps',
+  inclusions: 'common.whats_included',
+  tours: 'nav.itineraries',
+  faq: 'style_content.nav_faq'
 };
+const navLabel = (key: string): string => (NAV_KEYS[key] ? tr(NAV_KEYS[key]) : '');
 
 export const buildStylePage = (blocks: Raw[], tours: Tour[], lodges: Lodge[] = [], destinations: Destination[] = []): StylePage => {
   const trust: string[] = [];
@@ -408,7 +411,7 @@ export const buildStylePage = (blocks: Raw[], tours: Tour[], lodges: Lodge[] = [
   };
   /** A nav label is offered once per kind, so repeated kinds don't crowd the bar. */
   const navFor = (key: string) => {
-    const label = NAV[key] ?? '';
+    const label = navLabel(key);
     return label && !used.has(`nav:${key}`) && used.add(`nav:${key}`) ? label : '';
   };
   const head = (b: Raw) => ({ eyebrow: sentenceCase(str(b.eyebrow)), title: cleanTitle(b.title) });
@@ -524,7 +527,7 @@ export const buildStylePage = (blocks: Raw[], tours: Tour[], lodges: Lodge[] = [
             .filter(Boolean);
           const prose: ProseView = {
             kind: 'route', intro: toHtml(str(b.intro) ? [str(b.intro)] : []),
-            rows: stops.map((stop, k) => ({ label: `Stop ${k + 1}`, text: stop })),
+            rows: stops.map((stop, k) => ({ label: tr('style_content.stop', { n: k + 1 }), text: stop })),
             callout: '', outro: toHtml(notes), link: null
           };
           sections.push({ kind: 'prose', id: anchor('route'), nav: navFor('route'), ...head(b), prose, lead: false });
@@ -621,7 +624,7 @@ export const withLibraryFaqs = (
   const ids = new Set(sections.map((section) => section.id));
   let id = 'faq';
   for (let k = 2; ids.has(id); k += 1) id = `faq-${k}`;
-  const section: Section = { kind: 'faq', id, nav: NAV.faq, eyebrow: 'Questions', title: 'Frequently asked', items };
+  const section: Section = { kind: 'faq', id, nav: navLabel('faq'), eyebrow: tr('style_sections.questions'), title: tr('style_sections.frequently_asked'), items };
   const closing = sections.findIndex((entry) => entry.kind === 'cta' && entry.final);
   return closing >= 0 ? [...sections.slice(0, closing), section, ...sections.slice(closing)] : [...sections, section];
 };

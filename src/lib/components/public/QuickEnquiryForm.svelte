@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   // The homepage's short enquiry: dates or a month, the party, a budget and how
   // to reply. It is saved as a booking request like every other lead (Admin ›
   // Bookings, the team email, HubSpot), so nothing about it is homepage-only.
@@ -51,13 +52,13 @@
   const validate = () => {
     const e: string[] = [];
     if (dateMode === 'exact') {
-      if (!startDate) e.push('Choose your arrival date, or switch to a travel month.');
-      else if (endDate && endDate < startDate) e.push('Your departure date is before your arrival date.');
+      if (!startDate) e.push($t('quick_enquiry.err_arrival'));
+      else if (endDate && endDate < startDate) e.push($t('quick_enquiry.err_departure'));
     }
-    if (!Number.isInteger(Number(adults)) || Number(adults) < 1) e.push('Enter at least one adult.');
-    if (!Number.isInteger(Number(children)) || Number(children) < 0) e.push('Enter the number of children (0 if none).');
-    if (fullName.trim().length < 2) e.push('Enter your name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push('Enter a valid email address.');
+    if (!Number.isInteger(Number(adults)) || Number(adults) < 1) e.push($t('quick_enquiry.err_adults'));
+    if (!Number.isInteger(Number(children)) || Number(children) < 0) e.push($t('quick_enquiry.err_children'));
+    if (fullName.trim().length < 2) e.push($t('quick_enquiry.err_name'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push($t('quick_enquiry.err_email'));
     return e;
   };
 
@@ -105,7 +106,7 @@
     try {
       const response = await api.bookings.create(payload, controller.signal);
       const code = (response.data as { booking_code?: string } | null)?.booking_code;
-      if (!code) throw new Error('We could not confirm your enquiry was saved. Please try again.');
+      if (!code) throw new Error($t('quick_enquiry.err_unconfirmed'));
       bookingCode = code;
       trackEvent('begin_journey_submitted', { transaction_id: code, lead_type: 'homepage_enquiry' });
       await tick();
@@ -115,8 +116,8 @@
       // uncertain failure keeps the key, so a retry cannot save it twice.
       if (error instanceof ApiRequestError && [400, 422].includes(error.status)) key = newIdempotencyKey();
       submitError = controller.signal.aborted
-        ? 'The connection took too long. Please try again.'
-        : error instanceof Error ? error.message : 'We could not send your enquiry. Please try again.';
+        ? $t('quick_enquiry.err_timeout')
+        : error instanceof Error ? error.message : $t('quick_enquiry.err_send');
       trackEvent('form_submit_error', { form_name: 'homepage_enquiry', error_type: 'submission' });
     } finally {
       window.clearTimeout(timeout);
@@ -129,17 +130,17 @@
   {#if bookingCode}
     <div class="py-6 text-center" bind:this={doneEl} tabindex="-1">
       <CheckCircle2 size={40} strokeWidth={1.4} class="mx-auto text-forest" />
-      <h3 class="type-card mt-4 text-heading">Thank you, {fullName.trim().split(' ')[0]}.</h3>
+      <h3 class="type-card mt-4 text-heading">{$t('quick_enquiry.thanks', { name: fullName.trim().split(' ')[0] })}</h3>
       <p class="mx-auto mt-3 max-w-sm text-sm leading-[1.6] text-ink/70">
-        Your enquiry is with our team in Arusha. We will reply to {email.trim()} about routes, availability and a personal quote.
+        {$t('quick_enquiry.thanks_body', { email: email.trim() })}
       </p>
-      <p class="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink/60">Your reference <span class="ml-1 text-heading">{bookingCode}</span></p>
-      <p class="mt-3 text-[13px] leading-[1.6] text-ink/60">This is an enquiry, not a booking. No payment has been taken.</p>
+      <p class="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink/60">{$t('common.your_reference')} <span class="ml-1 text-heading">{bookingCode}</span></p>
+      <p class="mt-3 text-[13px] leading-[1.6] text-ink/60">{$t('quick_enquiry.not_booking')}</p>
     </div>
   {:else}
     <form class="quick-form" on:submit|preventDefault={submit} novalidate>
-      <h3 class="type-card text-heading">Start your enquiry</h3>
-      <p class="mt-1.5 text-sm leading-[1.6] text-ink/65">A few details and a local specialist will reply with ideas and prices.</p>
+      <h3 class="type-card text-heading">{$t('quick_enquiry.start_title')}</h3>
+      <p class="mt-1.5 text-sm leading-[1.6] text-ink/65">{$t('quick_enquiry.start_text')}</p>
 
       {#if errors.length}
         <div class="mt-4 border border-[#dfb9ac] bg-[#fff4f1] p-3 text-sm leading-[1.6] text-[#903d26]" bind:this={errorsEl} tabindex="-1" role="alert">
@@ -149,44 +150,44 @@
 
       <fieldset class="mt-5">
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <legend class="text-[13px] font-semibold">When would you like to travel?</legend>
-          <div class="flex whitespace-nowrap border border-ink/15 text-[12px] font-semibold" role="group" aria-label="Date type">
-            <button type="button" class={`px-2.5 py-1 ${dateMode === 'month' ? 'bg-deep-green text-white' : 'text-ink/60 hover:text-ink'}`} aria-pressed={dateMode === 'month'} on:click={() => (dateMode = 'month')}>Month</button>
-            <button type="button" class={`px-2.5 py-1 ${dateMode === 'exact' ? 'bg-deep-green text-white' : 'text-ink/60 hover:text-ink'}`} aria-pressed={dateMode === 'exact'} on:click={() => (dateMode = 'exact')}>Exact dates</button>
+          <legend class="text-[13px] font-semibold">{$t('form.when_travel')}</legend>
+          <div class="flex whitespace-nowrap border border-ink/15 text-[12px] font-semibold" role="group" aria-label={$t('quick_enquiry.date_type')}>
+            <button type="button" class={`px-2.5 py-1 ${dateMode === 'month' ? 'bg-deep-green text-white' : 'text-ink/60 hover:text-ink'}`} aria-pressed={dateMode === 'month'} on:click={() => (dateMode = 'month')}>{$t('quick_enquiry.month')}</button>
+            <button type="button" class={`px-2.5 py-1 ${dateMode === 'exact' ? 'bg-deep-green text-white' : 'text-ink/60 hover:text-ink'}`} aria-pressed={dateMode === 'exact'} on:click={() => (dateMode = 'exact')}>{$t('quick_enquiry.exact_dates')}</button>
           </div>
         </div>
         {#if dateMode === 'month'}
-          <label class="mt-2 block"><span class="sr-only">Travel month (optional)</span>
+          <label class="mt-2 block"><span class="sr-only">{$t('quick_enquiry.travel_month_optional')}</span>
             <!-- Browsers without a month picker show a text box: the placeholder gives the format. -->
             <input type="month" min={today().slice(0, 7)} placeholder="YYYY-MM" bind:value={month} aria-describedby="month-help" />
           </label>
-          <p id="month-help" class="mt-1 text-[12px] text-ink/55">Leave blank if you're not sure yet.</p>
+          <p id="month-help" class="mt-1 text-[12px] text-ink/55">{$t('quick_enquiry.month_help')}</p>
         {:else}
           <div class="mt-2 grid gap-3 sm:grid-cols-2">
-            <label>Arrival<input type="date" min={today()} bind:value={startDate} required /></label>
-            <label>Departure <span class="font-normal text-ink/55">(optional)</span><input type="date" min={startDate || today()} bind:value={endDate} /></label>
+            <label>{$t('quick_enquiry.arrival')}<input type="date" min={today()} bind:value={startDate} required /></label>
+            <label>{$t('quick_enquiry.departure')} <span class="font-normal text-ink/55">{$t('quick_enquiry.optional_paren')}</span><input type="date" min={startDate || today()} bind:value={endDate} /></label>
           </div>
         {/if}
       </fieldset>
 
       <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1.6fr]">
-        <label>Adults<input type="number" min="1" max="100" step="1" inputmode="numeric" bind:value={adults} required /></label>
-        <label>Children<input type="number" min="0" max="50" step="1" inputmode="numeric" bind:value={children} /></label>
-        <label class="col-span-2 sm:col-span-1">Budget per person
+        <label>{$t('form.adults')}<input type="number" min="1" max="100" step="1" inputmode="numeric" bind:value={adults} required /></label>
+        <label>{$t('form.children')}<input type="number" min="0" max="50" step="1" inputmode="numeric" bind:value={children} /></label>
+        <label class="col-span-2 sm:col-span-1">{$t('quick_enquiry.budget_per_person')}
           <select bind:value={budget}>
-            <option value="">Choose a range</option>
-            {#each BUDGETS as option}<option value={option}>{option}</option>{/each}
+            <option value="">{$t('quick_enquiry.choose_range')}</option>
+            {#each BUDGETS as option, bi}<option value={option}>{$t(`quick_enquiry.budget_${bi + 1}`)}</option>{/each}
           </select>
         </label>
       </div>
-      <p class="mt-1 text-[12px] text-ink/55">Budget for the whole trip, excluding international flights.</p>
+      <p class="mt-1 text-[12px] text-ink/55">{$t('quick_enquiry.budget_note')}</p>
 
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <label>Name<input type="text" autocomplete="name" bind:value={fullName} required /></label>
-        <label>Email<input type="email" autocomplete="email" bind:value={email} required /></label>
+        <label>{$t('form.name')}<input type="text" autocomplete="name" bind:value={fullName} required /></label>
+        <label>{$t('form.email')}<input type="email" autocomplete="email" bind:value={email} required /></label>
       </div>
-      <label class="mt-4 block">Message <span class="font-normal text-ink/55">(optional)</span>
-        <textarea rows="2" bind:value={message} placeholder="Parks you'd love to see, a special occasion, anything we should know"></textarea>
+      <label class="mt-4 block">{$t('form.message')} <span class="font-normal text-ink/55">{$t('quick_enquiry.optional_paren')}</span>
+        <textarea rows="2" bind:value={message} placeholder={$t('quick_enquiry.message_placeholder')}></textarea>
       </label>
 
       <!-- Left empty by people; bots fill it. -->
@@ -195,11 +196,11 @@
       {#if submitError}<p class="mt-4 text-sm leading-[1.6] text-[#903d26]" role="alert">{submitError}</p>{/if}
 
       <button type="submit" class="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 bg-deep-green px-6 text-sm font-semibold text-white transition hover:bg-forest disabled:cursor-wait disabled:opacity-70" disabled={busy}>
-        {busy ? 'Sending…' : 'Send My Enquiry'} {#if !busy}<ArrowRight size={16} />{/if}
+        {busy ? $t('quick_enquiry.sending') : $t('quick_enquiry.send')} {#if !busy}<ArrowRight size={16} />{/if}
       </button>
       <p class="mt-3 text-center text-sm leading-[1.6] text-ink/60">
-        No payment needed. We use your details only to reply to this enquiry.
-        <a class="underline hover:text-heading" href={plannerHref}>Prefer the full trip planner?</a>
+        {$t('quick_enquiry.no_payment_lead')} {$t('quick_enquiry.no_payment')}
+        <a class="underline hover:text-heading" href={$lh(plannerHref)}>{$t('quick_enquiry.prefer_planner')}</a>
       </p>
     </form>
   {/if}

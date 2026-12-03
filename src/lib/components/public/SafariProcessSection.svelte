@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { ArrowRight } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
 
@@ -7,34 +8,21 @@
     text: string;
   };
 
-  export let eyebrow = 'Simple From the Start';
-  export let title = 'How a Private Tanzania Safari';
-  export let accentTitle = 'With Emnel Works';
-  export let subtitle =
-    "Custom safari booking can feel complicated. It is not - not when you work directly with the people who run the safaris. Here is how it works from first message to first game drive.";
-  export let quote = '"One conversation. One contact. One safari that is genuinely yours."';
-  export let ctaLabel = 'Begin Your Journey';
+  export let eyebrow = '';
+  export let title = '';
+  export let accentTitle = '';
+  export let subtitle = '';
+  export let quote = '';
+  export let ctaLabel = '';
   export let ctaHref = '/plan-my-trip';
   export let steps: unknown[] | undefined = undefined;
 
-  const fallbackSteps: Step[] = [
-    {
-      title: "Tell Us What You're Looking For",
-      text: "Send a message through our enquiry form or WhatsApp. Tell us your travel dates, group size, budget range, and what you want to see - or simply say you do not know yet. Nelson responds personally, typically within 24 hours."
-    },
-    {
-      title: 'We Build Your Itinerary',
-      text: 'Nelson designs a tailor-made itinerary around your specific requirements - parks, lodges, timing, and experiences. No fixed templates. No packages off a shelf.'
-    },
-    {
-      title: 'We Handle Everything',
-      text: 'Once confirmed, we manage every detail - lodge bookings, internal flights, park fees, transfers, and pre-departure briefing. You have one point of contact for every question.'
-    },
-    {
-      title: 'Your Safari Begins',
-      text: 'Your guide meets you at the airport. Your private vehicle is ready. Your first game drive starts. Everything is taken care of - you simply experience Tanzania.'
-    }
-  ];
+  $: fallbackSteps = [
+    { title: $t('safari_process.step1_title'), text: $t('safari_process.step1_text') },
+    { title: $t('safari_process.step2_title'), text: $t('safari_process.step2_text') },
+    { title: $t('safari_process.step3_title'), text: $t('safari_process.step3_text') },
+    { title: $t('safari_process.step4_title'), text: $t('safari_process.step4_text') }
+  ] as Step[];
 
   const stepFrom = (item: unknown): Step | null => {
     if (!item || typeof item !== 'object') return null;
@@ -50,12 +38,12 @@
 <section class="bg-linen py-16 text-ink md:py-24" use:fadeUpOnScroll={{ y: 14 }}>
   <div class="container-shell">
     <div class="max-w-[760px]">
-      <p class="brand-eyebrow">{eyebrow}</p>
+      <p class="brand-eyebrow">{eyebrow || $t('safari_process.eyebrow')}</p>
       <h2 class="type-h2 mt-5 text-heading">
-        {title}
-        <span class="block italic text-emnel-gold">{accentTitle}</span>
+        {title || $t('safari_process.title')}
+        <span class="block italic text-emnel-gold">{accentTitle || $t('safari_process.accent_title')}</span>
       </h2>
-      <p class="mt-6 max-w-[700px] text-base leading-[1.75] font-medium text-ink/70">{subtitle}</p>
+      <p class="mt-6 max-w-[700px] text-base leading-[1.75] font-medium text-ink/70">{subtitle || $t('safari_process.subtitle')}</p>
     </div>
 
     <div class="mt-16 border border-ink/10 bg-surface" use:staggeredCardReveal={{ selector: '.process-card', y: 16, stagger: 0.05 }}>
@@ -72,9 +60,9 @@
         {/each}
       </div>
       <div class="flex flex-col gap-6 bg-deep-green px-8 py-8 text-white md:flex-row md:items-center md:justify-between md:px-12">
-        <p class="font-serif text-[22px] italic leading-8 text-white/74">{quote}</p>
-        <a class="inline-flex h-[52px] items-center justify-center bg-emnel-gold px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-deep-green transition hover:bg-savanna" href={ctaHref}>
-          {ctaLabel}
+        <p class="font-serif text-[22px] italic leading-8 text-white/74">{quote || $t('safari_process.quote')}</p>
+        <a class="inline-flex h-[52px] items-center justify-center bg-emnel-gold px-8 text-[12px] font-bold uppercase tracking-[0.18em] text-deep-green transition hover:bg-savanna" href={$lh(ctaHref)}>
+          {ctaLabel || $t('safari_process.cta')}
           <ArrowRight size={16} strokeWidth={2.5} />
         </a>
       </div>

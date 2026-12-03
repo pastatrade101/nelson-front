@@ -1,31 +1,16 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { Handshake, MapPin, Route, ShieldCheck } from '@lucide/svelte';
 
-  const proof = [
-    {
-      icon: ShieldCheck,
-      title: '100% private safaris',
-      text: 'Your vehicle, guide and daily pace are yours.'
-    },
-    {
-      icon: MapPin,
-      title: 'Tanzania-based team',
-      text: 'Planned and operated from Arusha since 2016.'
-    },
-    {
-      icon: Route,
-      title: 'Tailor-made routes',
-      text: 'Dates, lodges and parks shaped around you.'
-    },
-    {
-      icon: Handshake,
-      title: 'Direct local expertise',
-      text: 'Plan with the people who run your safari.'
-    }
+  $: proof = [
+    { icon: ShieldCheck, title: $t('home_proof.private_title'), text: $t('home_proof.private_text') },
+    { icon: MapPin, title: $t('home_proof.team_title'), text: $t('home_proof.team_text') },
+    { icon: Route, title: $t('home_proof.routes_title'), text: $t('home_proof.routes_text') },
+    { icon: Handshake, title: $t('home_proof.expertise_title'), text: $t('home_proof.expertise_text') }
   ];
 </script>
 
-<section class="border-y border-ink/10 bg-surface" aria-label="Why plan with Emnel Adventures">
+<section class="border-y border-ink/10 bg-surface" aria-label={$t('home_proof.section_label')}>
   <div class="mx-auto grid max-w-[1500px] sm:grid-cols-2 lg:grid-cols-4">
     {#each proof as item}
       {@const Icon = item.icon}

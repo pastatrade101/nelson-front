@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { CheckCircle2, Mail, Send } from '@lucide/svelte';
   import { api } from '$lib/api/client';
   import { currency } from '$lib/currency';
@@ -29,7 +30,7 @@
   const submit = async () => {
     error = '';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
-      error = 'Please enter a valid email.';
+      error = $t('email_itinerary.error_email');
       return;
     }
     submitting = true;
@@ -45,7 +46,7 @@
       });
       done = true;
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Could not send. Please try again.';
+      error = e instanceof Error ? e.message : $t('email_itinerary.error_send');
     } finally {
       submitting = false;
     }
@@ -56,11 +57,11 @@
   {#if done}
     <div class="flex items-center gap-3 text-heading">
       <CheckCircle2 size={22} class="shrink-0 text-emerald-600" />
-      <p class="text-sm font-semibold">On its way — check your inbox shortly. A specialist will follow up to help you plan.</p>
+      <p class="text-sm font-semibold">{$t('email_itinerary.done')}</p>
     </div>
   {:else}
-    <p class="text-sm font-bold text-heading">Want it in your inbox?</p>
-    <p class="mt-0.5 text-xs text-ink/70">We'll email you this itinerary — no obligation.</p>
+    <p class="text-sm font-bold text-heading">{$t('email_itinerary.title')}</p>
+    <p class="mt-0.5 text-xs text-ink/70">{$t('email_itinerary.subtitle')}</p>
     <form class="mt-3 flex flex-col gap-2 sm:flex-row" on:submit|preventDefault={submit}>
       <div class="relative flex-1">
         <Mail class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" size={16} />
@@ -78,7 +79,7 @@
         type="submit"
         disabled={submitting}
       >
-        <Send size={15} />{submitting ? 'Sending…' : 'Email me this'}
+        <Send size={15} />{submitting ? $t('email_itinerary.sending') : $t('email_itinerary.submit')}
       </button>
     </form>
     {#if error}<p class="mt-2 text-xs font-medium text-red-600">{error}</p>{/if}

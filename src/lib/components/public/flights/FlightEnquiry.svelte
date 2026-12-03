@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, fmt } from '$lib/i18n/ui';
   /**
    * "Plan a fly-in safari": the enquiry at the foot of the flights hub and
    * every route page. Saved as a booking request like every other lead
@@ -19,8 +20,8 @@
   export let sourcePage = 'tanzania-safari-flights';
   /** Prefills "Interested in", e.g. "Arusha → Kogatende". */
   export let interestedIn = '';
-  export let heading = 'Plan a fly-in safari';
-  export let intro = 'Tell us where you would like to go. We plan the flights, the camps and the game drives as one trip.';
+  export let heading = '';
+  export let intro: string | null = null;
   /** The route slug, for analytics only. */
   export let routeSlug = '';
 
@@ -29,7 +30,7 @@
     const now = new Date();
     return Array.from({ length: 18 }, (_, i) => {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
-      return d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      return { value: d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }), date: d };
     });
   })();
 
@@ -49,14 +50,15 @@
   let doneEl: HTMLDivElement;
 
   $: replyLine = settingText($publicSettings, 'default_response_time_message');
+  $: shownIntro = intro === null ? $t('flight_enquiry.intro') : intro;
   $: waMessage = interest.trim()
     ? `Hello Emnel, I would like to plan a fly-in safari. Interested in: ${interest.trim()}.`
     : 'Hello Emnel, I would like to plan a fly-in safari.';
 
   const validate = () => {
     const e: string[] = [];
-    if (fullName.trim().length < 2) e.push('Enter your name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push('Enter a valid email address.');
+    if (fullName.trim().length < 2) e.push('dest_enquiry.err_name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.push('dest_enquiry.err_email');
     return e;
   };
 
@@ -109,7 +111,7 @@
     try {
       const response = await api.bookings.create(payload, controller.signal);
       const code = (response.data as { booking_code?: string } | null)?.booking_code;
-      if (!code) throw new Error('We could not confirm your request was saved. Please try again.');
+      if (!code) throw new Error($t('dest_enquiry.err_not_confirmed'));
       bookingCode = code;
       trackEvent('enquiry_submit', {
         transaction_id: code,
@@ -125,8 +127,8 @@
       // uncertain failure keeps it, so a retry cannot save the request twice.
       if (error instanceof ApiRequestError && [400, 422].includes(error.status)) key = newIdempotencyKey();
       submitError = controller.signal.aborted
-        ? 'The connection took too long. Please try again.'
-        : error instanceof Error ? error.message : 'We could not send your request. Please try again.';
+        ? $t('dest_enquiry.err_timeout')
+        : error instanceof Error ? error.message : $t('dest_enquiry.err_send');
       trackEvent('form_submit_error', { form_name: 'flights_enquiry', error_type: 'submission' });
     } finally {
       window.clearTimeout(timeout);
@@ -139,42 +141,42 @@
   {#if bookingCode}
     <div class="py-4 text-center" bind:this={doneEl} tabindex="-1">
       <CheckCircle2 size={36} strokeWidth={1.4} class="mx-auto text-forest" />
-      <h2 class="type-card mt-4 text-heading">Thank you, {fullName.trim().split(' ')[0]}.</h2>
-      <p class="mt-3 text-sm leading-[1.6] text-ink/70">Your request is with our team. We will reply to {email.trim()} with a plan that fits the flights around your safari.</p>
-      <p class="mt-4 text-[13px] text-ink/60">Your reference <span class="font-semibold text-heading">{bookingCode}</span></p>
-      <p class="mt-2 text-[13px] leading-[1.6] text-ink/60">This is a request, not a booking. No seat is held and no payment has been taken.</p>
+      <h2 class="type-card mt-4 text-heading">{$t('dest_enquiry.thank_you', { name: fullName.trim().split(' ')[0] })}</h2>
+      <p class="mt-3 text-sm leading-[1.6] text-ink/70">{$t('flight_enquiry.done_body', { email: email.trim() })}</p>
+      <p class="mt-4 text-[13px] text-ink/60">{$t('common.your_reference')} <span class="font-semibold text-heading">{bookingCode}</span></p>
+      <p class="mt-2 text-[13px] leading-[1.6] text-ink/60">{$t('flight_enquiry.done_note')}</p>
     </div>
   {:else}
     <form on:submit|preventDefault={submit} novalidate>
-      <h2 class="font-serif text-[28px] font-normal leading-tight text-heading">{heading}</h2>
-      {#if intro}<p class="mt-2 text-[14px] leading-[1.6] text-ink/65">{intro}</p>{/if}
+      <h2 class="font-serif text-[28px] font-normal leading-tight text-heading">{heading || $t('flight_enquiry.heading')}</h2>
+      {#if shownIntro}<p class="mt-2 text-[14px] leading-[1.6] text-ink/65">{shownIntro}</p>{/if}
 
       {#if errors.length}
         <div class="mt-4 border border-[#dfb9ac] bg-[#fff4f1] p-3 text-sm leading-[1.6] text-[#903d26]" bind:this={errorsEl} tabindex="-1" role="alert">
-          <ul class="list-disc pl-4">{#each errors as error}<li>{error}</li>{/each}</ul>
+          <ul class="list-disc pl-4">{#each errors as error}<li>{$t(error)}</li>{/each}</ul>
         </div>
       {/if}
 
       <div class="mt-5 grid gap-4 md:grid-cols-2">
-        <label class="md:col-span-2">Interested in
-          <input type="text" bind:value={interest} placeholder="For example: Arusha → Kogatende, then Zanzibar" maxlength="200" />
+        <label class="md:col-span-2">{$t('flight_enquiry.interested_in')}
+          <input type="text" bind:value={interest} placeholder={$t('flight_enquiry.interested_placeholder')} maxlength="200" />
         </label>
-        <label>When are you travelling?
+        <label>{$t('dest_enquiry.when_travelling')}
           <select bind:value={month}>
-            <option value="">Month and year</option>
-            {#each months as option}<option value={option}>{option}</option>{/each}
+            <option value="">{$t('dest_enquiry.month_and_year')}</option>
+            {#each months as option}<option value={option.value}>{$fmt.date(option.date, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</option>{/each}
           </select>
         </label>
-        <label>Travellers
+        <label>{$t('common.travellers')}
           <select bind:value={travellers}>
-            {#each TRAVELLERS as n}<option value={n}>{n === 6 ? '6 or more' : n === 1 ? '1 adult' : `${n} adults`}</option>{/each}
+            {#each TRAVELLERS as n}<option value={n}>{n === 6 ? $t('dest_enquiry.six_or_more') : $t('common.adults_count', { count: n })}</option>{/each}
           </select>
         </label>
-        <label class="md:col-span-2">Anything else? <span class="font-normal text-ink/55">(optional)</span>
-          <textarea rows="3" bind:value={notes} maxlength="1000" placeholder="Parks you would like to see, camps you have in mind, dates that are fixed"></textarea>
+        <label class="md:col-span-2">{$t('flight_enquiry.anything_else')} <span class="font-normal text-ink/55">{$t('flight_enquiry.optional_paren')}</span>
+          <textarea rows="3" bind:value={notes} maxlength="1000" placeholder={$t('flight_enquiry.notes_placeholder')}></textarea>
         </label>
-        <label>Name<input type="text" autocomplete="name" bind:value={fullName} required /></label>
-        <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" bind:value={email} required /></label>
+        <label>{$t('form.name')}<input type="text" autocomplete="name" bind:value={fullName} required /></label>
+        <label>{$t('form.email')}<input type="email" autocomplete="email" placeholder="you@example.com" bind:value={email} required /></label>
       </div>
 
       <!-- Left empty by people; bots fill it. -->
@@ -184,7 +186,7 @@
 
       <div class="mt-6 grid gap-3 sm:grid-cols-2">
         <button type="submit" class="inline-flex h-12 w-full items-center justify-center bg-deep-green px-6 text-[15px] font-semibold text-white transition hover:bg-forest disabled:cursor-wait disabled:opacity-70" disabled={busy}>
-          {busy ? 'Sending…' : 'Send my request'}
+          {busy ? $t('dest_enquiry.sending') : $t('dest_enquiry.send_request')}
         </button>
         <WhatsAppCta
           variant="ghost"
@@ -192,10 +194,10 @@
           meta={{ page: 'flights', route_slug: routeSlug || undefined }}
           message={waMessage}
           className="inline-flex h-12 w-full items-center justify-center border border-ink/20 text-[15px] font-semibold text-heading transition hover:border-ink/40"
-          label="Or chat on WhatsApp"
-        >Or chat on WhatsApp</WhatsAppCta>
+          label={$t('dest_enquiry.chat_whatsapp')}
+        >{$t('dest_enquiry.chat_whatsapp')}</WhatsAppCta>
       </div>
-      <p class="mt-3 text-[12px] leading-[1.6] text-ink/60">No payment to start{#if replyLine} · {replyLine}{/if}</p>
+      <p class="mt-3 text-[12px] leading-[1.6] text-ink/60">{$t('dest_enquiry.no_payment')}{#if replyLine} · {replyLine}{/if}</p>
     </form>
   {/if}
 </div>

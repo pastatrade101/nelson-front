@@ -3,7 +3,7 @@
   import { navigating, page } from '$app/stores';
   import { afterNavigate } from '$app/navigation';
   import { env as publicEnv } from '$env/dynamic/public';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import '../app.css';
   import Navbar from '$lib/components/public/Navbar.svelte';
   import Footer from '$lib/components/public/Footer.svelte';
@@ -21,9 +21,23 @@
   import { SITE_URL } from '$lib/config/env';
   import { canonicalForPath, isPrivateOrUtilityPath, resolvePageSeo, safeSiteOrigin } from '$lib/seo-policy';
   import { CARD_DESCRIPTION_MAX, clampDescription, fitTitle } from '$lib/seo-text';
+  import { DEFAULT_LOCALE, LOCALE_TAGS, isKnownLocale, localeNavigationHref, localizeHref, stripLocale } from '$lib/i18n/locale';
+  import { locale as pageLocale, t } from '$lib/i18n/ui';
   import type { LayoutData } from './$types';
 
   export let data: LayoutData;
+
+  // The page's language, set before anything below renders (see $lib/i18n/ui).
+  pageLocale.set(data.locale);
+  $: pageLocale.set(data.locale);
+  // On the server one store serves every visitor. A server render runs from
+  // start to finish without pausing, and this runs at its end, so code that
+  // runs between renders (load functions, llms.txt) always finds English.
+  onDestroy(() => {
+    if (typeof window === 'undefined') pageLocale.set(DEFAULT_LOCALE);
+  });
+  $: lang = data.locale;
+  $: languages = data.languages ?? [];
 
   // Seed the store from the SSR-loaded branding so the first render (and every
   // <svelte:head> tag below) is already branded — no flash, correct for crawlers.
@@ -41,7 +55,8 @@
   import { openEnquiry } from '$lib/enquiry';
   import { captureAttribution } from '$lib/attribution';
 
-  $: path = $page.url.pathname;
+  // The address without its language prefix: what routes and rules are keyed on.
+  $: path = stripLocale($page.url.pathname);
   $: isAdmin = path.startsWith('/admin');
   $: isPrivateOrUtility = isPrivateOrUtilityPath(path);
   $: publicSettings = data.publicSettings ?? {};
@@ -80,7 +95,23 @@
   $: searchTitle = path === '/' ? seoTitle.replace(/\s+/g, ' ').trim() : fitTitle(seoTitle, siteName);
   $: searchDescription = clampDescription(seoDescription);
   $: cardDescription = clampDescription(seoOgDescription, CARD_DESCRIPTION_MAX);
-  $: canonicalUrl = canonicalForPath(siteOrigin, path, seoOverride?.canonical_url);
+  // The English address of this page, and this page's own address in its
+  // language: each language version is its own canonical, and they name each
+  // other (hreflang), with English as the default.
+  $: englishCanonical = canonicalForPath(siteOrigin, path, seoOverride?.canonical_url);
+  const inLanguage = (address: string, origin: string, code: string): string => {
+    try {
+      const url = new URL(address);
+      if (url.origin !== origin) return address;
+      return `${origin}${localizeHref(url.pathname, code)}${url.search}`;
+    } catch {
+      return address;
+    }
+  };
+  $: canonicalUrl = lang === DEFAULT_LOCALE ? englishCanonical : inLanguage(englishCanonical, siteOrigin, lang);
+  $: alternates = languages.length > 1
+    ? languages.filter((language) => isKnownLocale(language.code)).map((language) => ({ hreflang: language.code, href: inLanguage(englishCanonical, siteOrigin, language.code) }))
+    : [];
   $: defaultOgImage = settingText(publicSettings, 'default_og_image_url') || '/emnel-icon.png';
   $: socialImage = absoluteUrl(seoOverride?.og_image_url?.trim() || defaultSeo.image || defaultOgImage, siteOrigin);
   $: indexingEnabled = settingBool(publicSettings, 'robots_indexing_enabled', true);
@@ -267,8 +298,21 @@
   // Where on the page a contact link was clicked, for the event's context.
   const linkContext = (link: Element) =>
     link.closest('footer') ? 'footer' : link.closest('header, nav') ? 'header' : link.closest('[role="dialog"]') ? 'popup' : 'page_link';
+  // A visitor reading in another language stays in it: any in-site link that
+  // has no language prefix (CMS copy, a link drawn after the page loaded) gets
+  // the page's prefix as the pointer reaches it, so the router's preload, the
+  // click and "open in new tab" all go to the right page.
+  const localizeLink = (event: Event) => {
+    if (isAdmin || lang === DEFAULT_LOCALE) return;
+    const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!link || 'noLocale' in link.dataset) return;
+    const href = link.getAttribute('href') ?? '';
+    const localized = localeNavigationHref(href, window.location.href, lang, siteOrigin);
+    if (localized !== href) link.setAttribute('href', localized);
+  };
   const onDocumentClick = (event: MouseEvent) => {
     if (isAdmin || event.defaultPrevented) return;
+    localizeLink(event);
     const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
     if (!link) return;
     if (WHATSAPP_LINK.test(link.href)) {
@@ -281,7 +325,7 @@
     if (/^tel:/i.test(link.href)) return trackEvent('phone_click', { metadata: { context: linkContext(link) } });
     const url = new URL(link.href, window.location.href);
     const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!link.target || link.target === '_self');
-    if (plain && url.origin === window.location.origin && url.pathname === '/plan-my-trip' && path !== '/plan-my-trip' && !link.hasAttribute('download')) {
+    if (plain && url.origin === window.location.origin && stripLocale(url.pathname) === '/plan-my-trip' && path !== '/plan-my-trip' && !link.hasAttribute('download')) {
       event.preventDefault();
       openEnquiry(url.search);
     }
@@ -290,6 +334,9 @@
   onMount(() => {
     // Capture phase: SvelteKit's router claims link clicks before they bubble to document.
     document.addEventListener('click', onDocumentClick, true);
+    document.addEventListener('pointerover', localizeLink, true);
+    document.addEventListener('focusin', localizeLink, true);
+    document.addEventListener('touchstart', localizeLink, { capture: true, passive: true });
     // The ad or campaign this visit came from, kept for an enquiry later on.
     captureAttribution();
     void setupGsap();
@@ -303,6 +350,9 @@
     setupPwaInstall();
     return () => {
       document.removeEventListener('click', onDocumentClick, true);
+      document.removeEventListener('pointerover', localizeLink, true);
+      document.removeEventListener('focusin', localizeLink, true);
+      document.removeEventListener('touchstart', localizeLink, true);
       smoothScrollCleanup?.();
     };
   });
@@ -325,6 +375,13 @@
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={defaultSeo.imageAlt || seoOgTitle} />
     <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:locale" content={LOCALE_TAGS[lang].replace('-', '_')} />
+    {#if robots.startsWith('index') && alternates.length}
+      {#each alternates as alternate (alternate.hreflang)}
+        <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
+      {/each}
+      <link rel="alternate" hreflang="x-default" href={englishCanonical} />
+    {/if}
   {/if}
   {#if robots || isAdmin || isPrivateOrUtility}
     <meta name="robots" content={robots} />
@@ -353,7 +410,7 @@
 {#if googleBody}{@html googleBody}{/if}
 
 {#if $navigating}
-  <div class="nav-progress" role="progressbar" aria-label="Loading page" aria-busy="true"></div>
+  <div class="nav-progress" role="progressbar" aria-label={$t('a11y.loading_page')} aria-busy="true"></div>
 {/if}
 
 {#if !isAdmin}
@@ -361,9 +418,9 @@
     href="#main-content"
     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-deep-green focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
   >
-    Skip to content
+    {$t('a11y.skip_to_content')}
   </a>
-  <Navbar essentialsLive={data.essentialsLive ?? false} countries={data.countries ?? []} destinationTree={data.destinationTree ?? []} />
+  <Navbar essentialsLive={data.essentialsLive ?? false} countries={data.countries ?? []} destinationTree={data.destinationTree ?? []} {languages} />
 {/if}
 
 <!-- site-type: the public type scale (app.css); the CMS keeps its own. -->

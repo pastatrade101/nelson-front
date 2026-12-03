@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import type { Comparison } from '$lib/types';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 /**
  * The comparison, server-rendered. It was fetched only in the browser, so the
@@ -11,7 +12,9 @@ import type { Comparison } from '$lib/types';
  * single-record endpoint does not filter by status). If the API is unreachable
  * the page still renders and its own fetch retries in the browser.
  */
-export const load: PageLoad = async ({ fetch, params }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let res: Response | null = null;
   try {
     res = await fetch(`/api/comparisons/${encodeURIComponent(params.slug)}`);

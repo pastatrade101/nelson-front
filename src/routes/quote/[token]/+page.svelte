@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh, localeTag } from '$lib/i18n/ui';
   /**
    * The quotation as the traveller sees it.
    *
@@ -16,6 +17,7 @@
    */
   import { enhance } from '$app/forms';
   import { CalendarDays, CheckCircle2, Clock, MessageCircle, ShieldCheck, Users } from '@lucide/svelte';
+  import { fmt } from '$lib/i18n/ui';
   import { brand } from '$lib/brand';
   import { publicSettings, settingText } from '$lib/settings';
   import Img from '$lib/components/public/Img.svelte';
@@ -29,14 +31,14 @@
   $: items = Array.isArray(quote.items) ? (quote.items as Array<Record<string, any>>) : [];
 
   const money = (amount: unknown, currency: unknown) =>
-    `${String(currency ?? 'USD')} ${Number(amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    `${String(currency ?? 'USD')} ${Number(amount ?? 0).toLocaleString($localeTag, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const day = (value: unknown) =>
-    value ? new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(String(value))) : '';
+    value ? $fmt.date(new Date(String(value)), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
   $: waDigits = (settingText($publicSettings, 'whatsapp_number') || '').replace(/[^0-9]/g, '');
   $: waHref = waDigits
-    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hello, I'd like to talk about quotation ${quote.quote_code}.`)}`
+    ? `https://wa.me/${waDigits}?text=${encodeURIComponent($t('quote_page.wa_message', { code: quote.quote_code }))}`
     : '';
 
   // An expired quote still displays — the traveller should see what they were
@@ -54,12 +56,12 @@
   // are our bookkeeping, not their business: to them both mean it is waiting
   // on their answer.
   $: state = accepted
-    ? { label: 'Accepted', tone: 'accepted' }
+    ? { label: $t('quote_page.state_accepted'), tone: 'accepted' }
     : declined
-      ? { label: 'Closed', tone: 'muted' }
+      ? { label: $t('quote_page.state_closed'), tone: 'muted' }
       : expired
-        ? { label: 'Expired', tone: 'muted' }
-        : { label: 'Pending acceptance', tone: 'pending' };
+        ? { label: $t('quote_page.state_expired'), tone: 'muted' }
+        : { label: $t('quote_page.state_pending'), tone: 'pending' };
 
   /** 'idle' until the traveller commits to answering, so the page opens calm. */
   let mode: 'idle' | 'accept' | 'decline' = 'idle';
@@ -76,7 +78,7 @@
 </script>
 
 <svelte:head>
-  <title>Quotation {quote.quote_code} | {brand.name}</title>
+  <title>{$t('quote_page.seo_title', { code: quote.quote_code })} | {brand.name}</title>
   <!-- A private document: never indexed, never followed. -->
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
@@ -84,10 +86,10 @@
 <main class="min-h-screen bg-canvas py-8 md:py-14">
   <div class="mx-auto w-full max-w-2xl px-4">
     <header class="text-center">
-      <p class="eyebrow text-clay">Your quotation</p>
+      <p class="eyebrow text-clay">{$t('quote_page.eyebrow')}</p>
       <h1 class="type-h1 mt-2 text-heading">{quote.title}</h1>
       <div class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-ink/55">
-        <span>Reference {quote.quote_code}</span>
+        <span>{$t('quote_page.reference', { code: quote.quote_code })}</span>
         <span
           class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em]
             {state.tone === 'accepted'
@@ -104,7 +106,7 @@
 
     {#if expired && !accepted && !declined}
       <p class="mt-6 rounded-[8px] border border-clay/25 bg-clay/[0.06] px-4 py-3 text-center text-sm text-clay">
-        This quotation has expired. Message us and we'll gladly prepare an up-to-date price.
+        {$t('quote_page.expired_note')}
       </p>
     {/if}
 
@@ -117,15 +119,15 @@
         <dl class="grid grid-cols-2 gap-4 text-sm">
           {#if travellers}
             <div>
-              <dt class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45"><Users size={12} /> Travellers</dt>
+              <dt class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45"><Users size={12} /> {$t('common.travellers')}</dt>
               <dd class="mt-1 font-serif text-lg font-semibold text-heading">
-                {quote.adults} {Number(quote.adults) === 1 ? 'adult' : 'adults'}{#if Number(quote.children) > 0}, {quote.children} {Number(quote.children) === 1 ? 'child' : 'children'}{/if}
+                {$t('common.adults_count', { count: Number(quote.adults) })}{#if Number(quote.children) > 0}, {$t('common.children_count', { count: Number(quote.children) })}{/if}
               </dd>
             </div>
           {/if}
           {#if quote.travel_date}
             <div>
-              <dt class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45"><CalendarDays size={12} /> Travel date</dt>
+              <dt class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45"><CalendarDays size={12} /> {$t('form.travel_date')}</dt>
               <dd class="mt-1 font-serif text-lg font-semibold text-heading">{day(quote.travel_date)}</dd>
             </div>
           {/if}
@@ -133,7 +135,7 @@
 
         {#if items.length}
           <div class="border-t border-ink/10 pt-4">
-            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">What's included</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('common.whats_included')}</p>
             <ul class="mt-2 grid gap-2">
               {#each items as item}
                 <li class="flex items-start justify-between gap-3 text-sm">
@@ -152,21 +154,21 @@
 
         {#if quote.notes}
           <div class="border-t border-ink/10 pt-4">
-            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Notes</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('quote_page.notes')}</p>
             <p class="mt-2 whitespace-pre-line text-base leading-[1.75] text-ink/75">{quote.notes}</p>
           </div>
         {/if}
 
         <div class="flex items-end justify-between gap-4 border-t border-ink/10 pt-4">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Total</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('common.total')}</p>
             <p class="font-serif text-3xl font-semibold leading-tight text-heading">{money(quote.total_amount, quote.currency)}</p>
             {#if travellers > 1}
-              <p class="mt-0.5 text-xs text-ink/50">for {travellers} travellers</p>
+              <p class="mt-0.5 text-xs text-ink/50">{$t('quote_page.for_travellers', { count: travellers })}</p>
             {/if}
           </div>
           {#if quote.valid_until && !expired && !accepted}
-            <p class="text-right text-xs text-ink/50">Valid until<br /><span class="font-semibold text-heading">{day(quote.valid_until)}</span></p>
+            <p class="text-right text-xs text-ink/50">{$t('quote_page.valid_until')}<br /><span class="font-semibold text-heading">{day(quote.valid_until)}</span></p>
           {/if}
         </div>
       </div>
@@ -176,21 +178,20 @@
     {#if accepted}
       <section class="mt-6 rounded-[12px] border border-forest/20 bg-forest/[0.05] p-5 md:p-6">
         <p class="flex items-center gap-2 font-serif text-xl font-semibold text-heading">
-          <CheckCircle2 size={20} class="text-forest" /> Thank you — this quotation is accepted
+          <CheckCircle2 size={20} class="text-forest" /> {$t('quote_page.accepted_title')}
         </p>
         <p class="mt-2 text-base leading-[1.75] text-ink/70">
-          {#if quote.accepted_at}Recorded on {day(quote.accepted_at)}. {/if}Nothing has been charged.
+          {#if quote.accepted_at}{$t('quote_page.recorded_on', { date: day(quote.accepted_at) })} {/if}{$t('quote_page.nothing_charged')}
         </p>
         <ol class="mt-4 grid gap-3 border-t border-forest/15 pt-4 text-base text-ink/75">
-          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">1</span> We confirm availability for your dates.</li>
-          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">2</span> We come back to you with the booking details to complete.</li>
-          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">3</span> Payment is arranged with you directly — there is nothing to pay right now.</li>
+          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">1</span> {$t('quote_page.step_availability')}</li>
+          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">2</span> {$t('quote_page.step_details')}</li>
+          <li class="flex gap-3"><span class="font-serif font-semibold text-forest">3</span> {$t('quote_page.step_payment')}</li>
         </ol>
       </section>
     {:else if declined}
       <section class="mt-6 rounded-[12px] border border-ink/10 bg-surface p-5 text-base leading-[1.75] text-ink/70 md:p-6">
-        Thank you for letting us know. If anything about the price, the dates or the lodges was the sticking point, tell us — we can almost always
-        put together something that fits better.
+        {$t('quote_page.declined_note')}
       </section>
     {/if}
 
@@ -203,14 +204,14 @@
       {#if actionable}
         {#if mode === 'accept'}
           <form method="POST" action="?/accept" use:enhance={submit} class="rounded-[12px] border border-ink/10 bg-surface p-5 md:p-6">
-            <p class="font-serif text-xl font-semibold text-heading">Accept this quotation</p>
+            <p class="font-serif text-xl font-semibold text-heading">{$t('quote_page.accept_title')}</p>
             <p class="mt-1.5 text-base leading-[1.75] text-ink/60">
-              Just so we know who is travelling and how to reach you. Every field is optional — you can send it as it is.
+              {$t('quote_page.accept_lead')}
             </p>
 
             <div class="mt-4 grid gap-3">
               <label class="grid gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Lead traveller</span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('quote_page.lead_traveller')}</span>
                 <input
                   name="lead_traveller"
                   type="text"
@@ -221,7 +222,7 @@
               </label>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="grid gap-1.5">
-                  <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Email</span>
+                  <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('form.email')}</span>
                   <input
                     name="email"
                     type="email"
@@ -230,7 +231,7 @@
                   />
                 </label>
                 <label class="grid gap-1.5">
-                  <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Phone</span>
+                  <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('form.phone')}</span>
                   <input
                     name="phone"
                     type="tel"
@@ -240,11 +241,11 @@
                 </label>
               </div>
               <label class="grid gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">Anything we should know</span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45">{$t('quote_page.anything_to_know')}</span>
                 <textarea
                   name="notes"
                   rows="3"
-                  placeholder="Dietary needs, room preferences, flight times…"
+                  placeholder={$t('quote_page.notes_placeholder')}
                   class="rounded-[8px] border border-ink/15 bg-canvas px-3 py-2.5 text-sm leading-6 text-heading outline-none focus:border-forest"
                 ></textarea>
               </label>
@@ -256,27 +257,27 @@
                 disabled={submitting}
                 class="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-forest px-6 font-bold text-white transition hover:brightness-110 disabled:opacity-60"
               >
-                {submitting ? 'Recording…' : 'Confirm acceptance'}
+                {submitting ? $t('quote_page.recording') : $t('quote_page.confirm_acceptance')}
               </button>
               <button
                 type="button"
                 on:click={() => (mode = 'idle')}
                 class="flex h-12 items-center justify-center rounded-[10px] border border-ink/15 px-6 text-sm font-semibold text-ink/60 transition hover:text-heading"
               >
-                Cancel
+                {$t('quote_page.cancel')}
               </button>
             </div>
           </form>
         {:else if mode === 'decline'}
           <form method="POST" action="?/decline" use:enhance={submit} class="rounded-[12px] border border-ink/10 bg-surface p-5 md:p-6">
-            <p class="font-serif text-xl font-semibold text-heading">This doesn't work for me</p>
+            <p class="font-serif text-xl font-semibold text-heading">{$t('quote_page.decline_title')}</p>
             <p class="mt-1.5 text-base leading-[1.75] text-ink/60">
-              We'll close this quotation. If you tell us why, we'll use it to put together something better.
+              {$t('quote_page.decline_lead')}
             </p>
             <textarea
               name="reason"
               rows="3"
-              placeholder="Too expensive, wrong dates, changed plans…"
+              placeholder={$t('quote_page.reason_placeholder')}
               class="mt-4 w-full rounded-[8px] border border-ink/15 bg-canvas px-3 py-2.5 text-sm leading-6 text-heading outline-none focus:border-forest"
             ></textarea>
             <div class="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
@@ -285,14 +286,14 @@
                 disabled={submitting}
                 class="flex h-12 flex-1 items-center justify-center rounded-[10px] border border-ink/20 px-6 font-semibold text-heading transition hover:bg-ink/[0.04] disabled:opacity-60"
               >
-                {submitting ? 'Sending…' : 'Send response'}
+                {submitting ? $t('quote_page.sending') : $t('quote_page.send_response')}
               </button>
               <button
                 type="button"
                 on:click={() => (mode = 'idle')}
                 class="flex h-12 items-center justify-center rounded-[10px] px-6 text-sm font-semibold text-ink/60 transition hover:text-heading"
               >
-                Back
+                {$t('cta.back')}
               </button>
             </div>
           </form>
@@ -302,7 +303,7 @@
             on:click={() => (mode = 'accept')}
             class="flex h-14 items-center justify-center gap-2 rounded-[10px] bg-forest px-6 text-[17px] font-bold text-white shadow-sm transition hover:brightness-110"
           >
-            <CheckCircle2 size={20} /> Accept quotation
+            <CheckCircle2 size={20} /> {$t('quote_page.accept_button')}
           </button>
         {/if}
       {/if}
@@ -318,25 +319,25 @@
           rel="noopener noreferrer"
         >
           <MessageCircle size={19} />
-          {#if expired}Request an updated price{:else if accepted}Message us about this booking{:else}WhatsApp us about this quote{/if}
+          {#if expired}{$t('quote_page.wa_expired')}{:else if accepted}{$t('quote_page.wa_accepted')}{:else}{$t('quote_page.wa_default')}{/if}
         </a>
       {/if}
     </div>
 
     {#if actionable && mode === 'idle'}
       <p class="mt-4 flex items-center justify-center gap-1.5 text-center text-sm leading-[1.6] text-ink/50">
-        <ShieldCheck size={13} /> No payment required to accept — it simply confirms this price works for you.
+        <ShieldCheck size={13} /> {$t('quote_page.no_payment')}
       </p>
       <p class="mt-3 text-center">
         <button type="button" on:click={() => (mode = 'decline')} class="text-xs text-ink/40 underline underline-offset-4 transition hover:text-ink/70">
-          This doesn't work for me
+          {$t('quote_page.decline_title')}
         </button>
       </p>
     {/if}
 
     <p class="mt-8 text-center text-sm leading-[1.6] text-ink/45">
-      Prepared for you by {brand.name}.
-      {#if !accepted}Prices are held until the valid-until date and are subject to availability at the time of booking.{/if}
+      {$t('quote_page.prepared_by', { name: brand.name })}
+      {#if !accepted}{$t('quote_page.prices_held')}{/if}
     </p>
   </div>
 </main>

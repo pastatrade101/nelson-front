@@ -1,11 +1,14 @@
 import type { PageLoad } from './$types';
 import { withImageMeta } from '$lib/responsiveImage';
 import { cachedJson } from '$lib/cache';
+import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
 
 // SSR-load the categories (styles), tours (for per-style stats) and destinations
 // (for the hero image) so the whole page is in the initial HTML rather than
 // assembling after a client-side fetch. Cached client-side for instant revisits.
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
+  // Every API read below asks for the page's language (see $lib/i18n/locale).
+  const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   const pick = (url: string) =>
     cachedJson<{ data?: { items?: Array<Record<string, unknown>> } }>(url, fetch)
       .then((b) => b?.data?.items ?? [])

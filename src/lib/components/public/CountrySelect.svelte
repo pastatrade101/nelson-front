@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/ui';
   import { createEventDispatcher, tick } from 'svelte';
   import { ChevronDown } from '@lucide/svelte';
   import { COUNTRIES, countryFlag, type Country } from '$lib/data/countries';
 
   export let value = '';
   export let invalid = false;
-  export let placeholder = 'Search your country...';
+  export let placeholder: string | undefined = undefined;
   export let id = 'country';
 
   const dispatch = createEventDispatcher<{ change: string }>();
@@ -153,7 +154,7 @@
       aria-controls="country-listbox"
       aria-autocomplete="list"
       autocomplete="off"
-      {placeholder}
+      placeholder={placeholder ?? $t('country_select.placeholder')}
       bind:value={query}
       on:input={onInput}
       on:focus={() => { open = true; activeIndex = 0; }}
@@ -171,7 +172,7 @@
       class="fixed z-[200] overflow-y-auto rounded-md border border-ink/12 bg-surface py-1 shadow-lg"
     >
       {#if filtered.length === 0}
-        <li class="px-3 py-2 text-sm text-ink/70">No match. Try another spelling.</li>
+        <li class="px-3 py-2 text-sm text-ink/70">{$t('country_select.no_match')}</li>
       {:else}
         {#each filtered as c, i (c.code)}
           <li role="option" aria-selected={value === c.name}>

@@ -25,6 +25,7 @@
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import { airstripLabel, routePath } from '$lib/flights';
   import type { LodgeImage } from '$lib/types';
+  import { t, lh, fmt } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -33,7 +34,6 @@
   const rows = (list: Array<Row | null | false>) => list.filter(Boolean) as Row[];
   const sortByOrder = <T extends { sort_order?: number | null }>(list: T[]) =>
     [...list].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   $: l = data.lodge;
 
@@ -75,8 +75,8 @@
         .filter((i) => (i.image_url ?? '').trim())
         .sort((a, b) => Number(b.is_cover ?? false) - Number(a.is_cover ?? false) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
       const sleeps =
-        r.max_guests ? plural(r.max_guests, 'guest')
-          : r.max_adults ? [plural(r.max_adults, 'adult'), r.max_children ? plural(r.max_children, 'child').replace('childs', 'children') : ''].filter(Boolean).join(' + ')
+        r.max_guests ? $t('accommodation_detail.guests_count', { count: r.max_guests })
+          : r.max_adults ? [$t('common.adults_count', { count: r.max_adults }), r.max_children ? $t('common.children_count', { count: r.max_children }) : ''].filter(Boolean).join(' + ')
             : '';
       return {
         id: r.id ?? r.name,
@@ -85,11 +85,11 @@
         description: (r.short_description ?? '').trim(),
         image: images[0] ?? null,
         facts: rows([
-          sleeps ? { label: 'Sleeps', value: sleeps } : null,
-          (r.bed_types ?? []).length ? { label: 'Beds', value: (r.bed_types ?? []).join(' · ') } : null,
-          (r.views ?? []).length ? { label: 'Views', value: (r.views ?? []).join(' · ') } : null,
-          (r.amenities ?? []).length ? { label: 'In the room', value: (r.amenities ?? []).join(' · ') } : null,
-          r.unit_count ? { label: 'Rooms like this', value: String(r.unit_count) } : null
+          sleeps ? { label: $t('accommodation_detail.sleeps'), value: sleeps } : null,
+          (r.bed_types ?? []).length ? { label: $t('accommodation_detail.beds'), value: (r.bed_types ?? []).join(' · ') } : null,
+          (r.views ?? []).length ? { label: $t('accommodation_detail.views'), value: (r.views ?? []).join(' · ') } : null,
+          (r.amenities ?? []).length ? { label: $t('accommodation_detail.in_the_room'), value: (r.amenities ?? []).join(' · ') } : null,
+          r.unit_count ? { label: $t('accommodation_detail.rooms_like_this'), value: String(r.unit_count) } : null
         ])
       };
     });
@@ -98,17 +98,17 @@
   const shortDate = (v?: string | null) => {
     if (!v) return '';
     const d = new Date(`${v}T00:00:00`);
-    return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+    return Number.isNaN(d.getTime()) ? '' : $fmt.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const money = (currency: string | null | undefined, n?: number | null) =>
     n != null ? `${currency ?? 'USD'} ${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '';
   $: rates = sortByOrder(l.show_rates_publicly === true ? l.lodge_seasonal_rates ?? [] : []).map((r) => ({
-    season: (r.season_name ?? '').trim() || (r.season_type ? humaniseValue(r.season_type) : 'Season'),
+    season: (r.season_name ?? '').trim() || (r.season_type ? humaniseValue(r.season_type) : $t('accommodation_detail.season')),
     dates: [shortDate(r.valid_from), shortDate(r.valid_until)].filter(Boolean).join(' – '),
     prices: [
-      r.double_rate != null ? `${money(r.currency, r.double_rate)} sharing` : '',
-      r.single_rate != null ? `${money(r.currency, r.single_rate)} single` : '',
-      r.child_rate != null ? `${money(r.currency, r.child_rate)} child` : ''
+      r.double_rate != null ? $t('accommodation_detail.rate_sharing', { price: money(r.currency, r.double_rate) }) : '',
+      r.single_rate != null ? $t('accommodation_detail.rate_single', { price: money(r.currency, r.single_rate) }) : '',
+      r.child_rate != null ? $t('accommodation_detail.rate_child', { price: money(r.currency, r.child_rate) }) : ''
     ].filter(Boolean).join(' · ') || money(r.currency, r.rack_rate),
     terms: [r.pricing_basis ? humaniseValue(r.pricing_basis) : '', r.meal_plan ? humaniseValue(r.meal_plan) : ''].filter(Boolean).join(' · ')
   }));
@@ -123,55 +123,55 @@
   // 'Adults only' is stated outright: it is what a traveller needs in order to rule the property out.
   $: childPolicy =
     l.children_allowed === false
-      ? 'Adults only'
+      ? $t('accommodation_detail.adults_only')
       : l.minimum_child_age
-        ? `Children welcome from age ${l.minimum_child_age}`
+        ? $t('accommodation_detail.children_from_age', { age: l.minimum_child_age })
         : l.children_allowed === true || l.family_friendly === true
-          ? 'Children welcome'
+          ? $t('accommodation_detail.children_welcome')
           : '';
 
   $: heroFacts = rows([
-    priceLabel ? { label: 'From', value: `${priceLabel} / night` } : null,
-    l.recommended_nights ? { label: 'Suggested stay', value: plural(l.recommended_nights, 'night') } : null,
-    childPolicy ? { label: 'Children', value: childPolicy } : null,
-    settingTags.length ? { label: 'Setting', value: settingTags.slice(0, 2).join(' · ') } : null
+    priceLabel ? { label: $t('common.from'), value: $t('accommodation_detail.price_per_night', { price: priceLabel }) } : null,
+    l.recommended_nights ? { label: $t('accommodation_detail.suggested_stay'), value: $t('common.nights', { count: l.recommended_nights }) } : null,
+    childPolicy ? { label: $t('form.children'), value: childPolicy } : null,
+    settingTags.length ? { label: $t('accommodation_detail.setting'), value: settingTags.slice(0, 2).join(' · ') } : null
   ]);
 
-  $: arrivalModes = [l.fly_in_available === true ? 'Fly-in' : '', l.transfer_available === true ? 'Road transfer' : '']
+  $: arrivalModes = [l.fly_in_available === true ? $t('accommodation_detail.fly_in') : '', l.transfer_available === true ? $t('accommodation_detail.road_transfer') : '']
     .filter(Boolean)
     .join(' · ');
   $: whereRows = rows([
-    l.nearest_airport ? { label: 'Nearest airport', value: l.nearest_airport } : null,
-    l.distance_airstrip ? { label: 'From the airport', value: l.distance_airstrip } : null,
-    l.transfer_time ? { label: 'Transfer time', value: l.transfer_time } : null,
-    l.distance_park_gate ? { label: 'From the park gate', value: l.distance_park_gate } : null,
-    roadAccessLabel(l) ? { label: 'Road access', value: roadAccessLabel(l) } : null,
-    arrivalModes ? { label: 'Getting in', value: arrivalModes } : null
+    l.nearest_airport ? { label: $t('accommodation_detail.nearest_airport'), value: l.nearest_airport } : null,
+    l.distance_airstrip ? { label: $t('accommodation_detail.from_airport'), value: l.distance_airstrip } : null,
+    l.transfer_time ? { label: $t('accommodation_detail.transfer_time'), value: l.transfer_time } : null,
+    l.distance_park_gate ? { label: $t('accommodation_detail.from_park_gate'), value: l.distance_park_gate } : null,
+    roadAccessLabel(l) ? { label: $t('accommodation_detail.road_access'), value: roadAccessLabel(l) } : null,
+    arrivalModes ? { label: $t('accommodation_detail.getting_in'), value: arrivalModes } : null
   ]);
   $: mapHref =
     (l.google_maps_url ?? '').trim() ||
     (l.latitude != null && l.longitude != null ? `https://www.google.com/maps?q=${l.latitude},${l.longitude}` : '');
 
   $: scoreLine = [
-    l.romantic_rating != null ? `Couples ${l.romantic_rating}/10` : '',
-    l.family_rating != null ? `Families ${l.family_rating}/10` : ''
+    l.romantic_rating != null ? $t('accommodation_detail.score_couples', { score: l.romantic_rating }) : '',
+    l.family_rating != null ? $t('accommodation_detail.score_families', { score: l.family_rating }) : ''
   ].filter(Boolean).join(' · ');
   $: accessText =
-    accessibilityLabel(l) || (l.wheelchair_accessible === true ? 'Step-free access available' : '');
+    accessibilityLabel(l) || (l.wheelchair_accessible === true ? $t('accommodation_detail.step_free') : '');
   $: suitsRows = rows([
-    bestFor.length ? { label: 'Best for', value: bestFor.join(' · ') } : null,
-    childPolicy ? { label: 'Children', value: childPolicy } : null,
-    settingTags.length ? { label: 'Setting', value: settingTags.join(' · ') } : null,
-    bestMonths.length ? { label: 'When to go', value: bestMonths.join(' · ') } : null,
-    accessText ? { label: 'Accessibility', value: accessText } : null,
-    scoreLine ? { label: 'Our scores', value: scoreLine } : null
+    bestFor.length ? { label: $t('common.best_for'), value: bestFor.join(' · ') } : null,
+    childPolicy ? { label: $t('form.children'), value: childPolicy } : null,
+    settingTags.length ? { label: $t('accommodation_detail.setting'), value: settingTags.join(' · ') } : null,
+    bestMonths.length ? { label: $t('accommodation_detail.when_to_go'), value: bestMonths.join(' · ') } : null,
+    accessText ? { label: $t('accommodation_detail.accessibility'), value: accessText } : null,
+    scoreLine ? { label: $t('accommodation_detail.our_scores'), value: scoreLine } : null
   ]);
 
   // 'Not available' and 'No reliable power' render on purpose — saying so plainly is the point.
   $: practicalRows = rows([
-    electricityLabel(l) ? { label: 'Power', value: electricityLabel(l) } : null,
-    wifiLabel(l) ? { label: 'Wi-Fi', value: wifiLabel(l) } : null,
-    (l.mobile_networks ?? []).length ? { label: 'Mobile signal', value: (l.mobile_networks ?? []).join(' · ') } : null
+    electricityLabel(l) ? { label: $t('accommodation_detail.power'), value: electricityLabel(l) } : null,
+    wifiLabel(l) ? { label: $t('accommodation_detail.wifi'), value: wifiLabel(l) } : null,
+    (l.mobile_networks ?? []).length ? { label: $t('accommodation_detail.mobile_signal'), value: (l.mobile_networks ?? []).join(' · ') } : null
   ]);
 
   $: hasOverview = Boolean((l.description ?? '').trim() || (l.why_we_recommend ?? '').trim() || highlights.length);
@@ -186,7 +186,7 @@
   $: ownFaqPairs = faqPairs(ownedFaqs(faqs, { type: 'lodges', id: l.id }));
   $: destinationName = l.destinations?.name ?? '';
 
-  $: planHref = `/plan-my-trip?lodge=${encodeURIComponent(l.slug)}`;
+  $: planHref = $lh(`/plan-my-trip?lodge=${encodeURIComponent(l.slug)}`);
   $: shortlistItem = {
     kind: 'lodge' as const,
     slug: l.slug, title: l.name, image_url: heroUrl,
@@ -195,16 +195,16 @@
 
   // ── Section bar ─────────────────────────────────────────────────────────
   $: nav = [
-    hasOverview && { id: 'overview', label: 'Overview' },
-    galleryImages.length && { id: 'photos', label: 'Photos' },
-    rooms.length && { id: 'rooms', label: 'Rooms' },
-    hasWhere && { id: 'location', label: 'Location' },
-    suitsRows.length && { id: 'suits', label: 'Who it suits' },
-    hasPractical && { id: 'good-to-know', label: 'Good to know' },
-    inclusions.length && { id: 'included', label: "What's included" },
-    rates.length && { id: 'rates', label: 'Rates' },
-    faqs.length && { id: 'faqs', label: 'FAQs' },
-    { id: 'safari-itineraries', label: 'Itineraries' }
+    hasOverview && { id: 'overview', label: $t('common.overview') },
+    galleryImages.length && { id: 'photos', label: $t('accommodation_detail.nav_photos') },
+    rooms.length && { id: 'rooms', label: $t('accommodation_detail.nav_rooms') },
+    hasWhere && { id: 'location', label: $t('accommodation_detail.nav_location') },
+    suitsRows.length && { id: 'suits', label: $t('accommodation_detail.who_it_suits') },
+    hasPractical && { id: 'good-to-know', label: $t('common.good_to_know') },
+    inclusions.length && { id: 'included', label: $t('common.whats_included') },
+    rates.length && { id: 'rates', label: $t('accommodation_detail.nav_rates') },
+    faqs.length && { id: 'faqs', label: $t('accommodation_detail.nav_faqs') },
+    { id: 'safari-itineraries', label: $t('nav.itineraries') }
   ].filter(Boolean) as { id: string; label: string }[];
 
   let active = '';
@@ -262,8 +262,8 @@
 
 <section class="bg-deep-green text-white">
   <div class="container-shell pb-10 pt-24 md:pb-14 md:pt-28">
-    <nav class="mb-7 flex flex-wrap items-center gap-2 text-xs text-white/65" aria-label="Breadcrumb">
-      <a href="/">Home</a><ChevronRight size={12} /><a href="/accommodation">Accommodation</a><ChevronRight size={12} /><span aria-current="page" class="text-white">{l.name}</span>
+    <nav class="mb-7 flex flex-wrap items-center gap-2 text-xs text-white/65" aria-label={$t('a11y.breadcrumb')}>
+      <a href={$lh('/')}>{$t('nav.home')}</a><ChevronRight size={12} /><a href={$lh('/accommodation')}>{$t('accommodation_detail.breadcrumb_accommodation')}</a><ChevronRight size={12} /><span aria-current="page" class="text-white">{l.name}</span>
     </nav>
     <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
       <div>
@@ -272,16 +272,16 @@
         {#if placeLine}<p class="mt-4 flex items-start gap-2 text-sm text-white/70"><MapPin size={16} class="shrink-0 text-emnel-gold" />{placeLine}</p>{/if}
         {#if l.short_description}<p class="type-lead mt-5 max-w-xl text-white/80">{toMetaText(l.short_description, 500)}</p>{/if}
         <div class="mt-7 flex flex-wrap items-center gap-3">
-          <a class="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-emnel-gold px-5 text-sm font-semibold text-deep-green" href={planHref}>Plan a stay here <ArrowRight size={16} /></a>
+          <a class="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-emnel-gold px-5 text-sm font-semibold text-deep-green" href={planHref}>{$t('accommodation_detail.plan_a_stay')} <ArrowRight size={16} /></a>
           <ShortlistButton item={shortlistItem} variant="full" />
         </div>
-        <a href="#safari-itineraries" class="mt-5 inline-block text-xs font-semibold text-white/75 underline underline-offset-4">Explore safari itineraries</a>
+        <a href="#safari-itineraries" class="mt-5 inline-block text-xs font-semibold text-white/75 underline underline-offset-4">{$t('accommodation_detail.explore_itineraries')}</a>
       </div>
       {#if heroUrl}
         <div class="relative aspect-[4/3] overflow-hidden rounded-lg">
           {#if mobileHero}<div class="md:hidden"><ResponsiveImage src={mobileHero} alt={l.name} width={900} sizes="100vw" eager priority imgClass="absolute inset-0 h-full w-full object-cover" /></div>{/if}
           <div class={mobileHero ? 'hidden h-full md:block' : 'h-full'}><ResponsiveImage src={heroFromRecord ? origUrl(l, 'hero_image_url', 'image_url') : heroUrl} fallbackSrc={heroUrl} alt={l.name} width={1200} sizes="(min-width:1024px) 50vw, 100vw" eager priority imgClass="h-full w-full object-cover" /></div>
-          {#if galleryImages.length}<a class="absolute bottom-4 right-4 rounded-md bg-surface px-4 py-2.5 text-xs font-semibold text-forest" href="#photos">View all {galleryImages.length + 1} photos</a>{/if}
+          {#if galleryImages.length}<a class="absolute bottom-4 right-4 rounded-md bg-surface px-4 py-2.5 text-xs font-semibold text-forest" href="#photos">{$t('accommodation_detail.view_all_photos', { n: galleryImages.length + 1 })}</a>{/if}
         </div>
       {/if}
     </div>
@@ -293,7 +293,7 @@
 {#if nav.length > 2}
   <div class="sticky top-[var(--nav-h,70px)] z-30 border-b border-ink/10 bg-canvas/90 backdrop-blur-md">
     <div class="container-shell flex items-center gap-4">
-      <nav bind:this={navBar} class="no-scrollbar -mx-3.5 flex min-w-0 flex-1 overflow-x-auto" aria-label="On this page">
+      <nav bind:this={navBar} class="no-scrollbar -mx-3.5 flex min-w-0 flex-1 overflow-x-auto" aria-label={$t('common.on_this_page')}>
         {#each nav as item (item.id)}
           <a
             data-nav={item.id}
@@ -307,7 +307,7 @@
         {/each}
       </nav>
       <a class="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap bg-deep-green px-4 text-[12px] font-semibold text-white transition hover:bg-forest lg:inline-flex" href={planHref}>
-        Plan this stay <ArrowRight size={14} />
+        {$t('accommodation_detail.plan_this_stay')} <ArrowRight size={14} />
       </a>
     </div>
   </div>
@@ -318,12 +318,12 @@
   <section id="overview" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-canvas py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="lg:col-span-5">
-        {@render heading('The property', 'What it is like')}
+        {@render heading($t('accommodation_detail.the_property'), $t('accommodation_detail.what_it_is_like'))}
         {#if (l.why_we_recommend ?? '').trim()}
           <p class="type-lead mt-10 border-l-2 border-emnel-gold pl-6 italic text-heading">
             {toMetaText(l.why_we_recommend, 5000)}
           </p>
-          <p class="eyebrow mt-3 pl-6 text-ink/45">Why we recommend it</p>
+          <p class="eyebrow mt-3 pl-6 text-ink/45">{$t('accommodation_detail.why_we_recommend')}</p>
         {/if}
       </div>
       <div class="lg:col-span-7 lg:pt-2">
@@ -331,7 +331,7 @@
           <RichText value={l.description} className="max-w-[68ch] text-base leading-[1.75] text-ink/75" />
         {/if}
         {#if highlights.length}
-          <p class={`eyebrow text-heading ${(l.description ?? '').trim() ? 'mt-10' : ''}`}>What stands out</p>
+          <p class={`eyebrow text-heading ${(l.description ?? '').trim() ? 'mt-10' : ''}`}>{$t('accommodation_detail.what_stands_out')}</p>
           <ul class="mt-4 divide-y divide-ink/10 border-y border-ink/10">
             {#each highlights as h (h.id ?? h.title)}
               <li class="flex gap-3 py-3.5 text-base leading-[1.75] text-ink/80"><Check class="mt-1.5 h-4 w-4 shrink-0 text-clay" strokeWidth={2.4} />{h.title}</li>
@@ -348,8 +348,8 @@
   <section id="photos" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] border-t border-ink/10 bg-canvas py-12 md:py-16">
     <div class="container-shell" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="flex flex-wrap items-end justify-between gap-4">
-        <div class="max-w-3xl">{@render heading('Photographs', `Inside ${l.name}`)}</div>
-        <p class="text-sm text-ink/50">{plural(galleryImages.length + (heroUrl ? 1 : 0), 'photo')}</p>
+        <div class="max-w-3xl">{@render heading($t('accommodation_detail.photographs'), $t('accommodation_detail.inside_name', { name: l.name }))}</div>
+        <p class="text-sm text-ink/50">{$t('accommodation_detail.photos_count', { count: galleryImages.length + (heroUrl ? 1 : 0) })}</p>
       </div>
       <div class="mt-7 md:mt-9">
         <LodgeGallery images={galleryImages} propertyName={l.name} />
@@ -362,7 +362,7 @@
 {#if rooms.length}
   <section id="rooms" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] border-t border-ink/10 bg-canvas py-12 md:py-16">
     <div class="container-shell" use:fadeUpOnScroll={{ y: 14 }}>
-      <div class="max-w-3xl">{@render heading('Where you sleep', rooms.length === 1 ? 'The room' : 'The rooms')}</div>
+      <div class="max-w-3xl">{@render heading($t('accommodation_detail.where_you_sleep'), rooms.length === 1 ? $t('accommodation_detail.the_room') : $t('accommodation_detail.the_rooms'))}</div>
       <div class="mt-8 grid gap-10 md:mt-10 md:gap-14">
         {#each rooms as room, n (room.id)}
           <article class="grid items-start gap-8 lg:grid-cols-12 lg:gap-14">
@@ -404,7 +404,7 @@
   <section id="location" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-linen/45 py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="lg:col-span-4">
-        {@render heading('Location', 'Where it is and how you arrive')}
+        {@render heading($t('accommodation_detail.nav_location'), $t('accommodation_detail.where_and_arrive'))}
         {#if placeLine}
           <p class="mt-6 flex items-start gap-2 text-base leading-[1.75] text-ink/70"><MapPin size={16} class="mt-1 shrink-0 text-clay" />{placeLine}</p>
         {/if}
@@ -412,17 +412,17 @@
           {#if mapHref}
             <!-- A link, never an iframe: no third-party map embed on this page. -->
             <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={mapHref} target="_blank" rel="noopener noreferrer">
-              Open in Google Maps <ExternalLink size={14} />
+              {$t('accommodation_detail.open_maps')} <ExternalLink size={14} />
             </a>
           {/if}
           {#if (l.website_url ?? '').trim()}
             <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={l.website_url} target="_blank" rel="noopener noreferrer">
-              Official property website <ExternalLink size={14} />
+              {$t('accommodation_detail.official_website')} <ExternalLink size={14} />
             </a>
           {/if}
           {#if data.destinationLive && l.destinations?.slug}
-            <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={canonicalHref(`/destinations/${l.destinations.slug}`)}>
-              About {destinationName} <ArrowRight size={14} />
+            <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh(canonicalHref(`/destinations/${l.destinations.slug}`))}>
+              {$t('accommodation_detail.about_destination', { name: destinationName })} <ArrowRight size={14} />
             </a>
           {/if}
         </div>
@@ -431,14 +431,14 @@
         {#if whereRows.length}{@render factList(whereRows)}{/if}
         {#if nearest}
           <p class={`text-base leading-[1.75] text-ink/70 ${whereRows.length ? 'mt-6' : ''}`}>
-            <span class="font-semibold text-heading">Nearest airstrip:</span>
+            <span class="font-semibold text-heading">{$t('accommodation_detail.nearest_airstrip')}</span>
             {airstripLabel(nearest)}{#if nearest.route.flight_time && nearest.route.from},
-              <a class="font-semibold text-forest transition hover:text-heading" href={routePath(nearest.route.slug)}>{nearest.route.flight_time} from {nearest.route.from}</a>{/if}{#if nearest.drive_time}, then {nearest.drive_time} by road{/if}.
+              <a class="font-semibold text-forest transition hover:text-heading" href={$lh(routePath(nearest.route.slug))}>{$t('accommodation_detail.flight_time_from', { time: nearest.route.flight_time, from: nearest.route.from })}</a>{/if}{#if nearest.drive_time}{$t('accommodation_detail.then_by_road', { time: nearest.drive_time })}{/if}.
           </p>
         {/if}
         {#if (l.arrival_instructions ?? '').trim()}
           <div class={whereRows.length ? 'mt-8' : ''}>
-            <p class="eyebrow text-heading">Arriving</p>
+            <p class="eyebrow text-heading">{$t('accommodation_detail.arriving')}</p>
             <p class="mt-3 max-w-[68ch] whitespace-pre-line text-base leading-[1.75] text-ink/70">{l.arrival_instructions}</p>
           </div>
         {/if}
@@ -451,7 +451,7 @@
 {#if suitsRows.length}
   <section id="suits" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-canvas py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
-      <div class="lg:col-span-4">{@render heading('Who it suits', 'Is it right for you?')}</div>
+      <div class="lg:col-span-4">{@render heading($t('accommodation_detail.who_it_suits'), $t('accommodation_detail.is_it_right'))}</div>
       <div class="lg:col-span-8">{@render factList(suitsRows)}</div>
     </div>
   </section>
@@ -462,14 +462,14 @@
   <section id="good-to-know" class={`scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-canvas py-12 md:py-16 ${suitsRows.length ? 'border-t border-ink/10' : ''}`}>
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="lg:col-span-4">
-        {@render heading('Good to know', 'The practical detail')}
-        <p class="mt-6 max-w-[34ch] text-base leading-[1.75] text-ink/60">What we would tell you on the phone first, including the parts that are not flattering.</p>
+        {@render heading($t('common.good_to_know'), $t('accommodation_detail.practical_detail'))}
+        <p class="mt-6 max-w-[34ch] text-base leading-[1.75] text-ink/60">{$t('accommodation_detail.phone_first')}</p>
       </div>
       <div class="lg:col-span-8">
         {#if practicalRows.length}{@render factList(practicalRows)}{/if}
         {#if (l.traveler_notes ?? '').trim()}
           <div class={practicalRows.length ? 'mt-8' : ''}>
-            <p class="eyebrow text-heading">Before you go</p>
+            <p class="eyebrow text-heading">{$t('accommodation_detail.before_you_go')}</p>
             <p class="mt-3 max-w-[68ch] whitespace-pre-line text-base leading-[1.75] text-ink/70">{l.traveler_notes}</p>
           </div>
         {/if}
@@ -482,11 +482,11 @@
 {#if inclusions.length}
   <section id="included" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] border-t border-ink/10 bg-canvas py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
-      <div class="lg:col-span-4">{@render heading('A night here', "What's included")}</div>
+      <div class="lg:col-span-4">{@render heading($t('accommodation_detail.a_night_here'), $t('common.whats_included'))}</div>
       <div class="grid gap-10 sm:grid-cols-2 lg:col-span-8">
         {#if included.length}
           <div>
-            <p class="eyebrow text-heading">Included</p>
+            <p class="eyebrow text-heading">{$t('common.included')}</p>
             <ul class="mt-5 divide-y divide-ink/10 border-t border-ink/10">
               {#each included as item, k (k)}
                 <li class="flex gap-3 py-3 text-base leading-[1.75] text-ink/75"><Check class="mt-1 h-4 w-4 shrink-0 text-clay" strokeWidth={2.4} />{item}</li>
@@ -496,7 +496,7 @@
         {/if}
         {#if excluded.length}
           <div>
-            <p class="eyebrow text-ink/50">Not included</p>
+            <p class="eyebrow text-ink/50">{$t('common.not_included')}</p>
             <ul class="mt-5 divide-y divide-ink/10 border-t border-ink/10">
               {#each excluded as item, k (k)}
                 <li class="flex gap-3 py-3 text-base leading-[1.75] text-ink/55"><Minus class="mt-1 h-4 w-4 shrink-0 text-ink/30" strokeWidth={2.4} />{item}</li>
@@ -514,8 +514,8 @@
   <section id="rates" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-linen/45 py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="lg:col-span-4">
-        {@render heading('Rates', 'What a night costs')}
-        <p class="mt-6 max-w-[34ch] text-base leading-[1.75] text-ink/60">Indicative rates. Check the dates, meal plan and pricing basis below; we confirm your final quote before booking.</p>
+        {@render heading($t('accommodation_detail.nav_rates'), $t('accommodation_detail.what_a_night_costs'))}
+        <p class="mt-6 max-w-[34ch] text-base leading-[1.75] text-ink/60">{$t('accommodation_detail.rates_note')}</p>
       </div>
       <div class="lg:col-span-8">
         <div class="divide-y divide-ink/10 border-y border-ink/10">
@@ -541,7 +541,7 @@
 {#if faqs.length}
   <section id="faqs" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] border-t border-ink/10 bg-canvas py-12 md:py-16">
     <div class="container-shell grid gap-10 lg:grid-cols-12 lg:gap-16" use:fadeUpOnScroll={{ y: 14 }}>
-      <div class="lg:col-span-4">{@render heading('Questions', `${l.name}: your questions, answered`)}</div>
+      <div class="lg:col-span-4">{@render heading($t('accommodation_detail.questions'), $t('accommodation_detail.questions_answered', { name: l.name }))}</div>
       <div class="lg:col-span-8"><FAQAccordion {faqs} /></div>
     </div>
   </section>
@@ -555,35 +555,35 @@
 <section id="safari-itineraries" class="scroll-mt-[calc(var(--nav-h,70px)+56px)] bg-linen/45 py-12 md:py-16">
   <div class="container-shell" use:fadeUpOnScroll={{ y: 14 }}>
     <div class="max-w-3xl">
-      {@render heading('Itineraries', stays.length ? `Safaris that stay at ${l.name}` : nearby.length ? `Safaris through ${destinationName || 'this area'}` : `Safaris with ${l.name}`)}
+      {@render heading($t('nav.itineraries'), stays.length ? $t('accommodation_detail.safaris_stay_at', { name: l.name }) : nearby.length ? $t('accommodation_detail.safaris_through', { place: destinationName || $t('accommodation_detail.this_area') }) : $t('accommodation_detail.safaris_with', { name: l.name }))}
     </div>
 
     {#if stays.length}
-      <p class="mt-5 max-w-[60ch] text-base leading-[1.75] text-ink/65">A night here is already built into these routes. Each one can still be reshaped around your dates.</p>
+      <p class="mt-5 max-w-[60ch] text-base leading-[1.75] text-ink/65">{$t('accommodation_detail.night_built_in')}</p>
       <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 18, stagger: 0.06 }}>
-        {#each stays as tour (tour.id)}<TourCardRich {tour} ctaLabel="View itinerary" />{/each}
+        {#each stays as tour (tour.id)}<TourCardRich {tour} ctaLabel={$t('accommodation_detail.view_itinerary')} />{/each}
       </div>
     {/if}
 
     {#if nearby.length}
       {#if stays.length}
-        <p class="eyebrow mt-16 text-heading">Also through {destinationName || 'this area'}</p>
+        <p class="eyebrow mt-16 text-heading">{$t('accommodation_detail.also_through', { place: destinationName || $t('accommodation_detail.this_area') })}</p>
       {:else}
-        <p class="mt-5 max-w-[60ch] text-base leading-[1.75] text-ink/65">These routes explore {destinationName || 'the same area'}. Any of them can be shaped to include a night at {l.name}.</p>
+        <p class="mt-5 max-w-[60ch] text-base leading-[1.75] text-ink/65">{$t('accommodation_detail.routes_explore', { place: destinationName || $t('accommodation_detail.same_area'), name: l.name })}</p>
       {/if}
       <div class={`grid gap-6 md:grid-cols-2 lg:grid-cols-3 ${stays.length ? 'mt-6' : 'mt-10'}`} use:staggeredCardReveal={{ y: 18, stagger: 0.06 }}>
-        {#each nearby as tour (tour.id)}<TourCardRich {tour} ctaLabel="View itinerary" />{/each}
+        {#each nearby as tour (tour.id)}<TourCardRich {tour} ctaLabel={$t('accommodation_detail.view_itinerary')} />{/each}
       </div>
     {/if}
 
     {#if !stays.length && !nearby.length}
       <div class="mt-10 flex flex-col gap-6 border-y border-emnel-gold/40 py-8 md:flex-row md:items-center md:justify-between md:gap-12">
         <div class="max-w-2xl">
-          <p class="font-serif text-[24px] font-light leading-tight text-heading md:text-[28px]">No published itinerary includes this stay yet.</p>
-          <p class="mt-2 text-base leading-[1.75] text-ink/65">We can build one around it: tell us your dates and who is travelling, and we will send a route with {l.name} in it.</p>
+          <p class="font-serif text-[24px] font-light leading-tight text-heading md:text-[28px]">{$t('accommodation_detail.no_itinerary')}</p>
+          <p class="mt-2 text-base leading-[1.75] text-ink/65">{$t('accommodation_detail.build_one', { name: l.name })}</p>
         </div>
         <a class="inline-flex h-12 shrink-0 items-center justify-center gap-2 bg-deep-green px-7 text-sm font-semibold text-white transition hover:bg-forest" href={planHref}>
-          Plan a trip around this stay <ArrowRight size={16} />
+          {$t('accommodation_detail.plan_around_stay')} <ArrowRight size={16} />
         </a>
       </div>
     {/if}
@@ -592,12 +592,12 @@
          on one of its itineraries, or in the migration's seasonal areas). -->
     {#if travelStyles.length}
       <div class="mt-14 border-t border-ink/10 pt-8">
-        <p class="eyebrow text-clay">Travel styles</p>
-        <p class="mt-3 max-w-[60ch] text-base leading-[1.75] text-ink/65">Ways of travelling that include a stay at {l.name}.</p>
+        <p class="eyebrow text-clay">{$t('nav.travel_styles')}</p>
+        <p class="mt-3 max-w-[60ch] text-base leading-[1.75] text-ink/65">{$t('accommodation_detail.ways_of_travelling', { name: l.name })}</p>
         <ul class="mt-5 flex flex-wrap gap-3">
           {#each travelStyles as style (style.slug)}
             <li>
-              <a class="inline-flex min-h-11 items-center gap-2 border border-ink/15 px-5 py-2 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={`/travel-styles/${style.slug}`}>
+              <a class="inline-flex min-h-11 items-center gap-2 border border-ink/15 px-5 py-2 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh(`/travel-styles/${style.slug}`)}>
                 {style.name} <ArrowRight size={14} />
               </a>
             </li>
@@ -613,9 +613,9 @@
   <section class="bg-canvas py-12 md:py-16">
     <div class="container-shell" use:fadeUpOnScroll={{ y: 14 }}>
       <div class="flex flex-wrap items-end justify-between gap-6">
-        <div class="max-w-3xl">{@render heading('Similar lodges', `Similar stays in ${destinationName || 'this area'}`)}</div>
-        <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href="/accommodation">
-          All accommodation <ArrowRight size={14} />
+        <div class="max-w-3xl">{@render heading($t('accommodation_detail.similar_lodges'), $t('accommodation_detail.similar_stays_in', { place: destinationName || $t('accommodation_detail.this_area') }))}</div>
+        <a class="inline-flex items-center gap-2 border-b border-deep-green/30 pb-1 text-sm font-semibold text-deep-green transition hover:border-deep-green" href={$lh('/accommodation')}>
+          {$t('nav.all_accommodation')} <ArrowRight size={14} />
         </a>
       </div>
       <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 18, stagger: 0.06 }}>
@@ -627,13 +627,13 @@
 
 <!-- ── closing band ────────────────────────────────────────────────────────── -->
 <FinalCtaSection
-  eyebrow="Plan it properly"
-  title="Make this stay part of your journey."
-  subtitle="Dates, budget, who is travelling. We will come back with a route that works — including when a different property would serve you better."
-  primaryLabel="Plan My Safari"
+  eyebrow={$t('accommodation_detail.cta_eyebrow')}
+  title={$t('accommodation_detail.cta_title')}
+  subtitle={$t('accommodation_detail.cta_subtitle')}
+  primaryLabel={$t('cta.plan_my_safari')}
   primaryHref={planHref}
-  secondaryLabel="Browse all stays"
-  secondaryHref="/accommodation"
+  secondaryLabel={$t('accommodation_detail.browse_all_stays')}
+  secondaryHref={$lh('/accommodation')}
 />
 
 <style>

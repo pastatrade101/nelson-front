@@ -13,6 +13,7 @@
   import { canonicalHref } from '$lib/redirects';
   import FAQAccordion from '$lib/components/public/FAQAccordion.svelte';
   import type { Tour } from '$lib/types';
+  import { t, lh } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   // The experiences index now lives at its own address; link there directly.
@@ -35,8 +36,8 @@
     try {
       if (!exp) exp = (await api.categories.get(slug)).data;
       if (exp?.id) {
-        const t = await api.tours.list({ category_id: String(exp.id), status: 'published', limit: 6 });
-        tours = t.data.items ?? [];
+        const res = await api.tours.list({ category_id: String(exp.id), status: 'published', limit: 6 });
+        tours = res.data.items ?? [];
       }
     } catch {
       exp = seeded;
@@ -71,7 +72,7 @@
 </script>
 
 {#if loading}
-  <section class="container-shell py-20"><LoadingState message="Loading experience..." /></section>
+  <section class="container-shell py-20"><LoadingState message={$t('experience_page.loading')} /></section>
 {:else if exp}
   <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Experiences', path: allExperiences }, { name, path: `/experiences/${slug}` }])} />
   {#if ownFaqPairs.length}<JsonLd data={faqLd(ownFaqPairs)} />{/if}
@@ -82,18 +83,18 @@
     <div class="absolute inset-0 bg-gradient-to-t from-deep-green via-deep-green/80 to-deep-green/40"></div>
     <div class="container-shell relative py-14 md:py-20">
       <nav class="mb-5 flex items-center gap-2 text-sm text-white/70">
-        <a class="font-medium transition hover:text-white" href={allExperiences}>Experiences</a>
+        <a class="font-medium transition hover:text-white" href={$lh(allExperiences)}>{$t('nav.experiences')}</a>
         <span class="text-white/30">/</span>
         <span class="font-medium text-white">{name}</span>
       </nav>
       <h1 class="type-h1 max-w-3xl">{name}</h1>
       {#if exp.description}<p class="type-lead mt-4 max-w-2xl text-white/85">{String(exp.description)}</p>{/if}
       <div class="mt-6 flex flex-wrap gap-3">
-        <a class="inline-flex h-12 items-center gap-2 rounded-xl bg-emnel-gold px-6 font-bold text-heading transition hover:brightness-105" href={`/plan-my-trip?experience=${slug}`}>
-          <Sparkles size={18} /> Plan a {name} trip
+        <a class="inline-flex h-12 items-center gap-2 rounded-xl bg-emnel-gold px-6 font-bold text-heading transition hover:brightness-105" href={$lh(`/plan-my-trip?experience=${slug}`)}>
+          <Sparkles size={18} /> {$t('experience_page.plan_trip', { name })}
         </a>
-        <a class="inline-flex h-12 items-center gap-2 rounded-xl border border-white/30 px-6 font-semibold text-white transition hover:bg-surface/10" href={`/tours?experience=${slug}`}>
-          See {name} tours <ArrowRight size={18} />
+        <a class="inline-flex h-12 items-center gap-2 rounded-xl border border-white/30 px-6 font-semibold text-white transition hover:bg-surface/10" href={$lh(`/tours?experience=${slug}`)}>
+          {$t('experience_page.see_tours', { name })} <ArrowRight size={18} />
         </a>
       </div>
     </div>
@@ -103,14 +104,14 @@
     {#if info}
       <div class="grid gap-6 md:grid-cols-[1fr_1fr]">
         <div class="rounded-2xl border border-ink/10 bg-surface p-6 shadow-soft">
-          <p class="eyebrow text-clay">Who it's for</p>
+          <p class="eyebrow text-clay">{$t('experience_page.who_its_for')}</p>
           <p class="mt-2 text-base leading-[1.75] text-ink/75">{info.whoItsFor}</p>
           {#if info.fitness}
-            <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-sand/60 px-3 py-1.5 text-sm font-semibold text-heading">Fitness: {info.fitness}</p>
+            <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-sand/60 px-3 py-1.5 text-sm font-semibold text-heading">{$t('experience_page.fitness', { value: info.fitness })}</p>
           {/if}
         </div>
         <div class="rounded-2xl border border-ink/10 bg-surface p-6 shadow-soft">
-          <p class="eyebrow text-clay">Highlights</p>
+          <p class="eyebrow text-clay">{$t('experience_page.highlights')}</p>
           <div class="mt-3 grid gap-2.5">
             {#each info.highlights as h}
               <span class="inline-flex items-center gap-2 text-sm font-medium text-ink/75">
@@ -125,9 +126,9 @@
     {#if tours.length}
       <div class="mt-12">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <h2 class="type-h2 text-heading">{name} trips</h2>
-          <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading" href={`/tours?experience=${slug}`}>
-            See all <ArrowRight size={16} />
+          <h2 class="type-h2 text-heading">{$t('experience_page.name_trips', { name })}</h2>
+          <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading" href={$lh(`/tours?experience=${slug}`)}>
+            {$t('experience_page.see_all')} <ArrowRight size={16} />
           </a>
         </div>
         <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,8 +142,8 @@
     {#if faqs.length}
       <div id="faqs" class="mt-12 grid scroll-mt-28 gap-6 md:grid-cols-[0.7fr_1.3fr] md:gap-10">
         <div>
-          <p class="eyebrow text-clay">Good to know</p>
-          <h2 class="type-h2 mt-2 text-heading">{name}: your questions, answered</h2>
+          <p class="eyebrow text-clay">{$t('common.good_to_know')}</p>
+          <h2 class="type-h2 mt-2 text-heading">{$t('experience_page.questions_answered', { name })}</h2>
         </div>
         <FAQAccordion {faqs} />
       </div>
@@ -150,7 +151,7 @@
   </section>
 {:else}
   <section class="container-shell py-20 text-center">
-    <h1 class="type-h1 text-heading">Experience not found</h1>
-    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href={allExperiences}>All experiences <ArrowRight size={16} /></a>
+    <h1 class="type-h1 text-heading">{$t('experience_page.not_found')}</h1>
+    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-heading" href={$lh(allExperiences)}>{$t('nav.all_experiences')} <ArrowRight size={16} /></a>
   </section>
 {/if}

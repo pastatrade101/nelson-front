@@ -1,14 +1,18 @@
 /**
  * Tanzania safari flights (Nelson's brief, 21 Nov 2026): the shapes the
  * flights API sends and the wording rules the hub and route pages share.
- * No value imports, so the Node tests can load this file directly.
+ * Visible text comes from $lib/i18n/ui (`lang` is passed by load functions).
  *
  * Fares arrive already worked out as the public "from" fare (net fares never
  * leave the API). Times are 24-hour East Africa Time, stated once per page.
  */
 
+import { get } from 'svelte/store';
+import { DEFAULT_LOCALE, LOCALE_TAGS, isKnownLocale, type KnownLocale } from '$lib/i18n/locale';
+import { formatterFor, locale, tr, translateIn, type Params } from '$lib/i18n/ui';
+
 export const FLIGHTS_PATH = '/tanzania-safari-flights';
-/** What every route ends with (the brief's tone guardrails). */
+/** English forms of the two lines below; pages show them with $t('flights.promise') and $t('flights.timezone_note'). */
 export const FLIGHT_PROMISE = 'Our team times the flights around your game drives, and our guide meets you on the airstrip.';
 export const TIMEZONE_NOTE = 'All times are local, East Africa Time (EAT, UTC+3).';
 
@@ -141,148 +145,156 @@ export type FlightAccessAirstrip = {
 
 export const routePath = (slug: string) => `${FLIGHTS_PATH}/${slug}`;
 
+/** Text in `lang` (a load function passes it); without it, in the language of the page being rendered. */
+const say = (lang: string | undefined, key: string, params?: Params): string => (lang ? translateIn(lang, key, params) : tr(key, params));
+const langOf = (lang?: string): string => lang ?? get(locale);
+
 /** The brief's route title rule. */
-export const routeTitle = (name: string) => `${name} Flight: Time, Schedule & Fare`;
+export const routeTitle = (name: string, lang?: string) => say(lang, 'flights.route_title', { name });
 
 /** "Kogatende (KOT)": airstrips are named with their code. */
 export const airstripLabel = (a: { name: string; code?: string | null } | null | undefined) =>
   a ? (a.code ? `${a.name} (${a.code})` : a.name) : '';
 
 /** "1 hr 05", "1 hr", "45 min". */
-export const flightTime = (minutes: number | null | undefined): string => {
+export const flightTime = (minutes: number | null | undefined, lang?: string): string => {
   if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return '';
   const hours = Math.floor(minutes / 60);
   const rest = Math.round(minutes % 60);
-  if (!hours) return `${rest} min`;
-  return rest ? `${hours} hr ${String(rest).padStart(2, '0')}` : `${hours} hr`;
+  if (!hours) return say(lang, 'flights.time_min', { n: rest });
+  return rest ? say(lang, 'flights.time_hr_min', { h: hours, m: String(rest).padStart(2, '0') }) : say(lang, 'flights.time_hr', { h: hours });
 };
 
 /** "about 1 hour", "about 1 hour 10 minutes", "about 45 minutes" for sentences. */
-export const flightTimeWords = (minutes: number | null | undefined): string => {
+export const flightTimeWords = (minutes: number | null | undefined, lang?: string): string => {
   if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return '';
   const hours = Math.floor(minutes / 60);
   const rest = Math.round(minutes % 60);
-  const h = hours ? `${hours} hour${hours === 1 ? '' : 's'}` : '';
-  const m = rest ? `${rest} minute${rest === 1 ? '' : 's'}` : '';
-  return `about ${[h, m].filter(Boolean).join(' ')}`;
+  const h = hours ? say(lang, 'flights.hours', { count: hours }) : '';
+  const m = rest ? say(lang, 'flights.minutes', { count: rest }) : '';
+  return say(lang, 'flights.about', { time: [h, m].filter(Boolean).join(' ') });
 };
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** "Mon", "Tue" … (1 = Monday) in the page's language. */
+const dayName = (day: number, lang?: string): string =>
+  new Intl.DateTimeFormat(LOCALE_TAGS[isKnownLocale(langOf(lang)) ? (langOf(lang) as KnownLocale) : DEFAULT_LOCALE], { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, day)));
 
 /** "Daily", "Mon–Fri", "Mon, Wed, Fri". */
-export const daysLabel = (days: number[] = []): string => {
+export const daysLabel = (days: number[] = [], lang?: string): string => {
   const list = [...new Set(days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
-  if (list.length === 7) return 'Daily';
+  if (list.length === 7) return say(lang, 'flights.daily');
   if (!list.length) return '';
   const run = list.length >= 3 && list.every((d, i) => i === 0 || d === list[i - 1] + 1);
-  if (run) return `${DAY_NAMES[list[0] - 1]}–${DAY_NAMES[list[list.length - 1] - 1]}`;
-  return list.map((d) => DAY_NAMES[d - 1]).join(', ');
+  if (run) return `${dayName(list[0], lang)}–${dayName(list[list.length - 1], lang)}`;
+  return list.map((d) => dayName(d, lang)).join(', ');
 };
 
 /** "3 a day", "5 a week" or "" (the "Departures a day" column). */
-export const frequencyLabel = (r: Pick<FlightRouteSummary, 'departures_per_day' | 'departures_per_week'>): string =>
-  r.departures_per_day ? `${r.departures_per_day} a day` : r.departures_per_week ? `${r.departures_per_week} a week` : '';
+export const frequencyLabel = (r: Pick<FlightRouteSummary, 'departures_per_day' | 'departures_per_week'>, lang?: string): string =>
+  r.departures_per_day ? say(lang, 'flights.per_day', { count: r.departures_per_day }) : r.departures_per_week ? say(lang, 'flights.per_week', { count: r.departures_per_week }) : '';
 
 /** "Direct", "Via Seronera" or "". */
-export const routingLabel = (r: Pick<FlightRouteSummary, 'routing' | 'via'>): string =>
-  r.routing === 'direct' ? 'Direct' : r.routing === 'via' ? (r.via.length ? `Via ${r.via.map((a) => a.name).join(', ')}` : 'Via') : '';
+export const routingLabel = (r: Pick<FlightRouteSummary, 'routing' | 'via'>, lang?: string): string =>
+  r.routing === 'direct' ? say(lang, 'flight_route_page.direct') : r.routing === 'via' ? (r.via.length ? say(lang, 'flights.via', { places: r.via.map((a) => a.name).join(', ') }) : say(lang, 'flights.via_bare')) : '';
 
-const money = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const money = (n: number, lang?: string) => formatterFor(langOf(lang)).number(n, { maximumFractionDigits: 0 });
 
 /** "US$ 115" or "On request" (table cells). */
-export const fareShort = (fare: number | null | undefined): string => (fare == null ? 'On request' : `US$ ${money(fare)}`);
+export const fareShort = (fare: number | null | undefined, lang?: string): string => (fare == null ? say(lang, 'common.on_request') : `US$ ${money(fare, lang)}`);
 
 /** The settings' price label with the fare in, or "Fare on request". */
-export const fareLine = (label: string, fare: number | null | undefined): string =>
-  fare == null ? 'Fare on request. Included in your Emnel quote.' : label.replace('{fare}', money(fare));
+export const fareLine = (label: string, fare: number | null | undefined, lang?: string): string =>
+  fare == null ? say(lang, 'flights.fare_on_request') : label.replace('{fare}', money(fare, lang));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthShort = (index: number, lang?: string): string => (langOf(lang) === 'en' ? MONTHS[index] : formatterFor(langOf(lang)).month(index, 'short'));
 const parts = (iso: string | null | undefined) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
 };
 
 /** "Mar 2027". */
-export const monthYear = (iso: string | null | undefined): string => {
+export const monthYear = (iso: string | null | undefined, lang?: string): string => {
   const p = parts(iso);
-  return p ? `${MONTHS[p.m - 1]} ${p.y}` : '';
+  return p ? `${monthShort(p.m - 1, lang)} ${p.y}` : '';
 };
 
 /** "1 Dec 2026". */
-export const dayMonthYear = (iso: string | null | undefined): string => {
+export const dayMonthYear = (iso: string | null | undefined, lang?: string): string => {
   const p = parts(iso);
-  return p ? `${p.d} ${MONTHS[p.m - 1]} ${p.y}` : '';
+  return p ? `${p.d} ${monthShort(p.m - 1, lang)} ${p.y}` : '';
 };
 
 /** "Mar 2027 – May 2028". */
-export const validityText = (from: string | null | undefined, to: string | null | undefined): string =>
-  from && to ? `${monthYear(from)} – ${monthYear(to)}` : '';
+export const validityText = (from: string | null | undefined, to: string | null | undefined, lang?: string): string =>
+  from && to ? `${monthYear(from, lang)} – ${monthYear(to, lang)}` : '';
 
 /** The 40-word answer at the top of a route page, from the data. */
-export const routeAnswer = (route: FlightRoute | FlightRouteSummary, priceLabel: string): string => {
+export const routeAnswer = (route: FlightRoute | FlightRouteSummary, priceLabel: string, lang?: string): string => {
+  const places = (list: AirstripRef[]) => list.map(airstripLabel).join(` ${say(lang, 'flights.and')} `);
   const how =
     route.routing === 'via' && route.via.length
-      ? `with a stop at ${route.via.map(airstripLabel).join(' and ')}`
+      ? say(lang, 'flights.stop_at', { places: places(route.via) })
       : route.routing === 'direct'
-        ? 'direct'
+        ? say(lang, 'flights.direct_lc')
         : '';
   const often = route.departures_per_day
-    ? `runs ${route.departures_per_day === 1 ? 'once' : `${route.departures_per_day} times`} a day`
+    ? say(lang, 'flights.runs_day', { count: route.departures_per_day })
     : route.departures_per_week
-      ? `runs ${route.departures_per_week === 1 ? 'once' : `${route.departures_per_week} times`} a week`
+      ? say(lang, 'flights.runs_week', { count: route.departures_per_week })
       : '';
-  const time = flightTimeWords(route.flight_minutes);
+  const time = flightTimeWords(route.flight_minutes, lang);
   // "takes about 1 hour and runs 3 times a day direct"
   const clauses = [
-    time ? `takes ${time}` : '',
-    often ? `${often}${how ? ` ${how}` : ''}` : how ? `flies ${how}` : ''
+    time ? say(lang, 'flights.takes', { time }) : '',
+    often ? `${often}${how ? ` ${how}` : ''}` : how ? say(lang, 'flights.flies', { how }) : ''
   ].filter(Boolean);
-  const first = `The ${route.name} flight${clauses.length ? ` ${clauses.join(' and ')}` : ''}`;
-  const fare = route.from_fare_usd == null ? 'Fares are on request and included in your Emnel quote.' : fareLine(priceLabel, route.from_fare_usd);
-  return `${first}. ${fare}`;
+  const first = clauses.length
+    ? say(lang, 'flights.answer_clauses', { name: route.name, clauses: clauses.join(` ${say(lang, 'flights.and')} `) })
+    : say(lang, 'flights.answer_plain', { name: route.name });
+  const fare = route.from_fare_usd == null ? say(lang, 'flights.fares_on_request') : fareLine(priceLabel, route.from_fare_usd, lang);
+  return `${first} ${fare}`;
 };
 
 /**
  * The route FAQ when the editor has not written one: three to five answers
  * built only from the route's own data, each answering in its first sentence.
  */
-export const defaultRouteFaqs = (route: FlightRoute, arrival: FlightAirstrip | null, priceLabel: string): FlightFaq[] => {
+export const defaultRouteFaqs = (route: FlightRoute, arrival: FlightAirstrip | null, priceLabel: string, lang?: string): FlightFaq[] => {
   const from = route.from?.name ?? '';
   const to = route.to?.name ?? '';
   const out: FlightFaq[] = [];
-  const time = flightTimeWords(route.flight_minutes);
+  const time = flightTimeWords(route.flight_minutes, lang);
+  const and = ` ${say(lang, 'flights.and')} `;
   if (time) {
-    const stop = route.routing === 'via' && route.via.length ? `, with a stop at ${route.via.map(airstripLabel).join(' and ')}` : route.routing === 'direct' ? ', direct' : '';
-    out.push({ question: `How long is the flight from ${from} to ${to}?`, answer: `The flight from ${from} to ${to} takes ${time}${stop}.` });
+    const stop = route.routing === 'via' && route.via.length ? say(lang, 'flights.faq_stop_suffix', { places: route.via.map(airstripLabel).join(and) }) : route.routing === 'direct' ? say(lang, 'flights.faq_direct_suffix') : '';
+    out.push({ question: say(lang, 'flights.faq_time_q', { from, to }), answer: say(lang, 'flights.faq_time_a', { from, to, time, stop }) });
   }
   if (route.departures.length) {
-    const times = route.departures.map((d) => `${d.departs} (${daysLabel(d.days).toLowerCase()})`).join(', ');
+    const times = route.departures.map((d) => `${d.departs} (${daysLabel(d.days, lang).toLowerCase()})`).join(', ');
     const often = route.departures_per_day
-      ? `There ${route.departures_per_day === 1 ? 'is 1 flight' : `are ${route.departures_per_day} flights`} a day`
-      : `There ${route.departures_per_week === 1 ? 'is 1 flight' : `are ${route.departures_per_week} flights`} a week`;
+      ? say(lang, 'flights.faq_often_day', { count: route.departures_per_day })
+      : say(lang, 'flights.faq_often_week', { count: route.departures_per_week });
     out.push({
-      question: `How many flights a day are there from ${from} to ${to}?`,
-      answer: `${often} from ${from} to ${to}. Departures: ${times}. ${TIMEZONE_NOTE}`
+      question: say(lang, 'flights.faq_count_q', { from, to }),
+      answer: say(lang, 'flights.faq_count_a', { often, from, to, times, note: say(lang, 'flights.timezone_note') })
     });
   }
   out.push({
-    question: `How much is the flight from ${from} to ${to}?`,
-    answer:
-      route.from_fare_usd == null
-        ? `The fare from ${from} to ${to} is on request. We include the flight in your safari quote.`
-        : `${fareLine(priceLabel, route.from_fare_usd)}`
+    question: say(lang, 'flights.faq_fare_q', { from, to }),
+    answer: route.from_fare_usd == null ? say(lang, 'flights.faq_fare_request', { from, to }) : `${fareLine(priceLabel, route.from_fare_usd, lang)}`
   });
   if (arrival?.area_served) {
     out.push({
-      question: `Which airstrip do you land at in ${to}?`,
-      answer: `You land at ${airstripLabel(arrival)}, which serves ${arrival.area_served}.${arrival.drive_time ? ` Camps are ${arrival.drive_time} away by road.` : ''}`
+      question: say(lang, 'flights.faq_land_q', { to }),
+      answer: `${say(lang, 'flights.faq_land_a', { airstrip: airstripLabel(arrival), area: arrival.area_served })}${arrival.drive_time ? ` ${say(lang, 'flights.faq_camps_away', { drive: arrival.drive_time })}` : ''}`
     });
   }
-  const valid = validityText(route.valid_from, route.valid_to);
+  const valid = validityText(route.valid_from, route.valid_to, lang);
   if (valid) {
     out.push({
-      question: `When is this ${from} to ${to} schedule valid?`,
-      answer: `This schedule runs from ${valid}. Times and fares may change; we confirm both when we quote.`
+      question: say(lang, 'flights.faq_valid_q', { from, to }),
+      answer: say(lang, 'flights.faq_valid_a', { valid })
     });
   }
   return out.slice(0, 5);

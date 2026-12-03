@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lh } from '$lib/i18n/ui';
   /**
    * Cards for the places in a hub or region: photograph, name and the short
    * description (plain text, at most 160 characters), each linking to its page.
@@ -15,7 +16,7 @@
   {#each items as item (item.id)}
     {@const photo = thumbUrl(item, 'main_image_url', 'image_url')}
     <li class="min-w-0">
-      <a class="group block" href={destinationPath(item)}>
+      <a class="group block" href={$lh(destinationPath(item))}>
         <div class="aspect-[4/3] overflow-hidden bg-linen">
           {#if photo}<img src={photo} alt={item.name} loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />{/if}
         </div>

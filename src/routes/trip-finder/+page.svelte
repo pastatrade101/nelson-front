@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, lh } from '$lib/i18n/ui';
   import { onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, Check, MessageCircle, Sparkles } from '@lucide/svelte';
   import { api } from '$lib/api/client';
@@ -8,72 +9,66 @@
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import { origUrl, thumbUrl } from '$lib/img';
   import type { Tour } from '$lib/types';
+  import { fmt } from '$lib/i18n/ui';
 
   type Opt = { value: string; label: string; hint?: string };
   type Question = { key: string; title: string; subtitle?: string; options: Opt[] };
 
-  const questions: Question[] = [
+  const budgetBands: Record<string, string> = { '1500': 'Under $1,500', '3000': '$1,500 – $3,000', '5000': '$3,000 – $5,000', '99999': '$5,000+' };
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  let questions: Question[] = [];
+  $: questions = [
     {
       key: 'persona',
-      title: "Who's travelling?",
-      subtitle: 'So we can shape the pace and style.',
+      title: $t('trip_finder.q_persona_title'),
+      subtitle: $t('trip_finder.q_persona_subtitle'),
       options: [
-        { value: 'family', label: 'Family' },
-        { value: 'couple', label: 'Couple' },
-        { value: 'group', label: 'Group of friends' },
-        { value: 'solo', label: 'Solo' }
+        { value: 'family', label: $t('trip_finder.persona_family') },
+        { value: 'couple', label: $t('trip_finder.persona_couple') },
+        { value: 'group', label: $t('trip_finder.persona_group') },
+        { value: 'solo', label: $t('trip_finder.persona_solo') }
       ]
     },
     {
       key: 'experience',
-      title: 'What kind of trip excites you?',
+      title: $t('trip_finder.q_experience_title'),
       options: [
-        { value: 'safari', label: 'Safari' },
-        { value: 'kilimanjaro', label: 'Kilimanjaro' },
-        { value: 'beach', label: 'Beach / Zanzibar' },
-        { value: 'cultural', label: 'Cultural' },
-        { value: '', label: 'Not sure yet' }
+        { value: 'safari', label: $t('trip_finder.exp_safari') },
+        { value: 'kilimanjaro', label: $t('trip_finder.exp_kilimanjaro') },
+        { value: 'beach', label: $t('trip_finder.exp_beach') },
+        { value: 'cultural', label: $t('trip_finder.exp_cultural') },
+        { value: '', label: $t('trip_finder.exp_not_sure') }
       ]
     },
     {
       key: 'when',
-      title: 'Roughly when?',
+      title: $t('trip_finder.q_when_title'),
       options: [
-        { value: 'Flexible', label: "I'm flexible" },
-        { value: 'January', label: 'Jan' },
-        { value: 'February', label: 'Feb' },
-        { value: 'March', label: 'Mar' },
-        { value: 'April', label: 'Apr' },
-        { value: 'May', label: 'May' },
-        { value: 'June', label: 'Jun' },
-        { value: 'July', label: 'Jul' },
-        { value: 'August', label: 'Aug' },
-        { value: 'September', label: 'Sep' },
-        { value: 'October', label: 'Oct' },
-        { value: 'November', label: 'Nov' },
-        { value: 'December', label: 'Dec' }
+        { value: 'Flexible', label: $t('trip_finder.when_flexible') },
+        ...monthNames.map((value, i) => ({ value, label: $fmt.month(i, 'short') }))
       ]
     },
     {
       key: 'length',
-      title: 'How long do you have?',
+      title: $t('trip_finder.q_length_title'),
       options: [
-        { value: 'short', label: 'Short', hint: '1–4 days' },
-        { value: 'medium', label: 'About a week', hint: '5–8 days' },
-        { value: 'long', label: 'Longer', hint: '9+ days' },
-        { value: '', label: 'Any length' }
+        { value: 'short', label: $t('trip_finder.length_short'), hint: $t('trip_finder.length_short_hint') },
+        { value: 'medium', label: $t('trip_finder.length_medium'), hint: $t('trip_finder.length_medium_hint') },
+        { value: 'long', label: $t('trip_finder.length_long'), hint: $t('trip_finder.length_long_hint') },
+        { value: '', label: $t('trip_finder.length_any') }
       ]
     },
     {
       key: 'budget',
-      title: 'Budget per person?',
-      subtitle: 'Roughly — we can refine it together.',
+      title: $t('trip_finder.q_budget_title'),
+      subtitle: $t('trip_finder.q_budget_subtitle'),
       options: [
-        { value: '1500', label: 'Under $1,500' },
+        { value: '1500', label: $t('trip_finder.budget_under', { amount: '$1,500' }) },
         { value: '3000', label: '$1,500 – $3,000' },
         { value: '5000', label: '$3,000 – $5,000' },
         { value: '99999', label: '$5,000+' },
-        { value: '', label: "I'm not sure" }
+        { value: '', label: $t('trip_finder.budget_not_sure') }
       ]
     }
   ];
@@ -139,19 +134,20 @@
     return s;
   };
 
-  const why = (t: Tour) => {
+  const why = (tr: Tour) => {
     const r: string[] = [];
-    if (expMatches(catName(t), answers.experience)) {
+    if (expMatches(catName(tr), answers.experience)) {
       const label = questions[1].options.find((o) => o.value === answers.experience)?.label.toLowerCase();
-      if (label) r.push(`a ${label} trip`);
+      if (label) r.push($t('trip_finder.why_kind', { kind: label }));
     }
-    if (lengthMatches(t.duration_days ?? 0, answers.length)) r.push(`${t.duration_days} days`);
+    if (lengthMatches(tr.duration_days ?? 0, answers.length)) r.push($t('common.days', { count: tr.duration_days ?? 0 }));
     const cap = Number(answers.budget || 0);
-    if (cap && t.price_from && t.price_from <= cap) r.push('within your budget');
-    return r.length ? `Matches ${r.join(' · ')}.` : 'A trusted Tanzania starting point.';
+    if (cap && tr.price_from && tr.price_from <= cap) r.push($t('trip_finder.why_budget'));
+    return r.length ? $t('trip_finder.why_matches', { reasons: r.join(' · ') }) : $t('trip_finder.why_fallback');
   };
 
   $: recommendations = (() => {
+    void $t;
     if (!isResults) return [] as Array<{ tour: Tour; reason: string }>;
     const scored = tours.map((t) => ({ tour: t, s: score(t) }));
     scored.sort((a, b) => b.s - a.s);
@@ -170,21 +166,21 @@
     const p = new URLSearchParams({ from: 'trip-finder' });
     for (const [key, value] of Object.entries(selection)) if (value) p.set(key, value);
     // Finder budgets are bands, not exact dollar amounts.
-    const budgetLabel = questions.find((q) => q.key === 'budget')?.options.find((o) => o.value === answers.budget)?.label;
+    const budgetLabel = budgetBands[answers.budget];
     p.delete('budget');
     if (budgetLabel) p.set('budget_band', budgetLabel);
     if (slug) p.set('tour', slug);
-    return '/plan-my-trip?' + p.toString();
+    return $lh('/plan-my-trip?' + p.toString());
   };
   $: specialistHref = plannerQuery('', answers);
   $: allToursHref = experienceCategorySlug[answers.experience]
-    ? `/tours?category=${experienceCategorySlug[answers.experience]}`
-    : '/tours';
+    ? $lh(`/tours?category=${experienceCategorySlug[answers.experience]}`)
+    : $lh('/tours');
 
   const planHref = (slug: string) =>
-    `/plan-my-trip?tour=${slug}${answers.persona ? `&persona=${answers.persona}` : ''}`;
-  const fmtPrice = (t: Tour, cur: CurrencyStoreState) =>
-    t.price_from ? formatUsd(t.price_from, cur) : 'On request';
+    $lh(`/plan-my-trip?tour=${slug}${answers.persona ? `&persona=${answers.persona}` : ''}`);
+  const fmtPrice = (tr: Tour, cur: CurrencyStoreState) =>
+    tr.price_from ? formatUsd(tr.price_from, cur) : $t('common.on_request');
 </script>
 
 
@@ -192,14 +188,14 @@
   <div class="container-shell flex min-h-[70vh] flex-col items-center py-12 md:py-16">
     <div class="w-full max-w-2xl">
       <div class="text-center">
-        <p class="font-serif text-xl italic text-clay">Trip Finder</p>
+        <p class="font-serif text-xl italic text-clay">{$t('trip_finder.eyebrow')}</p>
         {#key isResults}
           <h1 class="type-h1 mx-auto mt-4 max-w-xl text-heading" use:revealHeading>
-            {isResults ? 'Your best-fit trips' : 'Find the right trip in a minute'}
+            {isResults ? $t('trip_finder.title_results') : $t('trip_finder.title')}
           </h1>
         {/key}
         {#if !isResults}
-          <p class="type-lead mx-auto mt-3 max-w-md text-ink/70">A few quick questions and we'll recommend trips that actually fit you.</p>
+          <p class="type-lead mx-auto mt-3 max-w-md text-ink/70">{$t('trip_finder.lead')}</p>
         {/if}
       </div>
 
@@ -207,7 +203,7 @@
         <!-- progress -->
         <div class="mt-8 flex items-center gap-3">
           {#if step > 0}
-            <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/15 bg-surface text-ink/70 transition hover:bg-surface" aria-label="Back" on:click={back}>
+            <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/15 bg-surface text-ink/70 transition hover:bg-surface" aria-label={$t('cta.back')} on:click={back}>
               <ArrowLeft size={16} />
             </button>
           {/if}
@@ -244,17 +240,17 @@
         </div>
 
         <p class="mt-6 text-center text-sm text-ink/70">
-          Prefer to skip ahead?
-          <a class="font-semibold text-forest hover:text-heading" href="/plan-my-trip">Talk to a specialist</a>
+          {$t('trip_finder.skip_ahead')}
+          <a class="font-semibold text-forest hover:text-heading" href={$lh('/plan-my-trip')}>{$t('cta.talk_to_specialist')}</a>
           ·
-          <a class="font-semibold text-forest hover:text-heading" href="/tours">See all tours</a>
+          <a class="font-semibold text-forest hover:text-heading" href={$lh('/tours')}>{$t('trip_finder.see_all_tours')}</a>
         </p>
       {:else if loading}
-        <div class="mt-10"><LoadingState message="Finding your best-fit trips…" /></div>
+        <div class="mt-10"><LoadingState message={$t('trip_finder.finding')} /></div>
       {:else}
         <!-- results -->
         <div class="mt-8 grid gap-4">
-          <h2 class="type-h2 sr-only">Recommended trips</h2>
+          <h2 class="type-h2 sr-only">{$t('trip_finder.recommended_trips')}</h2>
           {#if recommendations.length}
             {#each recommendations as rec (rec.tour.id)}
               <article class="flex flex-col overflow-hidden rounded-none border border-ink/10 bg-surface shadow-[0_14px_40px_rgba(28,26,22,0.07)] sm:flex-row">
@@ -266,8 +262,8 @@
                 <div class="flex flex-1 flex-col p-5">
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
                     {#if destName(rec.tour)}<span class="text-clay">{destName(rec.tour)}</span>{/if}
-                    {#if rec.tour.duration_days}<span class="text-ink/70">{rec.tour.duration_days} days</span>{/if}
-                    <span class="text-ink/70">from <span class="text-heading">{fmtPrice(rec.tour, $currency)}</span></span>
+                    {#if rec.tour.duration_days}<span class="text-ink/70">{$t('common.days', { count: rec.tour.duration_days })}</span>{/if}
+                    <span class="text-ink/70">{$t('shortlist_page.from_lower')} <span class="text-heading">{fmtPrice(rec.tour, $currency)}</span></span>
                   </div>
                   <h3 class="type-card mt-1 text-heading">{rec.tour.title}</h3>
                   <p class="mt-1.5 inline-flex items-start gap-1.5 text-sm font-medium text-forest">
@@ -275,10 +271,10 @@
                   </p>
                   <div class="mt-4 flex flex-wrap gap-2.5">
                     <a class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emnel-gold px-4 text-sm font-bold text-heading transition hover:brightness-105" href={planHref(rec.tour.slug)}>
-                      <Sparkles size={15} /> Plan This Trip
+                      <Sparkles size={15} /> {$t('shortlist_page.plan_this_trip')}
                     </a>
-                    <a class="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-ink/15 bg-surface px-4 text-sm font-semibold text-ink/70 transition hover:bg-sand/60" href={`/tours/${rec.tour.slug}`}>
-                      View Trip
+                    <a class="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-ink/15 bg-surface px-4 text-sm font-semibold text-ink/70 transition hover:bg-sand/60" href={$lh(`/tours/${rec.tour.slug}`)}>
+                      {$t('trip_finder.view_trip')}
                     </a>
                   </div>
                 </div>
@@ -286,8 +282,8 @@
             {/each}
           {:else}
             <div class="rounded-none border border-dashed border-ink/15 bg-surface p-8 text-center">
-              <p class="font-semibold text-heading">We couldn't auto-match a trip — but we can still help.</p>
-              <p class="mt-1 text-sm text-ink/70">Tell a specialist what you have in mind and we'll plan it around you.</p>
+              <p class="font-semibold text-heading">{$t('trip_finder.no_match_title')}</p>
+              <p class="mt-1 text-sm text-ink/70">{$t('trip_finder.no_match_lead')}</p>
             </div>
           {/if}
         </div>
@@ -295,15 +291,15 @@
         <!-- escape hatches -->
         <div class="mt-6 grid gap-3 sm:grid-cols-2">
           <a class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-deep-green px-5 font-bold text-white shadow-sm transition hover:bg-forest" href={specialistHref}>
-            <MessageCircle size={18} /> Talk to a specialist
+            <MessageCircle size={18} /> {$t('cta.talk_to_specialist')}
           </a>
           <a class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-ink/15 bg-surface px-5 font-semibold text-ink transition hover:bg-sand/60" href={allToursHref}>
-            See all tours <ArrowRight size={16} />
+            {$t('trip_finder.see_all_tours')} <ArrowRight size={16} />
           </a>
         </div>
         <div class="mt-5 text-center">
           <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading" on:click={restart}>
-            <Check size={15} /> Start over
+            <Check size={15} /> {$t('trip_finder.start_over')}
           </button>
         </div>
       {/if}

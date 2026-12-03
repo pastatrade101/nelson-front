@@ -11,6 +11,7 @@
  * Kept free of `$lib` value imports so node tests can import it directly.
  */
 import type { GuideBlock } from './types';
+import { tr } from '$lib/i18n/ui';
 
 type Block = GuideBlock;
 export type PartBlock = Extract<GuideBlock, { type: 'part' }>;
@@ -73,7 +74,7 @@ export const toChapters = (blocks: Block[] = []): Chapter[] => {
     if (block.type === 'faq' && cleanCell(block.title)) {
       const title = cleanCell(block.title);
       // Some FAQ blocks are titled with just the place ("The Serengeti National Park").
-      const heading = /faq|question/i.test(title) ? title : `Questions about ${title.replace(/^The\s/, 'the ')}`;
+      const heading = /faq|question/i.test(title) ? title : tr('destinations_page.faq_title_named', { name: title.replace(/^The\s/, 'the ') });
       current = open({ type: 'part', title: heading }, `faq-${slugify(title)}`);
       run = { kind: 'run', main: [{ ...block, title: '' }], notes: [] };
       current.segments.push(run);

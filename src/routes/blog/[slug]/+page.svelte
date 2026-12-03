@@ -17,6 +17,7 @@
   import { SITE_URL } from '$lib/config/env';
   import type { BlogPost, Destination } from '$lib/types';
   import type { PageData } from './$types';
+  import { t, lh } from '$lib/i18n/ui';
 
   export let data: PageData;
 
@@ -89,23 +90,23 @@
 </script>
 <article class="container-shell py-14">
   {#if loading}
-    <LoadingState message="Loading article..." />
+    <LoadingState message={$t('blog_post.loading')} />
   {:else if !post}
     <!-- The page still needs its one h1 when the article is unavailable. -->
-    <h1 class="type-h1 sr-only">Article not available</h1>
-    <ErrorState message="This article is not available. Please refresh in a moment or browse our other stories." />
+    <h1 class="type-h1 sr-only">{$t('blog_post.unavailable_title')}</h1>
+    <ErrorState message={$t('blog_post.unavailable_message')} />
   {:else}
     <!-- The trail as the page shows it: Blog / article. -->
     <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${post.slug}` }])} />
     <JsonLd data={blogPostingLd(origin, post)} />
     <nav class="mb-6 flex items-center gap-2 text-sm">
-      <a class="font-medium text-ink/70 transition hover:text-forest" href="/blog">Blog</a>
+      <a class="font-medium text-ink/70 transition hover:text-forest" href={$lh('/blog')}>{$t('blog_post.crumb_blog')}</a>
       <span class="text-ink/30">/</span>
       <span class="max-w-[60vw] truncate font-medium text-ink/80">{post.title}</span>
     </nav>
 
     <div class="max-w-3xl">
-      <p class="font-serif text-lg italic text-clay">{post.author_name ?? 'Tour Team'}</p>
+      <p class="font-serif text-lg italic text-clay">{post.author_name ?? $t('blog_post.default_author')}</p>
       <h1 class="type-h1 mt-3 text-ink">{post.title}</h1>
       <p class="type-lead mt-4 text-ink/70">{post.excerpt}</p>
     </div>
@@ -130,9 +131,9 @@
   <!-- guide → primary action (SRS v2.0 §4.8: every guide ends with Plan My Safari) -->
   <section class="container-shell pb-4 pt-2 md:pb-8">
     <div class="flex flex-col items-start justify-between gap-4 rounded-2xl border border-emnel-gold/30 bg-savanna/20 p-5 sm:flex-row sm:items-center md:p-6">
-      <p class="text-base font-semibold text-heading">Ready to turn this into a real trip?</p>
-      <a class="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-deep-green px-6 font-bold text-white transition hover:bg-forest" href="/plan-my-trip">
-        Plan My Safari <ArrowRight size={16} />
+      <p class="text-base font-semibold text-heading">{$t('blog_post.cta_lead')}</p>
+      <a class="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-deep-green px-6 font-bold text-white transition hover:bg-forest" href={$lh('/plan-my-trip')}>
+        {$t('cta.plan_my_safari')} <ArrowRight size={16} />
       </a>
     </div>
   </section>
@@ -143,15 +144,15 @@
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <SectionHeader
-            eyebrow="Keep reading"
-            title="More from the journal"
-            description="Travel inspiration, tips and stories from the field."
+            eyebrow={$t('blog_post.more_eyebrow')}
+            title={$t('blog_post.more_title')}
+            description={$t('blog_post.more_description')}
           />
           <a
             class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading"
-            href="/blog"
+            href={$lh('/blog')}
           >
-            All articles <ArrowRight size={16} />
+            {$t('blog_post.all_articles')} <ArrowRight size={16} />
           </a>
         </div>
         <div class="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 18, stagger: 0.07 }}>
@@ -169,15 +170,15 @@
       <div class="container-shell">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <SectionHeader
-            eyebrow="Plan your trip"
-            title="Explore destinations"
-            description="Turn inspiration into a real itinerary across Tanzania."
+            eyebrow={$t('blog_post.dest_eyebrow')}
+            title={$t('blog_post.dest_title')}
+            description={$t('blog_post.dest_description')}
           />
           <a
             class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition hover:text-heading"
-            href="/destinations"
+            href={$lh('/destinations')}
           >
-            All destinations <ArrowRight size={16} />
+            {$t('blog_post.all_destinations')} <ArrowRight size={16} />
           </a>
         </div>
         <div class="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" use:staggeredCardReveal={{ y: 18, stagger: 0.07 }}>
