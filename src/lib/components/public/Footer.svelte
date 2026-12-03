@@ -27,6 +27,7 @@
   import { canonicalHref } from '$lib/redirects';
   import { branding } from '$lib/branding';
   import { cdnUrl } from '$lib/img';
+  import { page } from '$app/stores';
   import { publicSettings, settingText } from '$lib/settings';
   import { businessHours } from '$lib/businessHours';
   import SocialIcon from './SocialIcon.svelte';
@@ -43,7 +44,9 @@
     { key: 'tripadvisor_url', label: 'Tripadvisor', name: 'tripadvisor' }
   ];
 
-  $: s = $publicSettings;
+  // The layout's settings (read on the server) first, so contact details are in
+  // the first HTML; the store only fills in after the page starts in the browser.
+  $: s = { ...$publicSettings, ...(($page.data?.publicSettings as Record<string, unknown> | undefined) ?? {}) };
   $: siteName = settingText(s, 'site_name') || brand.name;
   $: tagline = $siteText(settingText(s, 'tagline') || brand.tagline);
   $: statement = $siteText(settingText(s, 'brand_statement') || brand.positioning);

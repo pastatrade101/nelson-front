@@ -295,7 +295,9 @@
   // No configured number → no WhatsApp link anywhere in the header: WhatsAppCta
   // renders nothing and the mega-menu hides its "Speak to a Safari Expert" link
   // when secondaryHref is empty. Never a placeholder number.
-  $: s = $publicSettings;
+  // The layout's settings (read on the server) first, so contact details are in
+  // the first HTML; the store only fills in after the page starts in the browser.
+  $: s = { ...$publicSettings, ...(($page.data?.publicSettings as Record<string, unknown> | undefined) ?? {}) };
   $: waNumber = settingText(s, 'whatsapp_number');
   $: waMessage = settingText(s, 'whatsapp_default_message') || 'Hello Emnel Adventures, I would like help planning a private Tanzania safari.';
   $: waDigits = waNumber.replace(/[^0-9]/g, '');
