@@ -13,7 +13,7 @@
   import { canonicalForPath, safeSiteOrigin } from '$lib/seo-policy';
   import { styleStructuredData } from '$lib/components/public/style/styleSeo';
   import type { Destination, Lodge, Tour, TravelStyle } from '$lib/types';
-  import { t, lh } from '$lib/i18n/ui';
+  import { t, lh, quoted } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -271,7 +271,7 @@
           <p class="eyebrow text-clay">{$t('travel_style_page.plan_around')}</p>
           <div class="mt-8 grid gap-8 md:grid-cols-3">
             {#each concerns as c, k (k)}
-              <blockquote class="border-l-2 border-emnel-gold/60 pl-5 font-serif text-[21px] font-light leading-[1.45] text-heading">“{c}”</blockquote>
+              <blockquote class="border-l-2 border-emnel-gold/60 pl-5 font-serif text-[21px] font-light leading-[1.45] text-heading">{$quoted(c)}</blockquote>
             {/each}
           </div>
         </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n/ui';
+  import { t, quoted } from '$lib/i18n/ui';
   import { MapPin, Star } from '@lucide/svelte';
   import { thumbUrl } from '$lib/img';
   import type { Testimonial } from '$lib/types';
@@ -50,7 +50,7 @@
   </div>
 
   <!-- quote -->
-  <blockquote class="flex-1 text-sm leading-6 text-ink/70">"{testimonial.message}"</blockquote>
+  <blockquote class="flex-1 text-sm leading-6 text-ink/70">{$quoted(testimonial.message)}</blockquote>
   {#if testimonial.translated_from}<p class="-mt-2 text-xs font-medium text-ink/50">{$t('guest_reviews.translated_from_english')}</p>{/if}
 
   <!-- linked trip -->

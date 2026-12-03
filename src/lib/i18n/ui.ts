@@ -117,6 +117,29 @@ export const countryNameIn = (lang: string, name: string | null | undefined): st
 /** `{$countryName(destination.country)}` */
 export const countryName = derived(locale, ($locale) => (name: string | null | undefined) => countryNameIn($locale, name));
 
+/** Quotation marks as each language writes them. */
+const QUOTES: Record<string, [string, string]> = {
+  en: ['“', '”'],
+  sw: ['“', '”'],
+  de: ['„', '“'],
+  fr: ['« ', ' »'],
+  es: ['«', '»'],
+  it: ['«', '»']
+};
+/**
+ * Words quoted the language's way: “…” in English, „…“ in German, « … » in
+ * French. Text that already arrives wrapped in quotation marks is not wrapped twice.
+ */
+export const quotedIn = (lang: string, text: string | null | undefined): string => {
+  let value = String(text ?? '').trim();
+  if (!value) return '';
+  if (/^["“„«]/.test(value) && /["”“»]$/.test(value)) value = value.replace(/^["“„«][\s  ]*/, '').replace(/[\s  ]*["”“»]$/, '');
+  const [open, close] = QUOTES[lang] ?? QUOTES[DEFAULT_LOCALE];
+  return `${open}${value}${close}`;
+};
+/** `{$quoted(review.message)}` */
+export const quoted = derived(locale, ($locale) => (text: string | null | undefined) => quotedIn($locale, text));
+
 /** `$t('cta.plan_my_trip')`, `$t('tour.nights', { count: 6 })`. */
 export const t = derived(locale, ($locale) => (key: string, params?: Params) => translateIn($locale, key, params));
 

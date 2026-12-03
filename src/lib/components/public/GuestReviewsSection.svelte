@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, lh } from '$lib/i18n/ui';
+  import { t, lh, quoted } from '$lib/i18n/ui';
   import { ArrowRight, Star } from '@lucide/svelte';
   import { fadeUpOnScroll, staggeredCardReveal } from '$lib/animations';
   import type { Testimonial } from '$lib/types';
@@ -60,7 +60,7 @@
                 <Star size={18} fill={i < review.rating ? 'currentColor' : 'none'} strokeWidth={1.7} />
               {/each}
             </div>
-            <blockquote class="mt-10 font-serif text-[22px] italic leading-[1.65] text-heading/88">"{review.message}"</blockquote>
+            <blockquote class="mt-10 font-serif text-[22px] italic leading-[1.65] text-heading/88">{$quoted(review.message)}</blockquote>
             {#if review.translated}<p class="mt-4 text-[13px] font-medium text-ink/50">{$t('guest_reviews.translated_from_english')}</p>{/if}
             <div class="mt-10 border-t border-ink/10 pt-6">
               <p class="font-bold text-heading">{review.name}</p>

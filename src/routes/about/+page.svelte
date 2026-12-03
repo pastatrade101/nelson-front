@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n/ui';
+  import { t, quoted } from '$lib/i18n/ui';
   import JsonLd from '$lib/components/public/JsonLd.svelte';
   import { SITE_URL } from '$lib/config/env';
   import { companyPageLd } from '$lib/seo';
@@ -329,7 +329,7 @@
             {#if g.speciality}<p class="mt-2.5 text-sm leading-[1.6] text-ink/70">{g.speciality}</p>{/if}
             {#if g.years}<p class="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/50">{g.years}</p>{/if}
             {#if g.quote}
-              <blockquote class="mt-4 border-t border-ink/10 pt-4 font-serif text-base italic leading-[1.6] text-ink/75">“{g.quote}”</blockquote>
+              <blockquote class="mt-4 border-t border-ink/10 pt-4 font-serif text-base italic leading-[1.6] text-ink/75">{$quoted(g.quote)}</blockquote>
               {#if g.author}<p class="mt-2 text-[11px] font-medium text-ink/55">— {g.author}</p>{/if}
             {/if}
           </article>

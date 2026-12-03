@@ -8,7 +8,7 @@
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import type { GalleryItem } from '$lib/types';
   import { GALLERY_CATEGORIES, galleryCategoryLabel } from '$lib/galleryCategories';
-  import { t, lh } from '$lib/i18n/ui';
+  import { t, lh, quoted } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -181,7 +181,7 @@
             <!-- hover detail: caption + destination + itinerary the image belongs to -->
             {#if c || q || d?.name || tr?.title}
               <div class="absolute inset-x-0 bottom-0 translate-y-2 p-3 text-left opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-                {#if q}<p class="line-clamp-2 font-serif text-[13px] italic leading-snug text-white">“{q}”</p>{/if}
+                {#if q}<p class="line-clamp-2 font-serif text-[13px] italic leading-snug text-white">{$quoted(q)}</p>{/if}
                 {#if c}<p class="line-clamp-2 text-[13px] font-bold leading-tight text-white">{c}</p>{/if}
                 <div class="mt-1.5 flex flex-col gap-0.5">
                   {#if d?.name}<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white/75"><MapPin size={11} strokeWidth={2.4} /> {d.name}</span>{/if}

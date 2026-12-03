@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, lh } from '$lib/i18n/ui';
+  import { t, lh, quoted } from '$lib/i18n/ui';
   import { ArrowRight, CalendarDays, Camera, Film, MapPin, Quote, Route, Star } from '@lucide/svelte';
   import { cdnUrl, thumbUrl } from '$lib/img';
   import { fadeUpOnScroll, sectionReveal, staggeredCardReveal } from '$lib/animations';
@@ -108,7 +108,7 @@
 
               <div class="absolute inset-x-0 bottom-0 p-3 md:p-4">
                 {#if quote}
-                  <blockquote class={`line-clamp-2 font-serif italic leading-snug text-white drop-shadow ${i === 0 ? 'text-lg md:text-[22px]' : 'text-[13px] md:text-[15px]'}`}>“{quote}”</blockquote>
+                  <blockquote class={`line-clamp-2 font-serif italic leading-snug text-white drop-shadow ${i === 0 ? 'text-lg md:text-[22px]' : 'text-[13px] md:text-[15px]'}`}>{$quoted(quote)}</blockquote>
                 {/if}
                 {#if cap}
                   <p class={`mt-1.5 font-semibold leading-tight text-white/90 ${i === 0 ? 'text-sm md:text-base' : 'line-clamp-1 text-[11px] md:text-xs'}`}>{cap}</p>
@@ -149,7 +149,7 @@
                       {/each}
                     </div>
                   {/if}
-                  <blockquote class="mt-5 line-clamp-5 flex-1 font-serif text-lg italic leading-7 text-white/86">“{review.message}”</blockquote>
+                  <blockquote class="mt-5 line-clamp-5 flex-1 font-serif text-lg italic leading-7 text-white/86">{$quoted(review.message)}</blockquote>
                   {#if review.translated_from}<p class="mt-3 text-xs font-medium text-white/55">{$t('guest_reviews.translated_from_english')}</p>{/if}
                   <footer class="mt-6 border-t border-white/12 pt-5">
                     <div class="flex items-center gap-3">

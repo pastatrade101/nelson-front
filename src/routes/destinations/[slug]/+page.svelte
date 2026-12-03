@@ -47,7 +47,7 @@
   import { breadcrumbTrail, buildHubs, destinationPath, hubLabel, hubPairs, isHubKey, type Crumb, type TreeNode } from '$lib/destinationHubs';
   import type { Destination, DestinationPage, FAQ, GuideBlock, Lodge, Tour, TripPoint } from '$lib/types';
   import { FLIGHTS_PATH, airstripLabel, fareShort, frequencyLabel, routePath, type FlightAccessAirstrip } from '$lib/flights';
-  import { t, lh, fmt } from '$lib/i18n/ui';
+  import { t, lh, fmt, quoted } from '$lib/i18n/ui';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -511,7 +511,7 @@
               {/if}
               <figure class="p-7 sm:p-9">
                 <p class="dest-label-dark">{$t('destination_page.planned_by')}</p>
-                <blockquote class="mt-4 font-serif text-[24px] font-normal leading-[1.35] text-white sm:text-[28px]">“{quote.quote}”</blockquote>
+                <blockquote class="mt-4 font-serif text-[24px] font-normal leading-[1.35] text-white sm:text-[28px]">{$quoted(quote.quote)}</blockquote>
                 {#if quote.name}
                   <figcaption class="mt-4 text-[14px] text-white/75">{quote.name}{#if quote.role}, {quote.role}{/if}</figcaption>
                 {/if}

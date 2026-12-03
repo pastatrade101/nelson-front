@@ -3,7 +3,7 @@
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
-  import { t, lh, localeTag } from '$lib/i18n/ui';
+  import { t, lh, localeTag, quoted } from '$lib/i18n/ui';
   import { trackEvent, trackSearch } from '$lib/analytics';
   import { revealHeading, staggeredCardReveal } from '$lib/animations';
   import { EXPERIENCE_TO_CATEGORY, PERSONA_ORDER, PERSONAS } from '$lib/data/personas';
@@ -409,7 +409,7 @@
             <button class="chip" type="button" on:click={() => toggleTier(key)}>{TIERS.find((t) => t.key === key)?.label} <X size={13} /></button>
           {/each}
           {#if searchTerm}
-            <button class="chip" type="button" on:click={() => writeUrl({ search: null })}>“{searchTerm}” <X size={13} /></button>
+            <button class="chip" type="button" on:click={() => writeUrl({ search: null })}>{$quoted(searchTerm)} <X size={13} /></button>
           {/if}
           {#if lengthActive}
             <button class="chip" type="button" on:click={() => { lengthLo = lenMin; lengthHi = lenMax; }}>{days(lengthLo)}–{days(lengthHi)} <X size={13} /></button>
