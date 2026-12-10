@@ -29,6 +29,12 @@ type ContentRecord = Record<string, unknown>;
 export const isPrivateOrUtilityPath = (path: string): boolean =>
   /^\/(admin|api|booking|quote|trip|shortlist|enquiry|guest-details)(\/|$)/i.test(path);
 
+// Pages written in English only (guides contract C8: the Our Guides directory
+// and every profile). They have no language versions: no hreflang alternates,
+// a copy at a language address is noindex with the English canonical, and the
+// remembered-language redirect leaves them alone.
+export const isEnglishOnlyPath = (path: string): boolean => /^\/our-guides(?:\/|$)/i.test(path);
+
 export const disallowsIndexing = (robots?: string | null): boolean =>
   /(?:^|[\s,;])(noindex|none)(?=$|[\s,;])/i.test(robots ?? '');
 
@@ -192,6 +198,8 @@ const entitySeo = (path: string, data: ContentRecord, brand: Branding): Resolved
   if (/^\/safari-essentials\/[^/]+$/.test(path)) return detail(data.article);
   if (/^\/safaris\/[^/]+$/.test(path)) return detail(data.page);
   if (/^\/blog\/[^/]+$/.test(path)) return detail(data.post);
+  // Our Guides: the directory and each profile put their SEO record in `guidesSeo`.
+  if (path === '/our-guides' || /^\/our-guides\/[^/]+$/.test(path)) return detail(data.guidesSeo);
   // The compare page's data is `comparison`; reading `cmp` left every comparison titled with the bare site name.
   if (/^\/compare\/[^/]+$/.test(path)) return detail(data.comparison ?? data.cmp);
 

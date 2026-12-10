@@ -27,7 +27,8 @@
     country: testimonial.client_country ?? $t('guest_reviews.guest'),
     message: testimonial.message,
     label: testimonial.tours?.title ?? $t('guest_reviews.default_label'),
-    rating: testimonial.rating ?? 5,
+    // Only the guest's own star rating; a review without one shows no stars.
+    rating: Number.isInteger(Number(testimonial.rating)) && Number(testimonial.rating) >= 1 && Number(testimonial.rating) <= 5 ? Number(testimonial.rating) : 0,
     translated: Boolean(testimonial.translated_from)
   });
 
@@ -55,11 +56,13 @@
       <div class={`grid ${gridCols}`}>
         {#each reviews as review}
           <article class="review-card min-h-[430px] border-b border-ink/10 p-8 lg:border-b-0 lg:border-r lg:p-10">
-            <div class="flex gap-1 text-emnel-gold" role="img" aria-label={$t('guest_reviews.star_review', { rating: review.rating })}>
-              {#each Array(5) as _, i}
-                <Star size={18} fill={i < review.rating ? 'currentColor' : 'none'} strokeWidth={1.7} />
-              {/each}
-            </div>
+            {#if review.rating}
+              <div class="flex gap-1 text-emnel-gold" role="img" aria-label={$t('guest_reviews.star_review', { rating: review.rating })}>
+                {#each Array(5) as _, i}
+                  <Star size={18} fill={i < review.rating ? 'currentColor' : 'none'} strokeWidth={1.7} />
+                {/each}
+              </div>
+            {/if}
             <blockquote class="mt-10 font-serif text-[22px] italic leading-[1.65] text-heading/88">{$quoted(review.message)}</blockquote>
             {#if review.translated}<p class="mt-4 text-[13px] font-medium text-ink/50">{$t('guest_reviews.translated_from_english')}</p>{/if}
             <div class="mt-10 border-t border-ink/10 pt-6">

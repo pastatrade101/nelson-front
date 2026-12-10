@@ -26,8 +26,28 @@ export const COMPANY_FACTS = {
   geo: { latitude: -3.3924186, longitude: 36.7048594 },
   // Square brand mark: Google wants a logo of at least 112×112 that reads on
   // white. The navbar wordmark is white lettering, 106 px tall — it fails both.
-  logoPath: '/emnel-icon.png'
+  logoPath: '/emnel-icon.png',
+  // Structured-data brief (Dec 2026), word for word.
+  knowsAbout: [
+    'Private safaris in Tanzania',
+    'Tailor-made safaris',
+    'Family safaris in Tanzania',
+    'Great Migration safaris',
+    'Kilimanjaro climbs',
+    'Zanzibar'
+  ],
+  // The TALA tour operator licence (number from the flights brief), issued
+  // under Tanzania's Ministry of Natural Resources and Tourism.
+  talaLicence: '019092',
+  membership: 'Tanzania Local Tour Operators Association (TLTO)',
+  ministry: 'Ministry of Natural Resources and Tourism (MNRT), Tanzania'
 } as const;
+
+/** The founder's guide profile slug: his Person @id once that profile is published. */
+export const FOUNDER_SLUG = 'nelson-laizer';
+
+/** A published guide profile, as the root layout passes it. */
+export type PublishedProfile = { slug: string; name: string };
 
 type Settings = Record<string, unknown>;
 
@@ -83,18 +103,28 @@ export const parseBusinessHours = (value: string) => {
   };
 };
 
-/** The TravelAgency + WebSite graph for every public page. */
+/**
+ * The TravelAgency + WebSite graph for every public page, with the ministry
+ * that recognises the TALA licence (#mnrt). `founder` is the founder's guide
+ * profile when it is published (else null): the founder is then that Person by
+ * @id, the same @id the profile and /about use.
+ */
 export const organizationGraph = ({
   origin,
   settings,
-  branding
+  branding,
+  founder = null
 }: {
   origin: string;
   settings: Settings;
   branding: { company_name?: string | null; site_name?: string | null; tagline?: string | null; logo_url?: string | null };
+  founder?: PublishedProfile | null;
 }) => {
   const home = `${origin}/`;
   const orgId = `${home}#organization`;
+  const mnrtId = `${home}#mnrt`;
+  // The site's own default description (CMS › Settings › SEO); nothing when empty.
+  const description = text(settings, 'default_meta_description');
   const name = text(settings, 'company_name') || (branding.company_name ?? '').trim() || 'Emnel Adventures';
   // Settings' site name, not the Branding record's (which said "Emnel Adventures Africa").
   const siteName = text(settings, 'site_name');
@@ -153,9 +183,35 @@ export const organizationGraph = ({
         }
       : {}),
     foundingDate: COMPANY_FACTS.foundingDate,
-    founder: { '@type': 'Person', name: COMPANY_FACTS.founder },
+    founder: founder?.slug
+      ? {
+          '@type': 'Person',
+          '@id': `${origin}/our-guides/${founder.slug}#person`,
+          name: founder.name || COMPANY_FACTS.founder,
+          url: `${origin}/our-guides/${founder.slug}`
+        }
+      : { '@type': 'Person', name: COMPANY_FACTS.founder },
+    ...(description ? { description } : {}),
+    knowsAbout: [...COMPANY_FACTS.knowsAbout],
+    hasCredential: {
+      '@type': 'EducationalOccupationalCredential',
+      credentialCategory: 'Tour operator licence',
+      name: 'TALA tour operator licence',
+      identifier: { '@type': 'PropertyValue', propertyID: 'TALA licence', value: COMPANY_FACTS.talaLicence },
+      recognizedBy: { '@id': mnrtId }
+    },
+    memberOf: { '@type': 'Organization', name: COMPANY_FACTS.membership },
     areaServed: COMPANY_FACTS.areaServed,
     ...(sameAs.length ? { sameAs } : {})
+  };
+
+  // The ministry, once, for every credential that names it (the company's
+  // licence here; guides' licences on their profiles). Its website address is
+  // left out until it is confirmed (structured-data brief).
+  const ministry = {
+    '@id': mnrtId,
+    '@type': 'GovernmentOrganization',
+    name: COMPANY_FACTS.ministry
   };
 
   const website = {
@@ -167,8 +223,8 @@ export const organizationGraph = ({
     ...(siteName && siteName !== name ? { alternateName: siteName } : {}),
     url: home,
     publisher: { '@id': orgId },
-    inLanguage: 'en'
+    inLanguage: 'en-GB'
   };
 
-  return { '@graph': [organization, website] };
+  return { '@graph': [organization, website, ministry] };
 };

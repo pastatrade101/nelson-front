@@ -48,6 +48,11 @@
   import type { Destination, DestinationPage, FAQ, GuideBlock, Lodge, Tour, TripPoint } from '$lib/types';
   import { FLIGHTS_PATH, airstripLabel, fareShort, frequencyLabel, routePath, type FlightAccessAirstrip } from '$lib/flights';
   import { t, lh, fmt, quoted } from '$lib/i18n/ui';
+  import PageVideos from '$lib/components/public/PageVideos.svelte';
+  import LikelyGuides from '$lib/components/public/LikelyGuides.svelte';
+  import { NO_VIDEOS, allVideos, hasVideos, videoGraph, type PageVideos as Videos } from '$lib/pageVideos';
+  import { ldSite } from '$lib/guidesLd';
+  import { gt, type Guide, type GuideStub } from '$lib/guides';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -157,6 +162,13 @@
   $: pairsLabel = kind === 'hub' ? $t('destination_page.pair_it_with') : placePairs.length ? $t('destination_page.pairs_well_with') : $t('destination_page.more_destinations');
   $: pairNames = kind === 'hub' ? pairedHubs.map((h) => h.label) : placePairs.slice(0, 3).map((d) => shortPlace(d.name));
   $: faqs = (data.faqs ?? []) as FAQ[];
+  // Videos linked to this destination (a Kilimanjaro series shows under its
+  // name), and "Your likely guides" while the guides pages are live.
+  $: videos = ((data.videos ?? NO_VIDEOS) as Videos);
+  $: guideStubs = ((data.guideStubs ?? []) as GuideStub[]);
+  $: placeGuides = ((data.likelyGuides ?? []) as Guide[]);
+  $: ldOrigin = ldSite((data.publicSettings ?? {}) as Record<string, unknown>, $page.url.origin);
+  $: videosLd = destination ? videoGraph(allVideos(videos), `${ldOrigin}${destinationPath(destination)}`, ldOrigin, guideStubs) : null;
 
 
   // The strip under the hero: only the facts this destination has. A route
@@ -320,6 +332,7 @@
   {#if placesLd}<JsonLd data={placesLd} />{/if}
   {#if itemListLd}<JsonLd data={itemListLd} />{/if}
   {#if questionLd.length}<JsonLd data={faqLd(questionLd)} />{/if}
+  {#if videosLd}<JsonLd data={videosLd} />{/if}
 
   <DestHero {destination} adjName={adj} facts={heroFacts} planHref={PLAN} {crumbs} {trustLine} {placeLine} {trip} />
   <DestSectionNav links={navLinks} planHref={PLAN} {trip} label={$t('destination_page.on_this_page_name', { name: destination.name })} />
@@ -521,6 +534,18 @@
               </figure>
             </div>
           </section>
+        {/if}
+
+        {#if placeGuides.length}
+          <div class={SECTION}>
+            <LikelyGuides guides={placeGuides} title={$gt('guides.likely_guides')} headingId="destination-likely-guides" />
+          </div>
+        {/if}
+
+        {#if hasVideos(videos)}
+          <div id="videos" class={SECTION}>
+            <PageVideos {videos} guides={guideStubs} headingLevel={2} />
+          </div>
         {/if}
 
         {#if lodges.length}

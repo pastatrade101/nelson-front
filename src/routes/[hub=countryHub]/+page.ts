@@ -4,6 +4,7 @@ import type { Destination, SafariEssential, Tour } from '$lib/types';
 import { cachedJson } from '$lib/cache';
 import { destinationPath, isHubKey, type TreeNode } from '$lib/destinationHubs';
 import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
+import { loadSiteTrust, ratingLinks } from '$lib/trust';
 
 /** `kenya-safaris` -> `Kenya`; `south-africa-safaris` -> `South Africa`. */
 const countryFromSlug = (slug: string) =>
@@ -44,7 +45,7 @@ export const load: PageLoad = async ({ fetch: rawFetch, params, parent, url }) =
   // Each is isolated: the tours query depends on the `countries` column added by
   // the 2026-08-26-tour-countries migration, and the hub should still render from
   // destinations alone if that has not been applied yet.
-  const [destinations, tours, essentials] = await Promise.all([
+  const [destinations, tours, essentials, siteTrust, layout] = await Promise.all([
     cachedJson<{ data?: { items?: Destination[] } }>(`/api/destinations?country=${q}&limit=100`, fetch)
       .then(listOf<Destination>)
       .catch(() => [] as Destination[]),
@@ -53,12 +54,15 @@ export const load: PageLoad = async ({ fetch: rawFetch, params, parent, url }) =
       .catch(() => [] as Tour[]),
     cachedJson<{ data?: { items?: SafariEssential[] } }>(`/api/safari-essentials?country=${q}&limit=12`, fetch)
       .then(listOf<SafariEssential>)
-      .catch(() => [] as SafariEssential[])
+      .catch(() => [] as SafariEssential[]),
+    // The trust strip: the shared trust line (site_trust) and the review figures (rating_links).
+    loadSiteTrust(fetch),
+    parent()
   ]);
 
   if (!destinations.length && !tours.length) {
     throw error(404, `We do not run safaris in ${country} yet.`);
   }
 
-  return { country, destinations, tours, essentials };
+  return { country, destinations, tours, essentials, siteTrust, ratings: ratingLinks((layout.publicSettings ?? {}) as Record<string, unknown>) };
 };

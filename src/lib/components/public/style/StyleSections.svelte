@@ -1,3 +1,29 @@
+<script context="module" lang="ts">
+  import type { Section as StyleSection } from './styleContent';
+
+  export type Tone = 'canvas' | 'linen' | 'dark';
+
+  /** The background a section is drawn on (the page uses it to keep tones right where it splits the list). */
+  export const toneOf = (s: StyleSection): Tone => {
+    switch (s.kind) {
+      case 'numbered':
+        return 'dark';
+      case 'cta':
+        return 'dark';
+      case 'tiers':
+      case 'steps':
+      case 'tours':
+        return 'linen';
+      case 'panels':
+        return s.view.kind === 'people' ? 'linen' : 'canvas';
+      case 'prose':
+        return s.prose.kind === 'schedule' ? 'linen' : 'canvas';
+      default:
+        return 'canvas';
+    }
+  };
+</script>
+
 <script lang="ts">
   import { t, lh, fmt } from '$lib/i18n/ui';
   import { inlineRichText } from '$lib/richtext';
@@ -26,27 +52,6 @@
   export let prevTone: Tone = 'dark';
   export let toursHref = '/tours';
   export let planHref = '/plan-my-trip';
-
-  type Tone = 'canvas' | 'linen' | 'dark';
-
-  const toneOf = (s: Section): Tone => {
-    switch (s.kind) {
-      case 'numbered':
-        return 'dark';
-      case 'cta':
-        return 'dark';
-      case 'tiers':
-      case 'steps':
-      case 'tours':
-        return 'linen';
-      case 'panels':
-        return s.view.kind === 'people' ? 'linen' : 'canvas';
-      case 'prose':
-        return s.prose.kind === 'schedule' ? 'linen' : 'canvas';
-      default:
-        return 'canvas';
-    }
-  };
 
   const BG: Record<Tone, string> = {
     canvas: 'bg-canvas',

@@ -35,6 +35,9 @@ const entryFor = (url: URL): Entry => {
 };
 const asTour = (t: Named) => (t?.status === 'published' && t.id && t.slug ? { id: t.id, slug: t.slug, title: t.title ?? '' } : undefined);
 const asLodge = (l: Named) => (l?.status === 'published' && l.slug ? { slug: l.slug, name: l.name ?? '' } : undefined);
+const GUIDE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// The public guides endpoint returns published guides only, so any answer with a name is one.
+const asGuide = (g: Named, slug: string) => (g?.slug === slug && g.name?.trim() ? { slug, name: g.name.trim() } : undefined);
 
 /**
  * The form's starting point without a network round trip, from what is already
@@ -45,6 +48,8 @@ export const quickPlanner = (url: URL, catalog: PlannerCatalog, here: { tour?: N
   const entry = entryFor(url);
   const tourSlug = url.searchParams.get('tour');
   const lodgeSlug = url.searchParams.get('lodge');
+  // A requested guide is checked against the published guides on the server.
+  if (url.searchParams.get('guide')) return null;
   let tours = catalog.tours;
   if (tourSlug) {
     const known = tours.find((t) => t.slug === tourSlug) ?? (here.tour?.slug === tourSlug ? (here.tour as Tour) : undefined);
@@ -70,6 +75,7 @@ export const loadPlanner = async (fetch: Fetch, url: URL, preloaded?: PlannerCat
   const entry = entryFor(url);
   const tourSlug = url.searchParams.get('tour');
   const lodgeSlug = url.searchParams.get('lodge');
+  const guideSlug = url.searchParams.get('guide');
   await Promise.all([
     tourSlug ? (async () => {
       const tour: Tour | null = catalog.tours.find((t) => t.slug === tourSlug) || await getData(fetch, `tours/${encodeURIComponent(tourSlug)}`).catch(() => null);
@@ -77,7 +83,9 @@ export const loadPlanner = async (fetch: Fetch, url: URL, preloaded?: PlannerCat
       // Prefill reads the tour from the catalogue, so a tour fetched on its own joins it.
       if (tour && entry.tour && !catalog.tours.some((t) => t.id === tour.id)) catalog = { ...catalog, tours: [...catalog.tours, tour] };
     })() : null,
-    lodgeSlug ? (async () => { entry.lodge = asLodge(await getData(fetch, `lodges/${encodeURIComponent(lodgeSlug)}`).catch(() => null)); })() : null
+    lodgeSlug ? (async () => { entry.lodge = asLodge(await getData(fetch, `lodges/${encodeURIComponent(lodgeSlug)}`).catch(() => null)); })() : null,
+    // ?guide={slug} from a guide's profile: only a published guide is named (the API answers 404 for anyone else).
+    guideSlug && GUIDE_SLUG.test(guideSlug) ? (async () => { entry.guide = asGuide(await getData(fetch, `guides/${encodeURIComponent(guideSlug)}`).catch(() => null), guideSlug); })() : null
   ]);
   return { catalog, entry };
 };

@@ -14,7 +14,7 @@ import {
   stripLocale,
   type KnownLocale
 } from '$lib/i18n/locale';
-import { isPrivateOrUtilityPath } from '$lib/seo-policy';
+import { isEnglishOnlyPath, isPrivateOrUtilityPath } from '$lib/seo-policy';
 
 /**
  * The languages switched on in the CMS (languages.enabled), re-read every few
@@ -80,10 +80,12 @@ const sitePages = (fetchFn: typeof fetch): Promise<SitePage[]> => {
 
 // Admin screens, the API proxy and build assets are never redirected; nor is
 // anything that looks like a file rather than a page (old .html addresses aside).
+// Nor are the guides pages and video posters: a guide who is not published (or
+// no longer) is an honest 404, never sent to a page that looks similar.
 const isCandidate = (pathname: string): boolean => {
   const segments = pathname.split('/').filter(Boolean);
   if (!segments.length || segments.length > 2) return false;
-  if (['admin', 'api', '_app'].includes(segments[0].toLowerCase())) return false;
+  if (['admin', 'api', '_app', 'our-guides', 'yt-poster'].includes(segments[0].toLowerCase())) return false;
   const last = segments[segments.length - 1];
   return !last.includes('.') || /\.(?:html?|php|aspx?)$/i.test(last);
 };
@@ -113,7 +115,8 @@ const route: Handle = async ({ event, resolve }) => {
   // Arriving without a prefix (the bare domain, an old bookmark) after choosing
   // another language: back to that language. Choosing English in the language
   // menu stores "en", so English stays reachable. Crawlers carry no cookie.
-  if (readsPage && !prefixed && !isPrivateOrUtilityPath(path) && !/^\/admin(\/|$)/.test(path)) {
+  // English-only pages (Our Guides) have no other language to go back to.
+  if (readsPage && !prefixed && !isPrivateOrUtilityPath(path) && !isEnglishOnlyPath(path) && !/^\/admin(\/|$)/.test(path)) {
     const remembered = localeFromCookie(event.request.headers.get('cookie'));
     if (remembered && remembered !== DEFAULT_LOCALE && (await enabledLocales(event.fetch)).includes(remembered)) {
       const target = localizeHref(path, remembered);
@@ -128,8 +131,8 @@ const route: Handle = async ({ event, resolve }) => {
     if (replacement) return moved(`${localizeHref(replacement, locale)}${search}`);
   }
 
-  // The page declares the language it is written in.
-  const response = await resolve(event, locale === DEFAULT_LOCALE
+  // The page declares the language it is written in (English-only pages stay English).
+  const response = await resolve(event, locale === DEFAULT_LOCALE || isEnglishOnlyPath(path)
     ? undefined
     : { transformPageChunk: ({ html }) => html.replace('<html lang="en"', `<html lang="${LOCALE_TAGS[locale]}"`) });
 

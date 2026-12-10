@@ -64,6 +64,14 @@ export const companyPageLd = (origin: string, path: string, type: 'AboutPage' | 
   mainEntity: { '@id': pageUrl(origin, '/#organization') }
 });
 
+/** The @id passed for a byline's name, matched without regard to case or spacing. */
+const personRef = (people: Record<string, string>, name: string): string => {
+  const key = name.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!key) return '';
+  const hit = Object.entries(people).find(([who]) => who.replace(/\s+/g, ' ').trim().toLowerCase() === key);
+  return hit?.[1] ?? '';
+};
+
 const isoDate = (value: unknown): string | undefined => {
   if (typeof value !== 'string' || !value) return undefined;
   const date = new Date(value);
@@ -77,7 +85,11 @@ const isoDate = (value: unknown): string | undefined => {
  */
 export const blogPostingLd = (
   origin: string,
-  post: { title: string; slug: string; excerpt?: string | null; featured_image_url?: string | null; author_name?: string | null; published_at?: string | null; created_at?: string | null; updated_at?: string | null }
+  post: { title: string; slug: string; excerpt?: string | null; featured_image_url?: string | null; author_name?: string | null; published_at?: string | null; created_at?: string | null; updated_at?: string | null },
+  // A published guide profile for a byline's person, by name: { 'Nelson Laizer':
+  // '…/our-guides/nelson-laizer#person' }. The author is then that Person by @id
+  // (the sitewide graph defines it). Only published profiles are ever passed.
+  people: Record<string, string> = {}
 ) => {
   const url = pageUrl(origin, `/blog/${post.slug}`);
   // The byline as printed: "Nelson Laizer, Founder & Travel Designer" is a
@@ -98,9 +110,11 @@ export const blogPostingLd = (
     mainEntityOfPage: url,
     ...(post.excerpt?.trim() ? { description: plainText(post.excerpt) } : {}),
     ...(post.featured_image_url && /^https?:\/\//i.test(post.featured_image_url) ? { image: post.featured_image_url } : {}),
-    author: !byCompany
-      ? { '@type': 'Person', name: authorName, ...(jobTitle ? { jobTitle } : {}), worksFor: { '@id': pageUrl(origin, '/#organization') } }
-      : { '@id': pageUrl(origin, '/#organization') },
+    author: byCompany
+      ? { '@id': pageUrl(origin, '/#organization') }
+      : personRef(people, authorName)
+        ? { '@id': personRef(people, authorName) }
+        : { '@type': 'Person', name: authorName, ...(jobTitle ? { jobTitle } : {}), worksFor: { '@id': pageUrl(origin, '/#organization') } },
     publisher: { '@id': pageUrl(origin, '/#organization') },
     ...(published ? { datePublished: published } : {}),
     ...(modified ? { dateModified: modified } : {})

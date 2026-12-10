@@ -6,7 +6,8 @@
 
   export let testimonial: Testimonial;
 
-  $: rating = testimonial.rating ?? 5;
+  // Only the guest's own star rating; a review without one shows no stars.
+  $: rating = Number.isInteger(Number(testimonial.rating)) && Number(testimonial.rating) >= 1 && Number(testimonial.rating) <= 5 ? Number(testimonial.rating) : 0;
   $: featured = Boolean(testimonial.is_featured);
   $: tourTitle = testimonial.tours?.title ?? '';
   $: initials =
@@ -42,12 +43,14 @@
   </div>
 
   <!-- rating -->
-  <div class="flex items-center gap-0.5">
-    {#each Array(5) as _, i}
-      <Star size={15} class={i < rating ? 'text-emnel-gold' : 'text-ink/15'} fill={i < rating ? 'currentColor' : 'none'} />
-    {/each}
-    <span class="ml-1 text-xs font-semibold text-ink/65">{rating}/5</span>
-  </div>
+  {#if rating}
+    <div class="flex items-center gap-0.5">
+      {#each Array(5) as _, i}
+        <Star size={15} class={i < rating ? 'text-emnel-gold' : 'text-ink/15'} fill={i < rating ? 'currentColor' : 'none'} />
+      {/each}
+      <span class="ml-1 text-xs font-semibold text-ink/65">{rating}/5</span>
+    </div>
+  {/if}
 
   <!-- quote -->
   <blockquote class="flex-1 text-sm leading-6 text-ink/70">{$quoted(testimonial.message)}</blockquote>

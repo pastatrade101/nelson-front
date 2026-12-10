@@ -346,12 +346,169 @@
     return out;
   };
 
+  // Rows in this table that are edited elsewhere: the shared trust line
+  // (Admin › About page) and the Our Guides page copy (its own group below).
+  const isGuidesPageKey = (key: string) => key.startsWith('guides_');
+  const isEditedElsewhere = (key: string) => key === 'site_trust' || isGuidesPageKey(key);
+
   // Homepage sections (and the login slider) only — not the About page's rows.
-  const isHere = (key: string) => Boolean(homeSectionDef(key)) || key in OTHER_SECTION_LABELS;
+  const isHere = (key: string) => !isEditedElsewhere(key) && (Boolean(homeSectionDef(key)) || key in OTHER_SECTION_LABELS);
   $: sorted = rows.filter((r) => isHere(r.section_key)).sort((a, b) => a.sort_order - b.sort_order || a.section_key.localeCompare(b.section_key));
   // Renderable section keys not already used — the choices offered when adding a section.
   // A section exists once, under its current key or a renamed one.
-  $: availableKeys = ALLOWED_KEYS.filter((k) => !rows.some((r) => r.section_key === k || homeSectionDef(r.section_key)?.key === k));
+  $: availableKeys = ALLOWED_KEYS.filter((k) => !isEditedElsewhere(k) && !rows.some((r) => r.section_key === k || homeSectionDef(r.section_key)?.key === k));
+
+  // ── Our Guides page (homepage_sections rows guides_*) ─────────────────────
+  // Edited as one group, like the About page's about_* rows. Only rows that
+  // already exist are listed and saved: this page never creates one.
+  const GUIDES_LABELS: Record<string, string> = {
+    guides_hero: 'Hero',
+    guides_family: 'The family',
+    guides_field: 'Guides in the field',
+    guides_choose: 'How we choose your guide',
+    guides_reviews: 'Guest reviews',
+    guides_notes: 'Field notes',
+    guides_faq: 'Questions',
+    guides_cta: 'Closing call to action',
+    guides_profile: 'Guide profiles: call to action'
+  };
+  const GUIDE_GROUPS: Array<{ key: string; label: string }> = [
+    { key: 'tanzania_safari_guides', label: 'Tanzania safari guides' },
+    { key: 'kenya_safari_guides', label: 'Kenya safari guides' },
+    { key: 'mountain_guides', label: 'Mountain guides' }
+  ];
+  const GUIDE_FILTERS: Array<{ key: string; label: string }> = [
+    { key: 'all', label: 'All guides' },
+    { key: 'german', label: 'German speaking' },
+    { key: 'photography', label: 'Photography' },
+    { key: 'kenya', label: 'Kenya' },
+    { key: 'kilimanjaro', label: 'Kilimanjaro' }
+  ];
+  const CHOOSE_STEPS = 3;
+
+  type GuidesStep = { title: string; text: string; hidden: boolean; rest: Record<string, unknown> };
+  type GuidesRow = {
+    id: string;
+    section_key: string;
+    title: string;
+    subtitle: string;
+    content: string;
+    button_text: string;
+    button_url: string;
+    image_url: string;
+    image_alt: string;
+    is_active: boolean;
+    groups: Record<string, { title: string; subtitle: string }>;
+    filters: Record<string, string>;
+    steps: GuidesStep[];
+    extra: Record<string, unknown>;
+  };
+
+  let guidesRows: GuidesRow[] = [];
+  let guidesSnapshot: Record<string, string> = {};
+  let savingGuides = false;
+
+  const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
+
+  const toGuidesRow = (section: Section): GuidesRow => {
+    const extra = isRecord(section.extra_data) ? section.extra_data : {};
+    const groups = isRecord(extra.groups) ? extra.groups : {};
+    const filters = isRecord(extra.filters) ? extra.filters : {};
+    const steps = (Array.isArray(extra.steps) ? extra.steps : []).filter(isRecord).map((step) => {
+      const { title, text, hidden, ...rest } = step;
+      return { title: textOf(title), text: textOf(text), hidden: hidden === true, rest };
+    });
+    if (section.section_key === 'guides_choose') {
+      while (steps.length < CHOOSE_STEPS) steps.push({ title: '', text: '', hidden: false, rest: {} });
+    }
+    return {
+      id: section.id,
+      section_key: section.section_key,
+      title: section.title ?? '',
+      subtitle: section.subtitle ?? '',
+      content: section.content ?? '',
+      button_text: section.button_text ?? '',
+      button_url: section.button_url ?? '',
+      image_url: section.image_url ?? '',
+      image_alt: textOf(extra.image_alt),
+      is_active: section.is_active !== false,
+      groups: Object.fromEntries(
+        GUIDE_GROUPS.map(({ key }) => {
+          const group = isRecord(groups[key]) ? groups[key] : {};
+          return [key, { title: textOf(group.title), subtitle: textOf(group.subtitle) }];
+        })
+      ),
+      filters: Object.fromEntries(GUIDE_FILTERS.map(({ key }) => [key, textOf(filters[key])])),
+      steps,
+      extra
+    };
+  };
+
+  // What the editor can change, to tell an edited row from an untouched one.
+  const guidesEditable = (row: GuidesRow) => JSON.stringify({ ...row, extra: undefined });
+
+  const buildGuidesRows = () => {
+    guidesRows = rows
+      .filter((r) => isGuidesPageKey(r.section_key))
+      .sort((a, b) => a.sort_order - b.sort_order || a.section_key.localeCompare(b.section_key))
+      .map(toGuidesRow);
+    guidesSnapshot = Object.fromEntries(guidesRows.map((row) => [row.id, guidesEditable(row)]));
+  };
+
+  $: guidesDirty = guidesRows.filter((row) => guidesEditable(row) !== guidesSnapshot[row.id]);
+
+  const guidesExtra = (row: GuidesRow): Record<string, unknown> => {
+    const extra: Record<string, unknown> = { ...row.extra };
+    if (row.section_key === 'guides_hero') extra.image_alt = row.image_alt.trim();
+    if (row.section_key === 'guides_field') {
+      const groups = isRecord(extra.groups) ? extra.groups : {};
+      extra.groups = {
+        ...groups,
+        ...Object.fromEntries(
+          GUIDE_GROUPS.map(({ key }) => [
+            key,
+            { ...(isRecord(groups[key]) ? groups[key] : {}), title: row.groups[key].title.trim(), subtitle: row.groups[key].subtitle.trim() }
+          ])
+        )
+      };
+      const filters = isRecord(extra.filters) ? extra.filters : {};
+      extra.filters = { ...filters, ...Object.fromEntries(GUIDE_FILTERS.map(({ key }) => [key, row.filters[key].trim()])) };
+    }
+    if (row.section_key === 'guides_choose') {
+      extra.steps = row.steps
+        .filter((step) => step.title.trim() || step.text.trim())
+        .map((step) => ({ ...step.rest, title: step.title.trim(), text: step.text.trim(), hidden: step.hidden }));
+    }
+    return extra;
+  };
+
+  const saveGuides = async () => {
+    const changed = guidesDirty;
+    if (!changed.length || savingGuides) return;
+    savingGuides = true;
+    try {
+      for (const row of changed) {
+        await api.homepage.updateSection(row.id, {
+          title: row.title.trim() || null,
+          subtitle: row.subtitle.trim() || null,
+          content: row.content.trim() || null,
+          button_text: row.button_text.trim() || null,
+          button_url: row.button_url.trim() || null,
+          image_url: row.image_url.trim() || null,
+          is_active: row.is_active,
+          extra_data: guidesExtra(row)
+        });
+      }
+      showToast(`Saved ${changed.length} Our Guides section${changed.length === 1 ? '' : 's'}.`);
+      await load();
+      buildGuidesRows();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save the Our Guides page.', 'error');
+    } finally {
+      savingGuides = false;
+    }
+  };
 
   const showToast = (message: string, type: Toast['type'] = 'success') => {
     const id = crypto.randomUUID();
@@ -369,6 +526,8 @@
     try {
       const res = await api.homepage.get({ all: true });
       rows = res.data as unknown as Section[];
+      // Keep unsaved Our Guides edits when another section is saved.
+      if (!guidesRows.length || !guidesRows.some((row) => guidesEditable(row) !== guidesSnapshot[row.id])) buildGuidesRows();
     } catch (err) {
       error = err instanceof Error ? err.message : 'Unable to load homepage sections.';
     } finally {
@@ -697,6 +856,111 @@
         </article>
       {/each}
     </div>
+  {/if}
+
+  {#if !loading && !error}
+    <section class="grid gap-4 rounded-none border border-ink/10 bg-surface p-5 shadow-[0_14px_44px_rgba(28,26,22,0.06)]">
+      <div>
+        <h2 class="text-lg font-bold text-ink">Our Guides page</h2>
+        <p class="mt-1 text-xs text-ink/55">
+          The words on /our-guides and on each guide's profile. The guides themselves are edited in Admin › Guides. The trust line, shared by the homepage, /about and Our Guides, is edited in Admin › About page.
+        </p>
+      </div>
+
+      {#if guidesRows.length === 0}
+        <p class="text-sm text-ink/55">The Our Guides page copy is not set up in the database yet.</p>
+      {:else}
+        {#each guidesRows as row (row.id)}
+          <details class="border border-ink/10 bg-sand/15" on:toggle={() => { if (row.section_key === 'guides_hero') void loadMedia(); }}>
+            <summary class="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3">
+              <span class="text-sm font-bold text-ink">{GUIDES_LABELS[row.section_key] ?? prettyKey(row.section_key)}</span>
+              <span class="font-mono text-[11px] text-ink/45">{row.section_key}</span>
+              {#if !row.is_active}<span class="text-[11px] font-semibold text-ink/50">· hidden</span>{/if}
+              {#if guidesDirty.includes(row)}<span class="text-[11px] font-semibold text-emnel-gold">· unsaved</span>{/if}
+            </summary>
+            <div class="grid gap-4 border-t border-ink/10 p-4">
+              <label class="flex cursor-pointer items-center gap-3">
+                <input class="h-4 w-4 accent-forest" type="checkbox" bind:checked={row.is_active} />
+                <span class="text-sm font-semibold text-ink">Visible on the site</span>
+              </label>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <AdminFormInput label="Title" name={`${row.section_key}_title`} bind:value={row.title} />
+                <AdminFormInput label="Subtitle" name={`${row.section_key}_subtitle`} bind:value={row.subtitle} />
+              </div>
+              <label class="grid gap-1.5 text-sm font-medium text-ink">
+                <span class="text-[13px] font-semibold text-ink/65">Content</span>
+                <textarea class="min-h-[96px] rounded-md border border-ink/15 bg-black/[0.02] px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-forest focus:bg-surface focus:ring-2 focus:ring-forest/20" bind:value={row.content}></textarea>
+              </label>
+              {#if row.section_key === 'guides_profile'}
+                <p class="text-xs text-ink/55">{'{firstName}'} is replaced by the guide's first name.</p>
+              {/if}
+              <div class="grid gap-4 sm:grid-cols-2">
+                <AdminFormInput label="Button text" name={`${row.section_key}_button_text`} bind:value={row.button_text} />
+                <AdminFormInput label="Button URL" name={`${row.section_key}_button_url`} bind:value={row.button_url} />
+              </div>
+
+              {#if row.section_key === 'guides_hero'}
+                <div class="grid gap-4 rounded-none border border-ink/10 bg-surface p-4">
+                  <MediaPicker label="Hero image" media={mediaItems} uploadFolder="homepage" bind:value={row.image_url} />
+                  <AdminFormInput label="Image alt text" name="guides_hero_image_alt" bind:value={row.image_alt} />
+                </div>
+              {/if}
+
+              {#if row.section_key === 'guides_field'}
+                <div class="grid gap-3 rounded-none border border-ink/10 bg-surface p-4">
+                  <p class="text-sm font-bold text-ink">Field groups</p>
+                  {#each GUIDE_GROUPS as group (group.key)}
+                    <div class="grid gap-3 sm:grid-cols-2">
+                      <AdminFormInput label={`${group.label}: title`} name={`group_${group.key}_title`} bind:value={row.groups[group.key].title} />
+                      <AdminFormInput label={`${group.label}: subtitle`} name={`group_${group.key}_subtitle`} bind:value={row.groups[group.key].subtitle} />
+                    </div>
+                  {/each}
+                </div>
+                <div class="grid gap-3 rounded-none border border-ink/10 bg-surface p-4">
+                  <p class="text-sm font-bold text-ink">Filter labels</p>
+                  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {#each GUIDE_FILTERS as filter (filter.key)}
+                      <AdminFormInput label={filter.label} name={`filter_${filter.key}`} bind:value={row.filters[filter.key]} />
+                    {/each}
+                  </div>
+                </div>
+              {/if}
+
+              {#if row.section_key === 'guides_choose'}
+                <div class="grid gap-3 rounded-none border border-ink/10 bg-surface p-4">
+                  <p class="text-sm font-bold text-ink">Steps</p>
+                  {#each row.steps as step, i}
+                    <div class="grid gap-3 border border-ink/10 bg-sand/20 p-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink/55">Step {i + 1}</span>
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
+                          <input class="h-4 w-4 accent-forest" type="checkbox" bind:checked={step.hidden} />
+                          Hidden
+                        </label>
+                      </div>
+                      <AdminFormInput label="Title" name={`step_${i}_title`} bind:value={step.title} />
+                      <label class="grid gap-1.5">
+                        <span class="text-[13px] font-semibold text-ink/65">Text</span>
+                        <textarea class="min-h-[64px] rounded-md border border-ink/15 bg-black/[0.02] px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-forest focus:bg-surface focus:ring-2 focus:ring-forest/20" bind:value={step.text}></textarea>
+                      </label>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          </details>
+        {/each}
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-ink/55">
+            {#if guidesDirty.length}{guidesDirty.length} unsaved section{guidesDirty.length === 1 ? '' : 's'}{:else}All changes saved{/if}
+          </p>
+          <AdminButton type="button" disabled={!guidesDirty.length || savingGuides} on:click={saveGuides}>
+            <Save size={16} />{savingGuides ? 'Saving...' : 'Save Our Guides page'}
+          </AdminButton>
+        </div>
+      {/if}
+    </section>
   {/if}
 </div>
 

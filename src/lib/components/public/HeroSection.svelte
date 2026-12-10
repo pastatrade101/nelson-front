@@ -5,6 +5,7 @@
   import { brand } from '$lib/brand';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import { cdnUrl } from '$lib/img';
+  import { ratingFigure, type RatingLink } from '$lib/trust';
 
   export let title: string | undefined = undefined;
   export let description: string | undefined = undefined;
@@ -25,9 +26,14 @@
   // Crop / focus — the admin "Crop / focus" control (extra_data.media_position),
   // applied as object-position so the chosen part of the image stays in frame.
   export let imagePosition = 'center';
-  /** Published guest reviews, summarised; the score line shows only when there are some. */
-  export let reviewScore: { average: number; count: number } | null = null;
+  /**
+   * The review figures from Settings (`rating_links`): one score line per
+   * platform that has both a rating and a count, linked to that platform (else
+   * to the reviews on this page). Nothing is averaged or counted here.
+   */
+  export let ratings: RatingLink[] = [];
   export let reviewsHref = '#guest-reviews';
+  $: scores = ratings.filter((r): r is RatingLink & { rating: number; count: number } => r.rating !== null && r.count !== null && r.count > 0);
 
   // Overlay — controlled from Admin → Homepage → Background & overlay (hero
   // section); at opacity 0 none is drawn. Legibility does not depend on it: a
@@ -249,11 +255,20 @@
         </a>
       </div>
 
-      {#if reviewScore && reviewScore.count > 0}
-        <a class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-emnel-gold" href={reviewsHref}>
-          <Star size={16} fill="currentColor" strokeWidth={0} class="text-emnel-gold" aria-hidden="true" />
-          {$t('hero.review_score', { average: reviewScore.average.toFixed(1), count: reviewScore.count })}
-        </a>
+      {#if scores.length}
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+          {#each scores as score (score.platform + score.label)}
+            <a
+              class="inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-emnel-gold"
+              href={score.url ?? reviewsHref}
+              target={score.url?.startsWith('http') ? '_blank' : undefined}
+              rel={score.url?.startsWith('http') ? 'noopener noreferrer' : undefined}
+            >
+              <Star size={16} fill="currentColor" strokeWidth={0} class="text-emnel-gold" aria-hidden="true" />
+              {$t('hero.review_score_on', { average: ratingFigure(score.rating), count: score.count, platform: score.label })}
+            </a>
+          {/each}
+        </div>
       {/if}
 
       <div class="mt-10 flex max-w-[620px] items-start gap-2.5 text-sm leading-[1.6] text-white/82">

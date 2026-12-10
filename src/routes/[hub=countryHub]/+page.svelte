@@ -76,7 +76,7 @@
   </div>
 </section>
 
-<TrustStrip />
+<TrustStrip items={data.siteTrust ?? []} ratings={data.ratings ?? []} />
 
 <!-- Destinations in this country -->
 {#if destinations.length}

@@ -17,6 +17,7 @@
     CalendarCheck,
     CheckCircle2,
     ClipboardList,
+    IdCard,
     Inbox,
     Mail,
     Plus,
@@ -29,6 +30,7 @@
   import ChartCanvas from '$lib/components/admin/ChartCanvas.svelte';
   import { funnelConfig, lineConfig } from '$lib/charts';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
+  import { licenceStateText, longDate } from './guides/guideForm';
 
   type Money = { received: number; refunded: number; outstanding: number };
   type DeliveryReason = { status: 'skipped' | 'failed'; channel: string; detail: string; count: number };
@@ -61,6 +63,28 @@
     } finally {
       loading = false;
     }
+  });
+
+  // Guide licences expired or expiring within 30 days (Admin › Guides). Read
+  // on its own so the overview never waits for it; a role that cannot see the
+  // guides simply gets no tile.
+  type LicenceAlert = { id: string; name: string; state: 'expiring' | 'expired'; expiry: string };
+  let licenceAlerts: LicenceAlert[] = [];
+  onMount(() => {
+    api.guides
+      .list()
+      .then((res) => {
+        licenceAlerts = (res.data?.items ?? [])
+          .filter((g) => g.licence_state === 'expiring' || g.licence_state === 'expired')
+          .map((g) => ({
+            id: String(g.id),
+            name: String(g.name ?? ''),
+            state: g.licence_state as LicenceAlert['state'],
+            expiry: g.licence_expiry ? String(g.licence_expiry) : ''
+          }))
+          .sort((a, b) => a.expiry.localeCompare(b.expiry));
+      })
+      .catch(() => (licenceAlerts = []));
   });
 
   const money = (value: unknown, code = 'USD') =>
@@ -272,6 +296,32 @@
       <section class="flex items-center gap-3 rounded-[10px] border border-emerald-200/60 bg-emerald-50/60 p-4">
         <CheckCircle2 size={20} class="shrink-0 text-emerald-600" />
         <p class="text-sm text-emerald-900">Nothing is waiting on a decision — no pending enquiries, no unsent quotations, no unpaid confirmed trips.</p>
+      </section>
+    {/if}
+
+    <!-- ── Guide licences ──────────────────────────────────────────────── -->
+    {#if licenceAlerts.length}
+      <section class={card}>
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <h2 class="flex items-center gap-2 text-xl font-bold text-ink"><IdCard size={18} class="text-ink/50" />Guide licences</h2>
+            <p class="mt-0.5 text-xs text-ink/50">Expired, or expiring within 30 days. A safari, mountain or photography guide leaves the site when their licence expires.</p>
+          </div>
+          <a class="text-xs font-semibold text-ink underline underline-offset-4 hover:no-underline" href="/admin/guides">All guides</a>
+        </div>
+        <ul class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {#each licenceAlerts as alert (alert.id)}
+            <li>
+              <a class="flex min-w-0 items-center justify-between gap-3 border border-ink/10 px-3.5 py-3 transition hover:bg-sand/40" href={`/admin/guides/${alert.id}`}>
+                <span class="min-w-0 truncate text-sm font-semibold text-heading">{alert.name}</span>
+                <span class="shrink-0 text-right text-xs font-semibold {alert.state === 'expired' ? 'text-clay' : 'text-amber-700'}">
+                  {licenceStateText(alert.state, alert.expiry)}
+                  {#if alert.expiry}<span class="block font-normal text-ink/50">{longDate(alert.expiry)}</span>{/if}
+                </span>
+              </a>
+            </li>
+          {/each}
+        </ul>
       </section>
     {/if}
 

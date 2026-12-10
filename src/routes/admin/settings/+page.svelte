@@ -18,6 +18,7 @@
     RotateCcw,
     Plug,
     MessageCircle,
+    Star,
     X
   } from '@lucide/svelte';
   import { api } from '$lib/api/client';
@@ -30,9 +31,20 @@
   import ToastStack from '$lib/components/admin/ToastStack.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import LoadingState from '$lib/components/public/LoadingState.svelte';
+  import RatingLinksEditor, { ratingLinksFrom, ratingRowsFrom } from './RatingLinksEditor.svelte';
 
   type FieldType = 'boolean' | 'color' | 'email' | 'image' | 'json' | 'number' | 'phone' | 'select' | 'text' | 'textarea' | 'url';
-  type Field = { default?: unknown; helper?: string; key: string; label: string; options?: string[]; public: boolean; type: FieldType };
+  type Field = {
+    default?: unknown;
+    /** A dedicated editor instead of the generic input for this type. */
+    editor?: 'rating_links';
+    helper?: string;
+    key: string;
+    label: string;
+    options?: string[];
+    public: boolean;
+    type: FieldType;
+  };
   type Group = { fields: Field[]; icon: Component; key: string; label: string; note?: string };
   type Toast = { id: string; message: string; type: 'error' | 'success' };
 
@@ -64,6 +76,11 @@
       { key: 'tiktok_url', label: 'TikTok', type: 'url', public: true },
       { key: 'linkedin_url', label: 'LinkedIn', type: 'url', public: true },
       { key: 'tripadvisor_url', label: 'TripAdvisor', type: 'url', public: true }
+    ] },
+    // `guides_live` shares this group in the database but is never edited here:
+    // only Admin › Guides can switch Our Guides on (the API refuses it here).
+    { key: 'trust', label: 'Review figures', icon: Star, note: 'The only ratings and review counts the site shows, on the homepage, /about and Our Guides. Update them when you check the platforms and set the date you checked.', fields: [
+      { key: 'rating_links', label: 'Review figures', type: 'json', public: true, editor: 'rating_links', default: [] }
     ] },
     { key: 'seo', label: 'SEO', icon: Search, fields: [
       { key: 'default_meta_title', label: 'Default meta title', type: 'text', public: true },
@@ -132,6 +149,8 @@
   let values: Record<string, any> = {};
   let originalSerialized: Record<string, string> = {};
   let toasts: Toast[] = [];
+  // Read-only here: set from Admin › Guides.
+  let guidesLive = false;
 
   // media picker
   let mediaPickerFor: null | string = null;
@@ -160,11 +179,14 @@
       const next: Record<string, unknown> = {};
       for (const field of ALL_FIELDS) {
         let raw = map.has(field.key) ? map.get(field.key) : initialValue(field);
-        if (field.type === 'json') raw = JSON.stringify(raw ?? [], null, 2);
+        if (field.editor === 'rating_links') raw = ratingRowsFrom(raw);
+        else if (field.type === 'json') raw = JSON.stringify(raw ?? [], null, 2);
         next[field.key] = raw;
       }
       values = next;
       originalSerialized = Object.fromEntries(ALL_FIELDS.map((f) => [f.key, JSON.stringify(next[f.key])]));
+      const live = map.get('guides_live');
+      guidesLive = live === true || live === 'true';
     } catch (err) {
       error = err instanceof Error ? err.message : 'Unable to load settings.';
     } finally {
@@ -199,7 +221,11 @@
       const field = fieldByKey.get(key);
       if (!field) continue;
       let value: unknown = values[key];
-      if (field.type === 'json') {
+      if (field.editor === 'rating_links') {
+        const converted = ratingLinksFrom(values[key] ?? []);
+        if (converted.error !== undefined) { showToast(converted.error, 'error'); return; }
+        value = converted.value;
+      } else if (field.type === 'json') {
         try {
           value = JSON.parse(String(values[key] || 'null'));
         } catch {
@@ -219,6 +245,8 @@
     try {
       for (const { key, body } of payloads) {
         await api.settings.update(key, body);
+        // Show the review figures as saved (empty rows dropped, "4,9" read as 4.9).
+        if (fieldByKey.get(key)?.editor === 'rating_links') values[key] = ratingRowsFrom(body.setting_value);
       }
       for (const { key } of payloads) originalSerialized[key] = JSON.stringify(values[key]);
       originalSerialized = { ...originalSerialized };
@@ -301,7 +329,9 @@
         <div class="grid gap-4 sm:grid-cols-2">
           {#each group.fields as field (field.key)}
             <div class={field.type === 'textarea' || field.type === 'json' || field.type === 'image' ? 'sm:col-span-2' : ''}>
-              {#if field.type === 'boolean'}
+              {#if field.editor === 'rating_links'}
+                <RatingLinksEditor bind:rows={values[field.key]} />
+              {:else if field.type === 'boolean'}
                 <label class="flex h-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-surface p-4 transition hover:bg-sand/30">
                   <span>
                     <span class="text-sm font-semibold text-ink">{field.label}</span>
@@ -346,6 +376,13 @@
             </div>
           {/each}
         </div>
+
+        {#if group.key === 'trust'}
+          <div class="rounded-2xl border border-ink/10 bg-sand/30 p-4">
+            <p class="text-sm font-semibold text-ink">Our Guides is live: {guidesLive ? 'yes' : 'no'}</p>
+            <p class="mt-0.5 text-xs text-ink/55">Set from Admin › Guides.</p>
+          </div>
+        {/if}
       </section>
     </div>
   {/if}

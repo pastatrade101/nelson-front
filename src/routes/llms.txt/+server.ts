@@ -6,6 +6,8 @@ import { STATIC_PAGES, applyPageSeoIndexingRules, countryHubPath } from '$lib/si
 import { redirectFor } from '$lib/redirects';
 import { HUBS, HUB_REGIONS, destinationPath, isHubKey } from '$lib/destinationHubs';
 import { FLIGHTS_PATH, fareShort, frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
+import { GUIDES_HUB_PATH } from '$lib/sitemap';
+import { settingBool } from '$lib/settings';
 import type { RequestHandler } from './$types';
 
 /**
@@ -119,6 +121,23 @@ const flights = async (fetch: typeof globalThis.fetch) => {
   }
 };
 
+/**
+ * The published guides in page order, only while the guides pages are live
+ * (the public setting `guides_live`; until then they answer noindex). [] on any failure.
+ */
+const guides = async (fetch: typeof globalThis.fetch, live: boolean): Promise<Row[]> => {
+  if (!live) return [];
+  try {
+    const res = await fetch('/api/guides');
+    if (!res.ok) return [];
+    const data = ((await res.json()) as { data?: { items?: Row[] } | Row[] }).data;
+    const items = Array.isArray(data) ? data : (data?.items ?? []);
+    return items.filter((row) => typeof row.slug === 'string' && row.slug && typeof row.name === 'string' && row.name.trim());
+  } catch {
+    return [];
+  }
+};
+
 const line = (title: string, url: string, blurb: string) =>
   blurb ? `- [${title}](${url}): ${blurb}` : `- [${title}](${url})`;
 
@@ -133,11 +152,12 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
     return new Response('# Emnel Adventures\n\n> This site is not open to indexing at the moment.\n', { headers });
   }
 
-  const [sections, flightRoutes, rules, countryNames] = await Promise.all([
+  const [sections, flightRoutes, rules, countryNames, guideRows] = await Promise.all([
     Promise.all(SECTIONS.map(async (section) => ({ section, rows: await list(fetch, section.endpoint) }))),
     flights(fetch),
     indexingRules(fetch),
-    countries(fetch)
+    countries(fetch),
+    guides(fetch, settingBool(config, 'guides_live', false))
   ]);
   // The same addresses the sitemap gives: final ones only (never a redirect),
   // and none an editor has set to noindex.
@@ -204,6 +224,18 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
       out.push(line(`${r.name} flight`, `${origin}${routePath(r.slug)}`, facts));
     }
     out.push('');
+  }
+
+  // The guides directory, then each published profile with the role it gives.
+  const guideLines = guideRows
+    .map((row) => {
+      const path = `${GUIDES_HUB_PATH}/${String(row.slug)}`;
+      const role = typeof row.role === 'string' ? row.role.replace(/\s+/g, ' ').trim() : '';
+      return listed(path) ? line(String(row.name).replace(/\s+/g, ' ').trim(), `${origin}${path}`, role) : '';
+    })
+    .filter(Boolean);
+  if (guideLines.length && listed(GUIDES_HUB_PATH)) {
+    out.push('## Our guides', '', line('Our Guides', `${origin}${GUIDES_HUB_PATH}`, ''), ...guideLines, '');
   }
 
   const live = new Set(sections.filter(({ rows }) => rows.length).map(({ section }) => section.endpoint));

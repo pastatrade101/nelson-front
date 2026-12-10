@@ -5,16 +5,21 @@ import {
   COUNTRY_HUB_KEY,
   DB_COLLECTIONS,
   FLIGHTS_HUB_PATH,
+  GUIDES_ENDPOINT,
+  GUIDES_KEY,
   LOCAL_COLLECTIONS,
   STATIC_PAGES,
   collectDb,
   countryHubPath,
+  guideLastmod,
   renderUrlset,
+  withGuidesHub,
   type SitemapEntry
 } from '$lib/sitemap';
 import { safeSiteOrigin } from '$lib/seo-policy';
 import type { RequestHandler } from './$types';
 import { redirectFor } from '$lib/redirects';
+import { settingBool } from '$lib/settings';
 
 // Collections are fetched through the app's own /api proxy rather than straight
 // at BACKEND_ORIGIN. Going direct made SvelteKit forward the visitor's Origin
@@ -28,15 +33,16 @@ const API_BASE = '';
 const seoConfig = async (fetch: typeof globalThis.fetch) => {
   try {
     const response = await fetch('/api/public/settings');
-    if (!response.ok) return { canonicalBase: '', indexingEnabled: true };
+    if (!response.ok) return { canonicalBase: '', indexingEnabled: true, guidesLive: false };
     const body = (await response.json()) as { data?: Record<string, unknown> };
     const data = body.data ?? {};
     return {
       canonicalBase: typeof data.canonical_base_url === 'string' ? data.canonical_base_url : '',
-      indexingEnabled: typeof data.robots_indexing_enabled === 'boolean' ? data.robots_indexing_enabled : true
+      indexingEnabled: typeof data.robots_indexing_enabled === 'boolean' ? data.robots_indexing_enabled : true,
+      guidesLive: settingBool(data, 'guides_live', false)
     };
   } catch {
-    return { canonicalBase: '', indexingEnabled: true };
+    return { canonicalBase: '', indexingEnabled: true, guidesLive: false };
   }
 };
 
@@ -69,6 +75,12 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
     } catch {
       // Leave it out: an unreachable API must not break pages.xml.
     }
+  } else if (type === GUIDES_KEY) {
+    // /our-guides and every published profile, only while the guides pages are
+    // live; lastmod is the later of a profile's last review and last update.
+    entries = config.guidesLive
+      ? withGuidesHub(await collectDb(fetch, API_BASE, GUIDES_ENDPOINT, '/our-guides', undefined, guideLastmod))
+      : [];
   } else if (type === COUNTRY_HUB_KEY) {
     // One hub per country we actually sell. A country with no published
     // destination has no hub page (its route 404s), so it must not be listed.

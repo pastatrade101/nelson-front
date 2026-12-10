@@ -114,3 +114,13 @@ test('a listing names the items it shows, in order, as absolute URLs', () => {
   assert.deepEqual(ld.mainEntity.itemListElement[1], { '@type': 'ListItem', position: 2, name: 'B', url: `${SITE}/blog/b` });
   assert.deepEqual(companyPageLd(SITE, '/about', 'AboutPage').mainEntity, { '@id': `${SITE}/#organization` });
 });
+
+test('a byline whose guide profile is published names that Person by @id', () => {
+  const people = { 'Nelson Laizer': `${SITE}/our-guides/nelson-laizer#person` };
+  const ld = blogPostingLd(SITE, { title: 'T', slug: 't', author_name: 'Nelson Laizer, Founder & Travel Designer' }, people);
+  assert.deepEqual(ld.author, { '@id': `${SITE}/our-guides/nelson-laizer#person` });
+  const other = blogPostingLd(SITE, { title: 'T', slug: 't', author_name: 'Someone Else' }, people);
+  assert.equal(other.author.name, 'Someone Else');
+  const team = blogPostingLd(SITE, { title: 'T', slug: 't', author_name: 'The Emnel Team' }, people);
+  assert.deepEqual(team.author, { '@id': `${SITE}/#organization` });
+});

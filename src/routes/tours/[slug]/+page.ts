@@ -5,6 +5,8 @@ import type { Specialist, Testimonial, Tour } from '$lib/types';
 import type { FlightRouteSummary } from '$lib/flights';
 import { loadFaqsFor } from '$lib/faqEntities';
 import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
+import { groupVideos, likelyGuides, loadLinkedVideos, loadLiveGuides } from '$lib/pageVideos';
+import { toStub } from '$lib/guides';
 
 /**
  * SSR-load the tour so the page's <title> and description are in the HTML that
@@ -21,7 +23,7 @@ import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
  * The relative `/api/...` path matters: it routes through the app's own proxy,
  * which is what makes this work server-side (see src/routes/api/[...path]).
  */
-export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
+export const load: PageLoad = async ({ params, fetch: rawFetch, url, parent }) => {
   // Every API read below asks for the page's language (see $lib/i18n/locale).
   const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let tour: Tour | null = null;
@@ -72,16 +74,41 @@ export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
       return [];
     }
   };
-  const [faqs, reviews, specialists, flights] = await Promise.all([
+  const [faqs, reviews, specialists, flights, videos, guides] = await Promise.all([
     loadFaqsFor(fetch, { type: 'tours', id: tour?.id }, {
       borrow: [{ type: 'tour_categories', id: tour?.category_id }],
       limit: 10
     }),
-    tour?.id ? listOf<Testimonial>(`/api/testimonials?tour_id=${encodeURIComponent(tour.id)}&status=published&limit=12`) : Promise.resolve([] as Testimonial[]),
+    // Written reviews only: videos are never reviews (they have their own block).
+    tour?.id ? listOf<Testimonial>(`/api/testimonials?tour_id=${encodeURIComponent(tour.id)}&status=published&kind=written&limit=12`) : Promise.resolve([] as Testimonial[]),
     listOf<Specialist>('/api/specialists?status=published&limit=12'),
-    flightsOf()
+    flightsOf(),
+    // Videos linked to this safari (guests' videos and trip films; never reviews).
+    loadLinkedVideos(fetch, 'tour_id', tour?.id),
+    // Published guides, while the guides pages are live (English records).
+    parent().then(({ publicSettings }) => loadLiveGuides(rawFetch, publicSettings as Record<string, unknown> | undefined))
   ]);
   const specialist = [...specialists].sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)))[0] ?? null;
 
-  return withImageMeta(fetch, { tour, faqs, reviews: reviews.filter((r) => r.tour_id === tour?.id && r.message), specialist, flights }, [tour?.banner_image_url, tour?.main_image_url]);
+  // Linked to this safari by its own tour or its list of tours (a review can name several).
+  const linked = (r: Testimonial) =>
+    r.tour_id === tour?.id || ((r as Testimonial & { tour_ids?: string[] | null }).tour_ids ?? []).includes(tour?.id ?? '');
+  const writtenOnly = (r: Testimonial) => ((r as Testimonial & { kind?: string | null }).kind ?? 'written') === 'written';
+  // "Your likely guides": the guides related to this safari, then to its destination, then by region.
+  const destination = (tour as (Tour & { destinations?: { name?: string | null } | null }) | null)?.destinations;
+  const likely = likelyGuides(guides, { tourId: tour?.id, destinationIds: [tour?.destination_id], places: [destination?.name] });
+  return withImageMeta(
+    fetch,
+    {
+      tour,
+      faqs,
+      reviews: reviews.filter((r) => linked(r) && writtenOnly(r) && r.message),
+      specialist,
+      flights,
+      videos: groupVideos(videos),
+      likelyGuides: likely,
+      guideStubs: guides.map(toStub)
+    },
+    [tour?.banner_image_url, tour?.main_image_url, ...likely.map((g) => g.portrait_url)]
+  );
 };

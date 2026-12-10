@@ -11,6 +11,7 @@
   import AdminTextArea from './AdminTextArea.svelte';
   import RichTextEditor from './RichTextEditor.svelte';
   import ToastStack from './ToastStack.svelte';
+  import EntityMultiPicker from './pickers/EntityMultiPicker.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import LoadingState from '$lib/components/public/LoadingState.svelte';
 
@@ -44,6 +45,7 @@
     content: '',
     excerpt: '',
     featured_image_url: '',
+    guide_ids: [] as string[],
     meta_description: '',
     meta_title: '',
     og_image_url: '',
@@ -114,6 +116,7 @@
         content: String(post.content ?? ''),
         excerpt: String(post.excerpt ?? ''),
         featured_image_url: String(post.featured_image_url ?? ''),
+        guide_ids: Array.isArray(post.guide_ids) ? post.guide_ids.map(String) : [],
         meta_description: String(post.meta_description ?? ''),
         meta_title: String(post.meta_title ?? ''),
         og_image_url: String(post.og_image_url ?? ''),
@@ -145,6 +148,7 @@
       content: bodyHtml(form.content),
       excerpt: form.excerpt.trim() || null,
       featured_image_url: form.featured_image_url.trim() || null,
+      guide_ids: form.guide_ids,
       meta_description: form.meta_description.trim() || null,
       meta_title: form.meta_title.trim() || null,
       og_image_url: form.og_image_url.trim() || null,
@@ -249,6 +253,7 @@
             />
             <AdminFormInput label="Author name" name="author_name" bind:value={form.author_name} placeholder="e.g. Emnel Team" />
             <AdminFormInput label="Published at" name="published_at" type="datetime-local" bind:value={form.published_at} />
+            <EntityMultiPicker label="Guides" kind="guides" bind:value={form.guide_ids} hint="Field notes by or about these guides." />
           </div>
         </div>
       </div>

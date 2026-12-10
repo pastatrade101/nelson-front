@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Save, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/api/client';
+  import { cdnUrl } from '$lib/img';
   import AdminButton from '$lib/components/admin/AdminButton.svelte';
   import AdminFormInput from '$lib/components/admin/AdminFormInput.svelte';
   import AdminPageHeader from '$lib/components/admin/AdminPageHeader.svelte';
@@ -9,6 +10,7 @@
   import ToastStack from '$lib/components/admin/ToastStack.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
   import LoadingState from '$lib/components/public/LoadingState.svelte';
+  import { clockToIsoDuration, durationToSave, isoDurationToClock, youTubeId } from '../testimonials/video';
 
   // The About page is stored as `about_*` rows in the shared homepage_sections
   // table. Saving uses the bulk endpoint, which upserts on section_key — so the
@@ -28,6 +30,7 @@
   type Stat = { value: string; label: string };
   type Guide = { name: string; title: string; speciality: string; years: string; quote: string; author: string; image_url: string };
   type Block = { title: string; body: string; items?: string[] };
+  type TrustItem = { label: string; link: string };
 
   const KEYS = [
     'about_seo',
@@ -80,6 +83,22 @@
   let blocks: Block[] = [];
   let mediaItems: MediaItem[] = [];
 
+  // The shared trust line (homepage_sections row `site_trust`): one list shown on
+  // the homepage, /about and Our Guides. Saved only when the row exists, so
+  // this page never creates an empty one.
+  let trustRow: Record<string, unknown> | null = null;
+  let trustItems: TrustItem[] = [];
+
+  // "How it began" film: its length is edited as m:ss and stored as ISO 8601.
+  let filmLength = '';
+  $: filmUrl = (ex.about_beginning?.video_url ?? '').trim();
+  $: filmId = youTubeId(filmUrl);
+  $: filmLengthIso = clockToIsoDuration(filmLength);
+
+  // While Our Guides is not live, /about shows the team list below; once it is,
+  // the team comes from Admin › Guides and this list is kept read-only.
+  let guidesLive = false;
+
   let loading = true;
   let saving = false;
   let error = '';
@@ -107,6 +126,14 @@
 
       for (const row of list) {
         const key = str(row.section_key);
+        if (key === 'site_trust') {
+          trustRow = row;
+          const items = (row.extra_data as Record<string, unknown> | null)?.items;
+          trustItems = (Array.isArray(items) ? items : [])
+            .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+            .map((item) => ({ label: str(item.label), link: str(item.link) }));
+          continue;
+        }
         if (!(KEYS as readonly string[]).includes(key)) continue;
         nextSections[key] = {
           section_key: key,
@@ -133,10 +160,19 @@
       guides = (Array.isArray(nextRaw.about_guides?.guides) ? nextRaw.about_guides.guides : []) as Guide[];
       licences = (Array.isArray(nextRaw.about_licences?.items) ? nextRaw.about_licences.items : []) as string[];
       blocks = (Array.isArray(nextRaw.about_giving?.blocks) ? nextRaw.about_giving.blocks : []) as Block[];
+      filmLength = isoDurationToClock(str(nextRaw.about_beginning?.video_duration));
     } catch (e) {
       error = e instanceof Error ? e.message : 'Unable to load the About page content.';
     } finally {
       loading = false;
+    }
+
+    try {
+      const res = await api.settings.public();
+      const live = (res.data ?? {}).guides_live;
+      guidesLive = live === true || live === 'true';
+    } catch {
+      guidesLive = false;
     }
 
     try {
@@ -148,18 +184,60 @@
     }
   };
 
+  const filmProblem = (): string | null => {
+    const film = ex.about_beginning ?? {};
+    if (!filmUrl) return null;
+    if (!filmId) return 'The film link must be a YouTube link.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(str(film.video_upload_date).trim())) return 'Add the film’s upload date, as YouTube shows it.';
+    if (!filmLengthIso) return 'Add the film’s length as minutes:seconds, for example 4:05.';
+    if (!str(film.video_title).trim()) return 'Add a title for the film.';
+    if (!str(film.video_description).trim()) return 'Add a description of the film.';
+    return null;
+  };
+
+  const trustProblem = (): string | null => {
+    for (const [i, item] of trustItems.entries()) {
+      if (!item.label.trim() && item.link.trim()) return `Trust line, item ${i + 1}: add the words to show.`;
+      const link = item.link.trim();
+      if (link && !(link.startsWith('/') && !link.startsWith('//')) && !/^https:\/\/\S+$/i.test(link)) return `Trust line, item ${i + 1}: a link starts with / or https://.`;
+    }
+    return null;
+  };
+
   const save = async () => {
     if (saving) return;
+    const problem = filmProblem() ?? trustProblem();
+    if (problem) { toast(problem, 'error'); return; }
     saving = true;
     try {
-      const payload = KEYS.map((k) => {
+      const payload: Array<Record<string, unknown>> = KEYS.map((k) => {
         const extra: Record<string, unknown> = { ...rawExtra[k], ...ex[k] };
         if (k === 'about_stats') extra.stats = stats;
         if (k === 'about_guides') extra.guides = guides;
         if (k === 'about_licences') extra.items = licences;
         if (k === 'about_giving') extra.blocks = blocks;
+        if (k === 'about_beginning') {
+          extra.video_duration = durationToSave(filmLength, str(rawExtra[k]?.video_duration)) ?? '';
+        }
         return { ...sections[k], extra_data: extra };
       });
+      if (trustRow) {
+        const items = trustItems
+          .map((item) => ({ label: item.label.trim(), link: item.link.trim() }))
+          .filter((item) => item.label);
+        payload.push({
+          section_key: 'site_trust',
+          title: trustRow.title ?? null,
+          subtitle: trustRow.subtitle ?? null,
+          content: trustRow.content ?? null,
+          image_url: trustRow.image_url ?? null,
+          button_text: trustRow.button_text ?? null,
+          button_url: trustRow.button_url ?? null,
+          is_active: trustRow.is_active !== false,
+          sort_order: typeof trustRow.sort_order === 'number' ? trustRow.sort_order : 0,
+          extra_data: { ...((trustRow.extra_data as Record<string, unknown> | null) ?? {}), items }
+        });
+      }
       await api.homepage.update(payload);
       toast('About page saved.');
       await load();
@@ -264,8 +342,34 @@
             {#if key === 'about_beginning'}
               <div class="grid gap-4 border border-ink/10 bg-sand/25 p-4">
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Guest film (optional)</p>
-                <AdminFormInput label="Video URL (YouTube or Vimeo)" name="video_url" bind:value={ex[key].video_url} placeholder="https://www.youtube.com/watch?v=..." />
+                <div class="grid gap-1.5">
+                  <AdminFormInput label="Video URL (YouTube)" name="video_url" bind:value={ex[key].video_url} placeholder="https://www.youtube.com/watch?v=..." />
+                  {#if filmId}
+                    <p class="text-xs text-ink/60">Video id: <span class="font-mono">{filmId}</span></p>
+                  {:else if filmUrl}
+                    <p class="text-xs font-semibold text-red-700">This is not a YouTube link we can read. Paste the address of the video page.</p>
+                  {/if}
+                </div>
                 <AdminFormInput label="Video caption" name="video_caption" bind:value={ex[key].video_caption} />
+                <p class="text-xs text-ink/55">
+                  The four fields below are required when a film link is set. Upload date and length as YouTube shows them; title and description in Emnel's own words, never copied from YouTube.
+                </p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <AdminFormInput label="Upload date" name="video_upload_date" type="date" bind:value={ex[key].video_upload_date} />
+                  <div class="grid gap-1.5">
+                    <AdminFormInput label="Length (m:ss)" name="video_length" bind:value={filmLength} placeholder="4:05" />
+                    {#if filmLengthIso}
+                      <p class="text-xs text-ink/60">Saved as <span class="font-mono">{filmLengthIso}</span></p>
+                    {:else if filmLength.trim()}
+                      <p class="text-xs font-semibold text-red-700">Write the length as minutes:seconds, for example 4:05.</p>
+                    {/if}
+                  </div>
+                </div>
+                <AdminFormInput label="Film title" name="video_title" bind:value={ex[key].video_title} />
+                <label class="grid gap-1.5 text-sm font-medium text-ink">
+                  <span>Film description</span>
+                  <textarea class={textarea} rows={3} bind:value={ex[key].video_description}></textarea>
+                </label>
                 <label class="grid gap-1.5 text-sm font-medium text-ink">
                   <span>Text after the film</span>
                   <textarea class={textarea} rows={4} bind:value={ex[key].closing}></textarea>
@@ -319,36 +423,58 @@
               <div class="grid gap-3 border-t border-ink/10 pt-4">
                 <div class="flex items-center justify-between">
                   <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Team members</p>
-                  <AdminButton size="sm" variant="secondary" on:click={() => (guides = [...guides, { name: '', title: '', speciality: '', years: '', quote: '', author: '', image_url: '' }])}>
-                    <Plus size={15} /> Add member
-                  </AdminButton>
+                  {#if !guidesLive}
+                    <AdminButton size="sm" variant="secondary" on:click={() => (guides = [...guides, { name: '', title: '', speciality: '', years: '', quote: '', author: '', image_url: '' }])}>
+                      <Plus size={15} /> Add member
+                    </AdminButton>
+                  {/if}
                 </div>
-                {#each guides as g, i}
-                  <div class="grid gap-3 border border-ink/10 bg-sand/25 p-4">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold uppercase tracking-[0.14em] text-ink/50">{g.name || `Member ${i + 1}`}</span>
-                      <div class="flex gap-1">
-                        <AdminButton size="sm" variant="ghost" ariaLabel="Move up" on:click={() => (guides = move(guides, i, -1))}><ArrowUp size={14} /></AdminButton>
-                        <AdminButton size="sm" variant="ghost" ariaLabel="Move down" on:click={() => (guides = move(guides, i, 1))}><ArrowDown size={14} /></AdminButton>
-                        <AdminButton size="sm" variant="danger" ariaLabel="Remove" on:click={() => (guides = guides.filter((_, j) => j !== i))}><Trash2 size={14} /></AdminButton>
+                {#if guidesLive}
+                  <p class="border border-ink/10 bg-sand/25 p-3 text-xs text-ink/65">
+                    Our Guides is live: the team on /about now comes from <a class="font-semibold text-forest underline" href="/admin/guides">Admin › Guides</a>. This old list is kept read-only.
+                  </p>
+                  {#each guides as g, i}
+                    <div class="flex items-center gap-3 border border-ink/10 bg-sand/15 p-3">
+                      {#if g.image_url}
+                        <img class="h-10 w-10 shrink-0 object-cover" src={cdnUrl(g.image_url)} alt="" />
+                      {/if}
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-ink">{g.name || `Member ${i + 1}`}</p>
+                        {#if g.title}<p class="truncate text-xs text-ink/55">{g.title}</p>{/if}
                       </div>
                     </div>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                      <AdminFormInput label="Name" name={`g_name_${i}`} bind:value={g.name} />
-                      <AdminFormInput label="Role" name={`g_title_${i}`} bind:value={g.title} placeholder="Senior Guide · English Speaking" />
+                  {/each}
+                {:else}
+                  <p class="border border-ink/10 bg-sand/25 p-3 text-xs text-ink/65">
+                    After Our Guides goes live, the team on /about comes from <a class="font-semibold text-forest underline" href="/admin/guides">Admin › Guides</a> and this list becomes read-only.
+                  </p>
+                  {#each guides as g, i}
+                    <div class="grid gap-3 border border-ink/10 bg-sand/25 p-4">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-[0.14em] text-ink/50">{g.name || `Member ${i + 1}`}</span>
+                        <div class="flex gap-1">
+                          <AdminButton size="sm" variant="ghost" ariaLabel="Move up" on:click={() => (guides = move(guides, i, -1))}><ArrowUp size={14} /></AdminButton>
+                          <AdminButton size="sm" variant="ghost" ariaLabel="Move down" on:click={() => (guides = move(guides, i, 1))}><ArrowDown size={14} /></AdminButton>
+                          <AdminButton size="sm" variant="danger" ariaLabel="Remove" on:click={() => (guides = guides.filter((_, j) => j !== i))}><Trash2 size={14} /></AdminButton>
+                        </div>
+                      </div>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        <AdminFormInput label="Name" name={`g_name_${i}`} bind:value={g.name} />
+                        <AdminFormInput label="Role" name={`g_title_${i}`} bind:value={g.title} />
+                      </div>
+                      <MediaPicker label="Photo (optional)" media={mediaItems} uploadFolder="about" bind:value={g.image_url} />
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        <AdminFormInput label="Speciality (optional)" name={`g_spec_${i}`} bind:value={g.speciality} />
+                        <AdminFormInput label="Experience (optional)" name={`g_years_${i}`} bind:value={g.years} />
+                      </div>
+                      <label class="grid gap-1.5 text-sm font-medium text-ink">
+                        <span>Guest quote (optional)</span>
+                        <textarea class={textarea} rows={2} bind:value={g.quote}></textarea>
+                      </label>
+                      <AdminFormInput label="Quote attribution (optional)" name={`g_author_${i}`} bind:value={g.author} />
                     </div>
-                    <MediaPicker label="Photo (optional)" media={mediaItems} uploadFolder="about" bind:value={g.image_url} />
-                    <div class="grid gap-3 sm:grid-cols-2">
-                      <AdminFormInput label="Speciality (optional)" name={`g_spec_${i}`} bind:value={g.speciality} />
-                      <AdminFormInput label="Experience (optional)" name={`g_years_${i}`} bind:value={g.years} />
-                    </div>
-                    <label class="grid gap-1.5 text-sm font-medium text-ink">
-                      <span>Guest quote (optional)</span>
-                      <textarea class={textarea} rows={2} bind:value={g.quote}></textarea>
-                    </label>
-                    <AdminFormInput label="Quote attribution (optional)" name={`g_author_${i}`} bind:value={g.author} />
-                  </div>
-                {/each}
+                  {/each}
+                {/if}
               </div>
             {/if}
 
@@ -418,6 +544,40 @@
           {/if}
         </div>
       </section>
+
+      {#if key === 'about_hero'}
+        <section class="rounded-none border border-ink/10 bg-surface p-5">
+          <div class="border-b border-ink/10 pb-4">
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Trust line (shared)</p>
+            <p class="mt-0.5 text-xs text-ink/50">site_trust · also shown on the homepage and on Our Guides. Editing it here changes it in all three places.</p>
+          </div>
+          {#if trustRow}
+            <div class="grid gap-3 pt-4">
+              <div class="flex items-center justify-between">
+                <p class="text-xs text-ink/55">Each item is one fact. A link is optional: a page on this site (/about) or https://.</p>
+                <AdminButton size="sm" variant="secondary" on:click={() => (trustItems = [...trustItems, { label: '', link: '' }])}>
+                  <Plus size={15} /> Add item
+                </AdminButton>
+              </div>
+              {#each trustItems as item, i}
+                <div class="grid gap-3 border border-ink/10 bg-sand/25 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <AdminFormInput label={`Item ${i + 1}`} name={`trust_label_${i}`} bind:value={item.label} />
+                  <AdminFormInput label="Link (optional)" name={`trust_link_${i}`} bind:value={item.link} />
+                  <div class="flex gap-1 pb-1">
+                    <AdminButton size="sm" variant="ghost" ariaLabel="Move up" on:click={() => (trustItems = move(trustItems, i, -1))}><ArrowUp size={14} /></AdminButton>
+                    <AdminButton size="sm" variant="ghost" ariaLabel="Move down" on:click={() => (trustItems = move(trustItems, i, 1))}><ArrowDown size={14} /></AdminButton>
+                    <AdminButton size="sm" variant="danger" ariaLabel="Remove" on:click={() => (trustItems = trustItems.filter((_, j) => j !== i))}><Trash2 size={14} /></AdminButton>
+                  </div>
+                </div>
+              {:else}
+                <p class="text-sm text-ink/55">No items: the trust line is hidden everywhere.</p>
+              {/each}
+            </div>
+          {:else}
+            <p class="pt-4 text-sm text-ink/55">The shared trust line is not set up in the database yet.</p>
+          {/if}
+        </section>
+      {/if}
     {/each}
   </div>
 

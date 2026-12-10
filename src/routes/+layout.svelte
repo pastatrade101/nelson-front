@@ -19,7 +19,7 @@
   import { applyBranding, branding, brandColorStyleTag, settingsNames } from '$lib/branding';
   import { cdnUrl } from '$lib/img';
   import { SITE_URL } from '$lib/config/env';
-  import { canonicalForPath, isPrivateOrUtilityPath, resolvePageSeo, safeSiteOrigin } from '$lib/seo-policy';
+  import { canonicalForPath, isEnglishOnlyPath, isPrivateOrUtilityPath, resolvePageSeo, safeSiteOrigin } from '$lib/seo-policy';
   import { CARD_DESCRIPTION_MAX, clampDescription, fitTitle } from '$lib/seo-text';
   import { DEFAULT_LOCALE, LOCALE_TAGS, isKnownLocale, localeNavigationHref, localizeHref, stripLocale } from '$lib/i18n/locale';
   import { locale as pageLocale, t } from '$lib/i18n/ui';
@@ -108,8 +108,13 @@
       return address;
     }
   };
-  $: canonicalUrl = lang === DEFAULT_LOCALE ? englishCanonical : inLanguage(englishCanonical, siteOrigin, lang);
-  $: alternates = languages.length > 1
+  // English-only pages (Our Guides: the page says `englishOnly`, or its address
+  // does) have no language versions: no hreflang, and a copy at a language
+  // address is noindex with the English address as its canonical.
+  $: englishOnly = ($page.data as { englishOnly?: boolean })?.englishOnly === true || isEnglishOnlyPath(path);
+  $: englishCopy = englishOnly && lang !== DEFAULT_LOCALE;
+  $: canonicalUrl = lang === DEFAULT_LOCALE || englishOnly ? englishCanonical : inLanguage(englishCanonical, siteOrigin, lang);
+  $: alternates = languages.length > 1 && !englishOnly
     ? languages.filter((language) => isKnownLocale(language.code)).map((language) => ({ hreflang: language.code, href: inLanguage(englishCanonical, siteOrigin, language.code) }))
     : [];
   $: defaultOgImage = settingText(publicSettings, 'default_og_image_url') || '/emnel-icon.png';
@@ -119,7 +124,7 @@
   $: isErrorPage = $page.status >= 400;
   $: robots = isAdmin || isPrivateOrUtility || !indexingEnabled
     ? 'noindex,nofollow'
-    : defaultSeo.noindex || isErrorPage
+    : defaultSeo.noindex || isErrorPage || englishCopy
       ? 'noindex,follow'
       : seoOverride?.robots?.trim() || 'index,follow';
 
@@ -375,7 +380,7 @@
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={defaultSeo.imageAlt || seoOgTitle} />
     <link rel="canonical" href={canonicalUrl} />
-    <meta property="og:locale" content={LOCALE_TAGS[lang].replace('-', '_')} />
+    <meta property="og:locale" content={LOCALE_TAGS[englishOnly ? DEFAULT_LOCALE : lang].replace('-', '_')} />
     {#if robots.startsWith('index') && alternates.length}
       {#each alternates as alternate (alternate.hreflang)}
         <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
@@ -402,7 +407,7 @@
 
 <!-- Org-wide schema (JsonLd injects via {@html}; a {mustache} inside <script> is
      not interpolated by Svelte, which is what broke the old inline block). -->
-<JsonLd data={organizationGraph({ origin: siteOrigin, settings: publicSettings, branding: $branding })} />
+<JsonLd data={organizationGraph({ origin: siteOrigin, settings: publicSettings, branding: $branding, founder: data.founder ?? null })} />
 {#if seoStructured}
   <JsonLd data={seoStructured} />
 {/if}
@@ -420,7 +425,7 @@
   >
     {$t('a11y.skip_to_content')}
   </a>
-  <Navbar essentialsLive={data.essentialsLive ?? false} countries={data.countries ?? []} destinationTree={data.destinationTree ?? []} {languages} />
+  <Navbar essentialsLive={data.essentialsLive ?? false} guidesLive={settingBool(publicSettings, 'guides_live', false)} countries={data.countries ?? []} destinationTree={data.destinationTree ?? []} {languages} />
 {/if}
 
 <!-- site-type: the public type scale (app.css); the CMS keeps its own. -->

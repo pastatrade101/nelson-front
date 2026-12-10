@@ -69,8 +69,9 @@ export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
       items: [],
       pagination: { page: 1, limit: 8, total: 0, totalPages: 0 }
     }),
-    // Every published review: the section shows three, the hero's score counts them all.
-    safeJson<Paginated<Testimonial>>('/api/testimonials?status=published&limit=100', fetch, {
+    // Written reviews only (videos are never reviews): the section shows three,
+    // featured first. The hero's score line reads the rating_links setting instead.
+    safeJson<Paginated<Testimonial>>('/api/testimonials?status=published&kind=written&limit=100', fetch, {
       items: [],
       pagination: { page: 1, limit: 100, total: 0, totalPages: 0 }
     }),
@@ -87,12 +88,6 @@ export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
     }),
     safeJson<Paginated<Tour>>('/api/tours?status=published&limit=100', fetch, NO_TOURS)
   ]);
-
-  // The hero's score line: an average of the ratings published reviews carry.
-  const rated = testimonialPage.items.map((t) => Number(t.rating)).filter((r) => Number.isFinite(r) && r > 0);
-  const reviewScore = rated.length
-    ? { average: rated.reduce((sum, r) => sum + r, 0) / rated.length, count: rated.length }
-    : null;
 
   const sections = Object.fromEntries(sectionRows.map((section) => [section.section_key, section]));
   const destinations = [...destinationPage.items]
@@ -135,7 +130,6 @@ export const load: PageLoad = async ({ fetch: rawFetch, url }) => {
     faqs: faqPage.items,
     gallery: galleryPage.items,
     testimonials,
-    reviewScore,
     posts: blogPage.items.filter((post) => !post.status || post.status === 'published'),
     styles: [...stylePage.items]
       .filter((style) => !style.status || style.status === 'published')

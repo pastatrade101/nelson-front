@@ -67,3 +67,29 @@ test('profile links lose tracking tags', () => {
   );
   assert.equal(cleanProfileUrl('javascript:alert(1)'), '');
 });
+
+test('the company carries its licence, membership and expertise, and the ministry is one node', () => {
+  const graph = organizationGraph({ origin: 'https://www.emneladventures.com', settings: { ...settings, default_meta_description: 'Plan private Tanzania safaris.' }, branding })['@graph'];
+  const [org, site, mnrt] = graph;
+  assert.equal(org.description, 'Plan private Tanzania safaris.');
+  assert.equal(org.knowsAbout.length, 6);
+  assert.equal(org.hasCredential.identifier.value, '019092');
+  assert.deepEqual(org.hasCredential.recognizedBy, { '@id': 'https://www.emneladventures.com/#mnrt' });
+  assert.equal(org.memberOf.name, 'Tanzania Local Tour Operators Association (TLTO)');
+  assert.equal(mnrt['@id'], 'https://www.emneladventures.com/#mnrt');
+  assert.equal(mnrt['@type'], 'GovernmentOrganization');
+  assert.ok(!('url' in mnrt), 'the ministry address waits for confirmation');
+  assert.equal(site.inLanguage, 'en-GB');
+  assert.equal(graph.filter((n) => n['@type'] === 'TravelAgency').length, 1);
+  assert.equal(graph.filter((n) => n['@type'] === 'WebSite').length, 1);
+});
+
+test('the founder is his guide profile by @id only once it is published', () => {
+  const [draft] = organizationGraph({ origin: 'https://www.emneladventures.com', settings, branding })['@graph'];
+  assert.deepEqual(draft.founder, { '@type': 'Person', name: 'Nelson Laizer' });
+  assert.ok(!('description' in organizationGraph({ origin: 'https://x.test', settings: {}, branding: {} })['@graph'][0]));
+  const [live] = organizationGraph({ origin: 'https://www.emneladventures.com', settings, branding, founder: { slug: 'nelson-laizer', name: 'Nelson Laizer' } })['@graph'];
+  assert.equal(live.founder['@id'], 'https://www.emneladventures.com/our-guides/nelson-laizer#person');
+  assert.equal(live.founder.url, 'https://www.emneladventures.com/our-guides/nelson-laizer');
+  assert.equal(live.founder.name, 'Nelson Laizer');
+});

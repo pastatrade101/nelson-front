@@ -35,7 +35,16 @@ export const budgetStays = (key: string, lang?: string) => say(lang, `trip_plann
 export const CUSTOM_BUDGET = 'custom';
 export const MAX_DAYS = 60;
 export type PlannerCatalog = { tours: Tour[]; destinations: Array<{ name: string; slug: string }>; available: boolean };
-export type Entry = { url: string; params: Record<string, string[]>; tour?: { id: string; slug: string; title: string }; lodge?: { slug: string; name: string } };
+export type Entry = {
+  url: string;
+  params: Record<string, string[]>;
+  tour?: { id: string; slug: string; title: string };
+  lodge?: { slug: string; name: string };
+  /** A published guide the traveller asked for (/plan-my-trip?guide={slug}, from their profile). */
+  guide?: { slug: string; name: string };
+};
+/** The guide most recently asked for, if any. */
+export const requestedGuide = (entries: Entry[]) => [...entries].reverse().find((e) => e.guide)?.guide;
 export type PlannerDraft = {
   safariType: string; days: string; startDate: string; month: string; adults: number; children: number;
   budgetTier: string; budget: string; fullName: string; email: string; phone: string; notes: string;
@@ -127,11 +136,14 @@ export function recommendations(d: PlannerDraft, tours: Tour[], selectedTourId =
 }
 export function submission(d: PlannerDraft, entries: Entry[], savedTrips: unknown[], key: string, selectedCurrency: string, url: string, honeypot: string) {
   const latestTour = [...entries].reverse().find((e) => e.tour)?.tour;
+  // A guide asked for on their profile leads the message, so it is the first thing the team reads.
+  const guide = requestedGuide(entries);
+  const message = [guide ? `Requested guide: ${guide.name}` : '', d.notes.trim()].filter(Boolean).join('\n\n');
   const tier = BUDGETS.find((b) => b.key === d.budgetTier);
   const custom = d.budgetTier === CUSTOM_BUDGET;
   return {
     tour_id: latestTour?.id || null, full_name: d.fullName.trim(), email: d.email.trim(), phone: d.phone.trim() || null, country: null,
-    travel_date: d.startDate || null, number_of_adults: d.adults, number_of_children: d.children, special_requests: '', message: d.notes.trim(),
+    travel_date: d.startDate || null, number_of_adults: d.adults, number_of_children: d.children, special_requests: '', message,
     source: 'plan_my_trip', currency: 'USD', selected_currency: selectedCurrency, idempotency_key: key, hp_company: honeypot,
     lead_context: {
       v: 3, form_type: 'emnel_safari_quote', lead_source: 'Website Plan My Trip', source_page_url: url, selected_trip: latestTour?.title || '',

@@ -74,7 +74,7 @@ export const load: PageLoad = async ({ params, fetch: rawFetch, url }) => {
   const [tourResults, testimonialsResult] = await Promise.all([
     Promise.allSettled(tourIds.map((id) => fetch(`/api/tours/${encodeURIComponent(id)}`))),
     wantsReviews
-      ? fetch('/api/testimonials?status=published&limit=6').catch(() => null)
+      ? fetch('/api/testimonials?status=published&kind=written&limit=6').catch(() => null)
       : Promise.resolve(null)
   ]);
 

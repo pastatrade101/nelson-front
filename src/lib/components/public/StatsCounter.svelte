@@ -4,6 +4,8 @@
   import { Award, Compass, MapPin, Star } from '@lucide/svelte';
   import { api } from '$lib/api/client';
   import { fadeUpOnScroll } from '$lib/animations';
+  import { page } from '$app/stores';
+  import { ratingLinks } from '$lib/trust';
 
   // Values + labels are CMS-overridable via the `stats` prop; icons stay in
   // code (positional) since they are a design detail, not editable content.
@@ -11,12 +13,17 @@
   type Stat = StatInput & { icon: typeof Award };
 
   // Sensible defaults; trip/destination counts are still filled from the API.
+  // The rating is never a figure of its own: it is the first platform rating
+  // in Settings (`rating_links`), named with its platform, or it is left out.
   export let stats: StatInput[] | null = null;
+  $: platformRating = ratingLinks(($page.data?.publicSettings ?? {}) as Record<string, unknown>).find((r) => r.rating !== null);
   $: baseStats = stats ?? [
     { value: 9, suffix: '+', label: $tr('stats_counter.stat1') },
     { value: 20, suffix: '+', label: $tr('stats_counter.stat2') },
     { value: 5, suffix: '', label: $tr('stats_counter.stat3') },
-    { value: 4.9, decimals: 1, suffix: '★', label: $tr('stats_counter.stat4') }
+    ...(platformRating?.rating
+      ? [{ value: platformRating.rating, decimals: 1, suffix: '★', label: $tr('stats_counter.rating_on', { platform: platformRating.label }) }]
+      : [])
   ];
 
   const icons = [Award, Compass, MapPin, Star];

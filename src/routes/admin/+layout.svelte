@@ -30,6 +30,8 @@
     '/admin/media': 'Media Library',
     '/admin/testimonials': 'Testimonials',
     '/admin/specialists': 'Specialists',
+    '/admin/guides': 'Guides',
+    '/admin/guides/new': 'New guide',
     '/admin/faqs': 'FAQs',
     '/admin/homepage': 'Homepage',
     '/admin/about': 'About Page',
@@ -47,7 +49,7 @@
 
   $: path = $page.url.pathname;
   $: isLogin = path === '/admin/login';
-  $: title = titles[path] ?? 'Admin';
+  $: title = titles[path] ?? (path.startsWith('/admin/guides/') ? 'Guide' : 'Admin');
   $: if (browser && !isLogin && !localStorage.getItem('admin_token')) goto('/admin/login');
 
   // The API said the saved login no longer works. Unsaved work stays on this

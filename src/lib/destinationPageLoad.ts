@@ -6,6 +6,8 @@ import { withImageMeta } from '$lib/responsiveImage';
 import { linkedDestinations } from '$lib/guideLayout';
 import { buildHubs, destinationPath, isHubKey, memberIds, pairsFor, type TreeNode } from '$lib/destinationHubs';
 import { formerPathsOf } from '$lib/redirects';
+import { groupVideos, likelyGuides, loadLinkedVideos, loadLiveGuides } from '$lib/pageVideos';
+import { toStub } from '$lib/guides';
 
 /**
  * Everything a destination page shows, for both addresses a destination can
@@ -79,6 +81,12 @@ export async function loadDestinationPage(
           list<Tour>(`/api/tours?status=published&is_featured=true&limit=9`),
           // Before the hub tags exist, "More destinations" still needs a list.
           tree.length ? Promise.resolve(tree as Destination[]) : list<Destination>(`/api/destinations?status=published&limit=100`)
+        ]);
+        // Videos linked to this destination (guests' videos, films and series;
+        // never reviews), and the published guides while the guides pages are live.
+        const [linkedVideos, liveGuides] = await Promise.all([
+          loadLinkedVideos(fetch, 'destination_id', destination.id),
+          parent().then((data) => loadLiveGuides(fetch, (data as { publicSettings?: Record<string, unknown> }).publicSettings))
         ]);
         const tourIds = new Set(tours.map((t) => t.id));
         const popularTours = tours.length >= 3 ? [] : featured.filter((t) => !tourIds.has(t.id)).slice(0, 6 - Math.min(tours.length, 3));
@@ -155,7 +163,11 @@ export async function loadDestinationPage(
           guideLodges,
           flightAccess,
           flightBlock: flightBlock ? { title: flightBlock.title ?? '', intro: flightBlock.intro ?? '' } : null,
-          tree
+          tree,
+          videos: groupVideos(linkedVideos),
+          // "Your likely guides": related to this destination, else by region.
+          likelyGuides: likelyGuides(liveGuides, { destinationIds: [destination.id], places: [destination.name, destination.region] }),
+          guideStubs: liveGuides.map(toStub)
         }, [destination.banner_image_url, destination.main_image_url, destination.image_url, destination]);
       }
     }

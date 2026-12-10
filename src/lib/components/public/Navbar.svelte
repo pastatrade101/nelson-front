@@ -31,7 +31,7 @@
     href: string; label: string; image?: string; description?: string; slug?: string;
     subtitle?: string; badge?: string; tier?: string; duration?: string; price?: string;
   };
-  type DropdownKey = 'tours' | 'destinations' | 'accommodation' | 'safari-styles';
+  type DropdownKey = 'tours' | 'destinations' | 'accommodation' | 'safari-styles' | 'about';
   type NavItem = { dropdown?: DropdownKey; href: string; label: string };
 
   let menuOpen = false;
@@ -165,6 +165,10 @@
   // only linked once at least one guide is published, so the nav never points at
   // an empty page. It appears by itself when the first guide goes live.
   export let essentialsLive = false;
+  // `guidesLive` is the `guides_live` setting: Our Guides is linked only once the
+  // pages are switched on. It sits under About: the header row has no room for
+  // another top-level item at 1280px once Safari Essentials is linked.
+  export let guidesLive = false;
 
   $: NAV = [
     { href: '/', label: $t('nav.home') },
@@ -173,15 +177,21 @@
     { href: '/accommodation', label: $t('navbar.accommodation'), dropdown: 'accommodation' },
     { href: '/safari-styles', label: $t('navbar.safari_styles'), dropdown: 'safari-styles' },
     ...(essentialsLive ? [{ href: '/safari-essentials', label: $t('navbar.safari_essentials') }] : []),
-    { href: '/about', label: $t('navbar.about') }
+    { href: '/about', label: $t('navbar.about'), ...(guidesLive ? { dropdown: 'about' as const } : {}) }
   ] as NavItem[];
+  // The About menu: Our Guides (only while the guides pages are live).
+  $: aboutLinks = guidesLive ? [{ href: '/our-guides', label: $t('navbar.our_guides') }] : [];
+  // About is shown as current on the guides pages too: they sit under it.
+  const isActiveItem = (currentPath: string, item: NavItem) =>
+    isActive(currentPath, item.href) || (item.dropdown === 'about' && isActive(currentPath, '/our-guides'));
 
   // Sub-links for the mobile accordion, per dropdown (label + href only are read).
   $: mobileSubLinks = {
     tours: categories,
     destinations,
     accommodation: ACCOMMODATION_BROWSE,
-    'safari-styles': styleLinks
+    'safari-styles': styleLinks,
+    about: aboutLinks
   } as Record<DropdownKey, NavLink[]>;
 
   // Background photo for a CTA panel: the first genuine http image from real data.
@@ -660,7 +670,7 @@
       <div class="flex items-center gap-2 self-stretch">
         <nav class="flex items-stretch gap-1 self-stretch" aria-label={$t('navbar.primary')}>
           {#each NAV as item}
-          {@const active = isActive(path, item.href)}
+          {@const active = isActiveItem(path, item)}
           {#if item.dropdown}
             <!-- svelte-ignore a11y-no-static-element-interactions -->
             <!-- The Destinations menu hangs from the header itself (centred on the
@@ -697,6 +707,14 @@
 
               {#if item.dropdown === 'destinations' && destinationMenu.length}
                 <DestinationsMenu hubs={destinationMenu} total={destinationTotal} open={openDropdown === 'destinations'} onClose={() => (openDropdown = '')} />
+              {:else if item.dropdown === 'about'}
+                {#if openDropdown === 'about' && aboutLinks.length}
+                  <div id="dd-about" class="absolute right-0 top-[calc(100%+1px)] z-50 min-w-[220px] border border-ink/[0.08] bg-[#FAF8F4] py-2 shadow-[0_36px_90px_-24px_rgba(28,26,22,0.35)]" transition:fly={{ y: -4, duration: 150 }}>
+                    {#each aboutLinks as link (link.href)}
+                      <a class="block px-5 py-2.5 text-[15px] font-medium text-ink/80 transition hover:bg-sand/50 hover:text-forest focus-visible:bg-sand/50 focus-visible:outline-none" href={$lh(link.href)} on:click={() => (openDropdown = '')}>{link.label}</a>
+                    {/each}
+                  </div>
+                {/if}
               {:else if openDropdown === item.dropdown && megaConfig[item.dropdown]}
                 <MegaMenu {...megaConfig[item.dropdown]} />
               {/if}
@@ -752,7 +770,7 @@
 
         <nav class="mt-5 grid gap-1" aria-label={$t('navbar.mobile')}>
           {#each NAV as item}
-            {@const active = isActive(path, item.href)}
+            {@const active = isActiveItem(path, item)}
             {#if item.dropdown}
               <div class="rounded-xl">
                 <div class="flex items-center">

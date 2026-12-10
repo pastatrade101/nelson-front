@@ -1,7 +1,8 @@
 /**
  * Structured data for the safari flights hub and route pages (Nelson's brief):
  *  - hub: WebPage (dateModified), BreadcrumbList, FAQPage, ItemList of routes,
- *    the airstrips, and the TravelAgency publisher with its TALA licence;
+ *    the airstrips, and the publisher by @id (the company node, with its TALA
+ *    licence, is in the sitewide graph: see organizationLd);
  *  - route: WebPage, BreadcrumbList, FAQPage, an Offer for the public "from"
  *    fare (USD, with the schedule's validity), and both airstrips.
  * An airstrip is an Airport with an iataCode only when its code is a real IATA
@@ -11,7 +12,7 @@
  */
 import type { FlightAirstrip, FlightFaq, FlightRoute, FlightRouteSummary, FlightsHubPage } from './flights';
 
-/** Emnel's TALA tour operator licence number (from the flights brief). */
+/** Emnel's TALA tour operator licence number (from the flights brief). The sitewide company node carries it. */
 export const TALA_LICENCE = '019092';
 
 type Ld = Record<string, unknown>;
@@ -22,13 +23,12 @@ const clean = (s: string | null | undefined) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export const publisherLd = (origin: string, name: string): Ld => ({
-  '@type': 'TravelAgency',
-  '@id': `${origin}/#organization`,
-  name,
-  url: `${origin}/`,
-  identifier: { '@type': 'PropertyValue', propertyID: 'TALA licence', value: TALA_LICENCE }
-});
+/**
+ * The publisher as a reference to the company node every page already carries
+ * (organizationLd, same @id): a second TravelAgency here would split the entity.
+ * `name` is kept in the signature for the callers; the name lives on that node.
+ */
+export const publisherLd = (origin: string, _name?: string): Ld => ({ '@id': `${origin}/#organization` });
 
 export const airstripLd = (a: Pick<FlightAirstrip, 'name' | 'slug' | 'code' | 'code_is_iata' | 'latitude' | 'longitude' | 'area_served'>, pageUrl: string): Ld => {
   const geo =
@@ -85,10 +85,9 @@ export const hubLd = (opts: {
       ...(opts.hub.updated_at ? { dateModified: opts.hub.updated_at } : {}),
       ...(opts.hub.reviewed_at ? { lastReviewed: opts.hub.reviewed_at } : {}),
       inLanguage: 'en',
-      publisher: { '@id': publisher['@id'] },
+      publisher,
       ...(opts.routes.length ? { mainEntity: { '@id': `${url}#routes` } } : {})
     },
-    publisher,
     breadcrumbs(opts.origin, [
       { name: 'Home', path: '/' },
       { name: 'Safari flights', path: opts.path }
@@ -159,10 +158,9 @@ export const routeLd = (opts: {
       ...(r.updated_at ? { dateModified: r.updated_at } : {}),
       ...(r.reviewed_at ? { lastReviewed: r.reviewed_at } : {}),
       inLanguage: 'en',
-      publisher: { '@id': publisher['@id'] },
+      publisher,
       ...(offer ? { mainEntity: { '@id': `${url}#fare` } } : {})
     },
-    publisher,
     breadcrumbs(opts.origin, crumbs),
     offer,
     faqPage(opts.faqs, url),

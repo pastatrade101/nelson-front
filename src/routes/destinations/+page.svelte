@@ -54,7 +54,7 @@
     // Supporting content for the lower sections — best-effort, never blocking.
     const [p, t, h, tr] = await Promise.allSettled([
       api.blog.list({ status: 'published', limit: 8 }),
-      api.testimonials.list({ status: 'published', limit: 6 }),
+      api.testimonials.list({ status: 'published', kind: 'written', limit: 6 }),
       api.homepage.get(),
       api.tours.list({ status: 'published', limit: 100 })
     ]);

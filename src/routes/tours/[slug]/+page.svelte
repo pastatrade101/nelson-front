@@ -58,6 +58,10 @@
   import { frequencyLabel, routePath, type FlightRouteSummary } from '$lib/flights';
   import TestimonialCard from '$lib/components/public/TestimonialCard.svelte';
   import SpecialistCard from '$lib/components/public/SpecialistCard.svelte';
+  import PageVideos from '$lib/components/public/PageVideos.svelte';
+  import LikelyGuides from '$lib/components/public/LikelyGuides.svelte';
+  import { NO_VIDEOS, allVideos, videoGraph, type PageVideos as Videos } from '$lib/pageVideos';
+  import { gt, type Guide, type GuideStub } from '$lib/guides';
 
   type DisplayDay = ItineraryDay;
 
@@ -187,33 +191,22 @@
     : [];
 
   // Guest reviews of this safari (CMS › Testimonials, linked to the tour) and
-  // the featured trip specialist. Only reviews shown on the page are marked up.
+  // the featured trip specialist. They are shown on the page, not marked up:
+  // review stars on a tour are self-serving reviews in Google's eyes, and the
+  // ratings the site states come from the review platforms (decision D3).
   $: reviews = (($page.data?.reviews ?? []) as Testimonial[]);
   $: specialist = (($page.data?.specialist ?? null) as Specialist | null);
-  $: ratedReviews = reviews.filter((r) => Number(r.rating) >= 1 && Number(r.rating) <= 5);
-  $: reviewLd = ratedReviews.length
-    ? {
-        review: ratedReviews.map((r) => ({
-          '@type': 'Review',
-          author: { '@type': 'Person', name: r.client_name },
-          reviewRating: { '@type': 'Rating', ratingValue: Number(r.rating), bestRating: 5, worstRating: 1 },
-          reviewBody: toMetaText(r.message, 500)
-        })),
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: Number((ratedReviews.reduce((sum, r) => sum + Number(r.rating), 0) / ratedReviews.length).toFixed(1)),
-          reviewCount: ratedReviews.length,
-          bestRating: 5,
-          worstRating: 1
-        }
-      }
-    : {};
+  // Videos linked to this safari: guests' videos join the guests' section
+  // (they are not reviews: no stars, no counts), trip films join the gallery.
+  $: videos = (($page.data?.videos ?? NO_VIDEOS) as Videos);
+  $: hasFilms = videos.films.length > 0 || videos.series.length > 0;
+  $: hasGuestWords = reviews.length > 0 || videos.testimonials.length > 0;
+  $: guideStubs = (($page.data?.guideStubs ?? []) as GuideStub[]);
+  $: tourGuides = (($page.data?.likelyGuides ?? []) as Guide[]);
+  $: videosLd = tour ? videoGraph(allVideos(videos), `${origin}/tours/${tour.slug}`, origin, guideStubs) : null;
   $: touristTripLd = tour
     ? {
-        // Product too when it carries reviews: Google reads ratings on a
-        // Product, not on a TouristTrip.
-        '@type': ratedReviews.length ? ['TouristTrip', 'Product'] : 'TouristTrip',
-        ...reviewLd,
+        '@type': 'TouristTrip',
         name: tour.title,
         description: toMetaText(tour.short_description ?? tour.full_description ?? ''),
         ...(tour.main_image_url ? { image: tour.main_image_url } : {}),
@@ -489,7 +482,7 @@
   $: tourNavLinks = [
     { key: 'overview', label: $t('common.overview'), show: true },
     { key: 'itinerary', label: $t('tour_page.tab_day_by_day'), show: displayDays.length > 0 },
-    { key: 'gallery', label: $t('tour_page.tab_gallery'), show: galleryImages.length > 0 },
+    { key: 'gallery', label: $t('tour_page.tab_gallery'), show: galleryImages.length > 0 || hasFilms },
     { key: 'included', label: $t('tour_page.tab_inclusions'), show: inclusions.length > 0 || exclusions.length > 0 },
     { key: 'pricing', label: $t('tour_page.tab_prices'), show: priceOptions.length > 0 },
     { key: 'stays', label: $t('tour_page.tab_where_you_stay'), show: stayLodges.length > 0 },
@@ -881,10 +874,14 @@
       {/if}
 
       <!-- Gallery -->
-      {#if galleryImages.length}
+      {#if galleryImages.length || hasFilms}
         <section id="gallery" class="scroll-mt-32">
           <span class="eyebrow inline-flex items-center gap-2.5 text-clay"><span class="h-px w-6 bg-clay"></span> {$t('tour_page.from_the_field')}</span>
           <h2 class="type-h2 mt-4 text-heading">{$t('tour_page.closer_look')}</h2>
+          {#if hasFilms}
+            <div class="mt-8"><PageVideos {videos} show="films" guides={guideStubs} /></div>
+          {/if}
+          {#if galleryImages.length}
           <div class="mt-8 grid gap-3 sm:grid-cols-2" use:staggeredCardReveal={{ selector: '.tour-gallery-card', y: 16, stagger: 0.05 }}>
             {#each galleryImages as image (image.id)}
               <figure class="tour-gallery-card group overflow-hidden border border-ink/10 bg-surface">
@@ -897,6 +894,7 @@
               </figure>
             {/each}
           </div>
+          {/if}
         </section>
       {/if}
 
@@ -1065,18 +1063,32 @@
   {/if}
 
   <!-- ── Guest reviews + the trip specialist (CMS › Testimonials / Specialists) ── -->
-  {#if reviews.length || specialist}
+  {#if hasGuestWords || specialist}
     <section id="reviews" class="scroll-mt-32 border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
       <div class="container-shell">
         <SectionHeader
-          eyebrow={reviews.length ? $t('tour_page.guest_reviews') : $t('tour_page.your_specialist')}
-          title={reviews.length ? $t('tour_page.guests_said') : $t('tour_page.person_who_plans')}
-          description={reviews.length ? $t('tour_page.from_guests') : ''}
+          eyebrow={hasGuestWords ? $t('tour_page.guest_reviews') : $t('tour_page.your_specialist')}
+          title={hasGuestWords ? $t('tour_page.guests_said') : $t('tour_page.person_who_plans')}
+          description={hasGuestWords ? $t('tour_page.from_guests') : ''}
         />
-        <div class="mt-10 grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {#each reviews as testimonial (testimonial.id)}<TestimonialCard {testimonial} />{/each}
-          {#if specialist}<SpecialistCard {specialist} />{/if}
-        </div>
+        {#if videos.testimonials.length}
+          <div class="mt-10"><PageVideos {videos} show="testimonials" guides={guideStubs} /></div>
+        {/if}
+        {#if reviews.length || specialist}
+          <div class="mt-10 grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {#each reviews as testimonial (testimonial.id)}<TestimonialCard {testimonial} />{/each}
+            {#if specialist}<SpecialistCard {specialist} />{/if}
+          </div>
+        {/if}
+      </div>
+    </section>
+  {/if}
+
+  <!-- ── Your likely guides (published guides, while the guides pages are live) ── -->
+  {#if tourGuides.length}
+    <section class="border-t border-ink/[0.07] bg-canvas py-14 md:py-20">
+      <div class="container-shell">
+        <LikelyGuides guides={tourGuides} title={$gt('guides.likely_guides')} headingId="tour-likely-guides" />
       </div>
     </section>
   {/if}
@@ -1199,6 +1211,7 @@
 {/if}
 
 {#if touristTripLd}<JsonLd data={touristTripLd} />{/if}
+{#if videosLd}<JsonLd data={videosLd} />{/if}
 {#if breadcrumbLd}<JsonLd data={breadcrumbLd} />{/if}
 <!-- Only this tour's own questions are marked up here; its category's and the
      general ones are shown in full but marked up on the page that owns them. -->

@@ -1,56 +1,63 @@
 <script lang="ts">
-  import { t as tr } from '$lib/i18n/ui';
-  import { onMount } from 'svelte';
+  import { t as tr, lh, locale } from '$lib/i18n/ui';
   import { BadgeCheck, MapPin, ShieldCheck, Star } from '@lucide/svelte';
-  import { api } from '$lib/api/client';
-  import type { Testimonial } from '$lib/types';
+  import { ratingText, type RatingLink, type TrustItem } from '$lib/trust';
 
-  // Social proof. Defaults to the brand rating, then refines from real published
-  // testimonials once they load (review count shown only when there are reviews).
-  let avg = 4.9;
-  let count = 0;
+  // Social proof from the two shared sources only: the review figures from
+  // Settings (`rating_links`) and the trust line from the `site_trust` row.
+  // Nothing is averaged or counted here. The three points below stand in only
+  // while site_trust is missing or switched off.
+  export let ratings: RatingLink[] = [];
+  export let items: TrustItem[] = [];
 
-  $: points = [
+  $: fallbackPoints = [
     { icon: MapPin, label: $tr('trust_strip.p1') },
     { icon: ShieldCheck, label: $tr('trust_strip.p2') },
     { icon: BadgeCheck, label: $tr('trust_strip.p3') }
   ];
-
-  onMount(async () => {
-    try {
-      const res = await api.testimonials.list({ status: 'published', limit: 200 });
-      const items = (res.data.items ?? []) as Testimonial[];
-      count = items.length;
-      const rated = items.map((t) => Number(t.rating)).filter((n) => n > 0);
-      if (rated.length) avg = Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10;
-    } catch {
-      count = 0;
-    }
-  });
+  const external = (href: string | null) => Boolean(href && /^https:\/\//i.test(href));
 </script>
 
 <section class="border-y border-forest/15 bg-forest/[0.07]">
-  <div class="container-shell flex flex-wrap items-center justify-center gap-x-8 gap-y-3 py-4 text-sm md:justify-between">
-    <div class="flex items-center gap-2">
-      <span class="flex" aria-hidden="true">
-        {#each Array(5) as _, i}
-          <Star size={16} class="text-emnel-gold" fill={i < Math.round(avg) ? 'currentColor' : 'none'} />
+  <div class={`container-shell flex flex-wrap items-center justify-center gap-x-8 gap-y-3 py-4 text-sm ${ratings.length ? 'md:justify-between' : ''}`}>
+    {#if ratings.length}
+      <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        {#each ratings as rating (rating.platform + rating.label)}
+          {#if rating.url}
+            <a class="inline-flex items-center gap-1.5 font-bold text-ink transition hover:text-forest" href={external(rating.url) ? rating.url : $lh(rating.url)} target={external(rating.url) ? '_blank' : undefined} rel={external(rating.url) ? 'noopener noreferrer' : undefined}>
+              <Star size={16} class="text-emnel-gold" fill="currentColor" aria-hidden="true" />
+              {ratingText(rating, $locale)}
+            </a>
+          {:else}
+            <span class="inline-flex items-center gap-1.5 font-bold text-ink">
+              <Star size={16} class="text-emnel-gold" fill="currentColor" aria-hidden="true" />
+              {ratingText(rating, $locale)}
+            </span>
+          {/if}
         {/each}
-      </span>
-      <span class="font-bold text-ink">{avg.toFixed(1)}/5</span>
-      {#if count > 0}
-        <span class="text-ink/70">{$tr('trust_strip.reviews', { count })}</span>
-      {:else}
-        <span class="text-ink/70">{$tr('trust_strip.loved')}</span>
-      {/if}
-    </div>
+      </div>
+    {/if}
 
     <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-      {#each points as p}
-        <span class="inline-flex items-center gap-1.5 font-semibold text-ink/70">
-          <svelte:component this={p.icon} size={16} class="text-forest" /> {p.label}
-        </span>
-      {/each}
+      {#if items.length}
+        {#each items as item (item.label)}
+          {#if item.link}
+            <a class="inline-flex items-center gap-1.5 font-semibold text-ink/70 transition hover:text-forest" href={external(item.link) ? item.link : $lh(item.link)} target={external(item.link) ? '_blank' : undefined} rel={external(item.link) ? 'noopener noreferrer' : undefined}>
+              <BadgeCheck size={16} class="text-forest" aria-hidden="true" /> {item.label}
+            </a>
+          {:else}
+            <span class="inline-flex items-center gap-1.5 font-semibold text-ink/70">
+              <BadgeCheck size={16} class="text-forest" aria-hidden="true" /> {item.label}
+            </span>
+          {/if}
+        {/each}
+      {:else}
+        {#each fallbackPoints as p}
+          <span class="inline-flex items-center gap-1.5 font-semibold text-ink/70">
+            <svelte:component this={p.icon} size={16} class="text-forest" /> {p.label}
+          </span>
+        {/each}
+      {/if}
     </div>
   </div>
 </section>

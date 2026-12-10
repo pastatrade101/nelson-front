@@ -17,10 +17,15 @@
     Search,
     Star,
     Trash2,
+    TriangleAlert,
+    Users,
     X
   } from '@lucide/svelte';
   import { api } from '$lib/api/client';
   import { cdnUrl } from '$lib/img';
+  import { readAllPages } from '$lib/faqEntities';
+  import { loadEntityOptions } from '$lib/admin/entityOptions';
+  import EntityMultiPicker from '$lib/components/admin/pickers/EntityMultiPicker.svelte';
   import AdminButton from '$lib/components/admin/AdminButton.svelte';
   import AdminEmptyState from '$lib/components/admin/AdminEmptyState.svelte';
   import AdminFormInput from '$lib/components/admin/AdminFormInput.svelte';
@@ -55,7 +60,13 @@
     travel_month?: string | null;
     tour_id?: string | null;
     tours?: Relation;
+    guide_ids?: string[] | null;
+    guide_tag?: GuideTag | null;
+    guest_consent?: boolean | null;
+    consent_recorded_on?: string | null;
   };
+
+  type GuideTag = 'in_the_field' | 'with_guests';
 
   type MediaItem = { file_name: string; file_url: string; id: string; thumbnail_url?: string | null };
   type Option = { label: string; value: string };
@@ -66,6 +77,13 @@
     { label: 'Draft', value: 'draft' },
     { label: 'Published', value: 'published' },
     { label: 'Archived', value: 'archived' }
+  ];
+
+  const GUIDE_TAG_LABELS: Record<GuideTag, string> = { with_guests: 'With guests', in_the_field: 'In the field' };
+  const guideTagOptions: Option[] = [
+    { label: 'No tag', value: '' },
+    { label: GUIDE_TAG_LABELS.with_guests, value: 'with_guests' },
+    { label: GUIDE_TAG_LABELS.in_the_field, value: 'in_the_field' }
   ];
 
   const mediaTypeOptions: Option[] = [
@@ -86,7 +104,11 @@
     status: 'draft' as GalleryItem['status'],
     title: '',
     travel_month: '',
-    tour_id: ''
+    tour_id: '',
+    guide_ids: [] as string[],
+    guide_tag: '' as GuideTag | '',
+    guest_consent: false,
+    consent_recorded_on: ''
   });
 
   let rows: GalleryItem[] = [];
@@ -117,6 +139,7 @@
   let form = emptyForm();
   let toasts: Toast[] = [];
   let heroBusy = '';
+  let guideNames = new Map<string, string>();
 
   // backend orders by sort_order; apply stable secondary sort by created_at
   $: sorted = [...rows].sort((a, b) => {
@@ -140,20 +163,28 @@
     return '';
   };
 
+  const guidesOf = (item: GalleryItem) => (item.guide_ids ?? []).map((id) => guideNames.get(id) ?? 'Unknown or deleted guide');
+  // A "with guests" photo is published only once the guests' consent is recorded.
+  const lacksGuestConsent = (item: { guide_tag?: string | null; guest_consent?: boolean | null; consent_recorded_on?: string | null }) =>
+    item.guide_tag === 'with_guests' && !(item.guest_consent && item.consent_recorded_on);
+
   const load = async () => {
     loading = true;
     error = '';
     try {
-      const res = await api.gallery.list({
-        search,
-        status: statusFilter,
-        media_type: mediaTypeFilter === 'all' ? undefined : mediaTypeFilter,
-        category: categoryFilter === 'all' ? undefined : categoryFilter,
-        destination_id: destinationFilter === 'all' ? undefined : destinationFilter,
-        tour_id: tourFilter === 'all' ? undefined : tourFilter,
-        limit: 200
-      });
-      rows = res.data.items as unknown as GalleryItem[];
+      // Every page: the API returns at most 100 rows per request.
+      rows = await readAllPages<GalleryItem>((page) =>
+        api.gallery.list({
+          search,
+          status: statusFilter,
+          media_type: mediaTypeFilter === 'all' ? undefined : mediaTypeFilter,
+          category: categoryFilter === 'all' ? undefined : categoryFilter,
+          destination_id: destinationFilter === 'all' ? undefined : destinationFilter,
+          tour_id: tourFilter === 'all' ? undefined : tourFilter,
+          limit: 100,
+          page
+        }) as never
+      );
     } catch (err) {
       error = err instanceof Error ? err.message : 'Unable to load gallery items.';
     } finally {
@@ -175,6 +206,11 @@
       tourFilterOptions = [{ label: 'All tours', value: 'all' }, ...tours];
     } catch {
       // non-critical
+    }
+    try {
+      guideNames = new Map((await loadEntityOptions('guides')).map((o) => [o.id, o.label]));
+    } catch {
+      // non-critical: the cards then show no guide names
     }
   };
 
@@ -212,7 +248,11 @@
       status: item.status,
       title: item.title ?? '',
       travel_month: item.travel_month ?? '',
-      tour_id: item.tour_id ?? ''
+      tour_id: item.tour_id ?? '',
+      guide_ids: [...(item.guide_ids ?? [])],
+      guide_tag: item.guide_tag ?? '',
+      guest_consent: Boolean(item.guest_consent),
+      consent_recorded_on: item.consent_recorded_on ? String(item.consent_recorded_on).slice(0, 10) : ''
     };
     modalOpen = true;
     await loadMedia();
@@ -232,7 +272,11 @@
     status: form.status,
     title: form.title.trim() || null,
     travel_month: form.travel_month.trim() || null,
-    tour_id: form.tour_id || null
+    tour_id: form.tour_id || null,
+    guide_ids: form.guide_ids,
+    guide_tag: form.guide_tag || null,
+    guest_consent: form.guest_consent,
+    consent_recorded_on: form.consent_recorded_on || null
   });
 
   const save = async () => {
@@ -242,6 +286,10 @@
       return;
     }
     if (form.guest_quote.trim().length > 180) { showToast('Guest quote must be 180 characters or fewer.', 'error'); return; }
+    if (form.status === 'published' && lacksGuestConsent(form)) {
+      showToast('A photo with guests can be published only with the guests’ consent and the date it was recorded.', 'error');
+      return;
+    }
     saving = true;
     try {
       if (editing) {
@@ -278,28 +326,54 @@
     }
   };
 
-  // Promote an image to the gallery hero by giving it the lowest sort_order, so it
-  // leads the public /gallery page. Reuses the same fields the edit form sends.
+  // Promote an image to the gallery hero: it takes sort_order 0 (the lowest the
+  // API accepts) and leads the public /gallery page. Every other image keeps
+  // its place behind it, in the same order: rows are moved up only where they
+  // would otherwise tie with or pass the one before, leaving gaps so the next
+  // change rarely has to move many rows. Reads every image (not only those the
+  // filters show), so the order holds across the whole gallery.
+  const STEP = 10;
+  const orderAfterHero = (all: GalleryItem[], heroItemId: string): Array<{ id: string; sort_order: number }> => {
+    const others = all
+      .filter((r) => r.id !== heroItemId)
+      .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+    const groups: Array<{ old: number; rows: GalleryItem[] }> = [];
+    for (const row of others) {
+      const old = Math.max(0, Number(row.sort_order) || 0);
+      const last = groups[groups.length - 1];
+      if (last && last.old === old) last.rows.push(row);
+      else groups.push({ old, rows: [row] });
+    }
+    const updates: Array<{ id: string; sort_order: number }> = [];
+    let lastNew = 0;
+    groups.forEach((group, k) => {
+      let next = group.old;
+      if (group.old <= lastNew) {
+        const following = groups[k + 1]?.old;
+        next = following !== undefined && following - lastNew >= 2 ? lastNew + Math.floor((following - lastNew) / 2) : lastNew + STEP;
+      }
+      lastNew = next;
+      for (const row of group.rows) if ((Number(row.sort_order) || 0) !== next) updates.push({ id: row.id, sort_order: next });
+    });
+    return updates;
+  };
+
   const makeHero = async (item: GalleryItem) => {
     if (item.id === heroId || heroBusy) return;
     heroBusy = item.id;
     try {
-      const minSort = Math.min(0, ...rows.map((r) => Number(r.sort_order) || 0));
-      await api.gallery.update(item.id, {
-        alt_text: item.alt_text ?? null,
-        caption: item.caption ?? null,
-        destination_id: item.destination_id ?? null,
-        image_url: item.image_url,
-        media_type: item.media_type,
-        sort_order: minSort - 1,
-        status: item.status,
-        title: item.title ?? null,
-        tour_id: item.tour_id ?? null
-      });
+      const all = await readAllPages<GalleryItem>((page) => api.gallery.list({ status: 'all', limit: 100, page }) as never);
+      const updates = orderAfterHero(all, item.id);
+      // A few at a time, then the hero last, so an interrupted run never leaves two rows at 0.
+      for (let i = 0; i < updates.length; i += 4) {
+        await Promise.all(updates.slice(i, i + 4).map((u) => api.gallery.update(u.id, { sort_order: u.sort_order })));
+      }
+      if ((Number(item.sort_order) || 0) !== 0) await api.gallery.update(item.id, { sort_order: 0 });
       showToast('Set as gallery hero — it now leads the gallery page.');
       await load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to set the hero image.', 'error');
+      await load();
     } finally {
       heroBusy = '';
     }
@@ -413,7 +487,16 @@
               {#if relationLabel(item.tours, 'title')}
                 <span class="inline-flex items-center gap-1 rounded-full bg-emnel-gold/20 px-2 py-0.5 text-[11px] font-semibold text-heading"><MapIcon size={10} />{relationLabel(item.tours, 'title')}</span>
               {/if}
+              {#if item.guide_tag && GUIDE_TAG_LABELS[item.guide_tag]}
+                <span class="inline-flex items-center gap-1 rounded-full bg-sand/70 px-2 py-0.5 text-[11px] font-semibold text-ink/65">{GUIDE_TAG_LABELS[item.guide_tag]}</span>
+              {/if}
             </div>
+            {#if guidesOf(item).length}
+              <p class="flex items-start gap-1.5 text-xs text-ink/60"><Users size={12} class="mt-0.5 shrink-0" />{guidesOf(item).join(', ')}</p>
+            {/if}
+            {#if lacksGuestConsent(item)}
+              <p class="flex items-start gap-1.5 text-xs font-semibold text-red-700"><TriangleAlert size={12} class="mt-0.5 shrink-0" />No guest consent recorded</p>
+            {/if}
             <div class="mt-1 flex gap-2">
               <button
                 class={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-sm transition disabled:cursor-default ${item.id === heroId ? 'border-emnel-gold/50 bg-emnel-gold/20 text-heading' : 'border-ink/10 bg-surface text-ink hover:border-emnel-gold/35 hover:bg-sand/70'}`}
@@ -473,7 +556,10 @@
                 <td class="px-4 py-3 text-ink/65">
                   {#if relationLabel(item.destinations, 'name')}<div class="text-xs">{relationLabel(item.destinations, 'name')}</div>{/if}
                   {#if relationLabel(item.tours, 'title')}<div class="text-xs text-ink/50">{relationLabel(item.tours, 'title')}</div>{/if}
-                  {#if !relationLabel(item.destinations, 'name') && !relationLabel(item.tours, 'title')}<span class="text-ink/35">—</span>{/if}
+                  {#if guidesOf(item).length}<div class="text-xs text-ink/50">Guides: {guidesOf(item).join(', ')}</div>{/if}
+                  {#if item.guide_tag && GUIDE_TAG_LABELS[item.guide_tag]}<div class="text-xs text-ink/50">{GUIDE_TAG_LABELS[item.guide_tag]}</div>{/if}
+                  {#if lacksGuestConsent(item)}<div class="text-xs font-semibold text-red-700">No guest consent recorded</div>{/if}
+                  {#if !relationLabel(item.destinations, 'name') && !relationLabel(item.tours, 'title') && !guidesOf(item).length}<span class="text-ink/35">—</span>{/if}
                 </td>
                 <td class="px-4 py-3"><StatusBadge status={item.status} /></td>
                 <td class="px-4 py-3 text-ink/65">
@@ -577,6 +663,23 @@
           <div class="grid gap-4 sm:grid-cols-2">
             <AdminSelect label="Linked destination (optional)" name="destination_id" bind:value={form.destination_id} options={destinationOptions} />
             <AdminSelect label="Linked tour (optional)" name="tour_id" bind:value={form.tour_id} options={tourOptions} />
+          </div>
+
+          <div class="grid gap-4 rounded-none border border-ink/10 bg-sand/25 p-4">
+            <EntityMultiPicker label="Guides (optional)" kind="guides" bind:value={form.guide_ids} />
+            <AdminSelect label="Guide photo tag" name="guide_tag" bind:value={form.guide_tag} options={guideTagOptions} />
+            {#if form.guide_tag === 'with_guests'}
+              <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+                <label class="flex h-11 cursor-pointer items-center gap-3 rounded-2xl border border-ink/10 bg-surface px-4 transition hover:bg-sand/30">
+                  <input class="h-4 w-4 accent-forest" type="checkbox" bind:checked={form.guest_consent} />
+                  <span class="text-sm font-semibold text-ink">Guests' consent recorded</span>
+                </label>
+                <AdminFormInput label="Consent recorded on" name="consent_recorded_on" type="date" bind:value={form.consent_recorded_on} />
+              </div>
+              <p class={`text-xs ${form.status === 'published' && lacksGuestConsent(form) ? 'font-semibold text-red-700' : 'text-ink/55'}`}>
+                Required before a photo with guests can be published.
+              </p>
+            {/if}
           </div>
 
           <AdminFormInput label="Sort order" name="sort_order" type="number" bind:value={form.sort_order} />

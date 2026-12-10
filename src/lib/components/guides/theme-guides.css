@@ -1,0 +1,298 @@
+/*
+ * The mockup's look for /about, /our-guides and the guide profiles
+ * (contract trust rule 9, plan C10/C11). Everything is scoped to the
+ * .theme-guides wrapper (GuidesTheme.svelte), so nothing outside it changes,
+ * and this file is only loaded by the pages that use that wrapper.
+ *
+ * Tokens (developer brief §0): ground #F7F3EC, ink #1F2A24, body #3A443D,
+ * muted #5B635D, accent #7A4E22, gold #E8C99A, cards white with a #E2D9CB
+ * line, chips #B9AC98, verified green #2F6B4F; Inter body, Cormorant display
+ * 600 and italic 500; corners 6px cards, 4px buttons, 999px chips.
+ *
+ * Contrast on the ground: accent 6.5:1, muted 5.6:1, body 9.2:1. Gold on the
+ * ground is 1.4:1, so gold is used only on the dark ink (9.4:1) and small text
+ * on light grounds uses the accent.
+ */
+
+/* Inter, self-hosted: the latin subset of the variable font (weights 100–900),
+   SIL Open Font License 1.1 (static/fonts/Inter-OFL.txt). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.theme-guides {
+  --g-ground: #f7f3ec;
+  --g-ink: #1f2a24;
+  --g-body: #3a443d;
+  --g-muted: #5b635d;
+  --g-accent: #7a4e22;
+  --g-gold: #e8c99a;
+  --g-card: #ffffff;
+  --g-line: #e2d9cb;
+  --g-line-strong: #d9cfbf;
+  --g-chip: #b9ac98;
+  --g-green: #2f6b4f;
+  --g-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --g-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --g-r-card: 6px;
+  --g-r-btn: 4px;
+  --g-r-chip: 999px;
+  --g-eyebrow-case: uppercase;
+  --g-eyebrow-track: 0.14em;
+  --g-display-weight: 600;
+
+  /* The site's own tokens inside the wrapper, so shared components drawn
+     inside it (FAQ, lightbox, rich text) pick up the same palette and fonts. */
+  --font-body: var(--g-sans);
+  --font-heading: var(--g-serif);
+  --c-ink: 31 42 36;
+  --c-heading: 31 42 36;
+  --c-canvas: 247 243 236;
+  --c-surface: 255 255 255;
+
+  background: var(--g-ground);
+  color: var(--g-body);
+  font-family: var(--g-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+.theme-guides :where(p, li) {
+  line-height: 1.7;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+
+.theme-guides .g-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 24px;
+  box-sizing: border-box;
+}
+
+.theme-guides .g-section {
+  padding-block: 56px;
+}
+
+@media (min-width: 768px) {
+  .theme-guides .g-section {
+    padding-block: 80px;
+  }
+}
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+
+.theme-guides .g-eyebrow {
+  margin: 0;
+  font-family: var(--g-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: var(--g-eyebrow-track);
+  text-transform: var(--g-eyebrow-case);
+  color: var(--g-accent);
+}
+
+.theme-guides .g-h1 {
+  margin: 0;
+  font-family: var(--g-serif);
+  font-size: clamp(2.75rem, 1.9rem + 3.4vw, 4.75rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: var(--g-ink);
+}
+
+.theme-guides .g-h2 {
+  margin: 0;
+  font-family: var(--g-serif);
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--g-ink);
+}
+
+.theme-guides .g-h3 {
+  margin: 0;
+  font-family: var(--g-serif);
+  font-size: clamp(1.3rem, 1.15rem + 0.6vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--g-ink);
+}
+
+.theme-guides .g-lead {
+  margin: 0;
+  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  line-height: 1.7;
+  color: var(--g-body);
+}
+
+.theme-guides .g-small {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--g-muted);
+}
+
+.theme-guides .g-quote {
+  margin: 0;
+  font-family: var(--g-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.625rem);
+  line-height: 1.4;
+  color: var(--g-ink);
+}
+
+.theme-guides .g-link {
+  font-weight: 600;
+  color: var(--g-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.theme-guides .g-link:hover {
+  color: var(--g-ink);
+}
+
+/* ── Buttons and chips ──────────────────────────────────────────────────── */
+
+.theme-guides .g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 14px 22px;
+  border: 1px solid var(--g-ink);
+  border-radius: var(--g-r-btn);
+  background: var(--g-ink);
+  color: #fff;
+  font-family: var(--g-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-guides .g-btn:hover {
+  background: #2c3a32;
+}
+
+.theme-guides .g-btn--outline {
+  background: transparent;
+  color: var(--g-ink);
+  border-color: var(--g-chip);
+}
+
+.theme-guides .g-btn--outline:hover {
+  background: var(--g-card);
+  border-color: var(--g-ink);
+}
+
+.theme-guides .g-btn--gold {
+  background: var(--g-gold);
+  border-color: var(--g-gold);
+  color: var(--g-ink);
+}
+
+.theme-guides .g-btn--gold:hover {
+  background: #f0d8b3;
+}
+
+.theme-guides .g-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--g-chip);
+  border-radius: var(--g-r-chip);
+  background: var(--g-card);
+  color: var(--g-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.theme-guides a.g-chip:hover,
+.theme-guides button.g-chip:hover {
+  border-color: var(--g-ink);
+}
+
+.theme-guides .g-chip[aria-current='true'],
+.theme-guides .g-chip[aria-pressed='true'],
+.theme-guides .g-chip[aria-selected='true'] {
+  background: var(--g-ink);
+  border-color: var(--g-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Cards and rules ────────────────────────────────────────────────────── */
+
+.theme-guides .g-card {
+  background: var(--g-card);
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-r-card);
+}
+
+.theme-guides .g-rule {
+  border: 0;
+  border-top: 1px solid var(--g-line);
+  margin: 0;
+}
+
+.theme-guides :where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 3px;
+}
+
+.theme-guides .g-dark :where(a, button, summary):focus-visible {
+  outline-color: var(--g-gold);
+}
+
+/* Disclosure triangles drawn the same in every browser. */
+.theme-guides details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.theme-guides details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.theme-guides .g-summary::before {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 10px;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+  vertical-align: 1px;
+  transition: transform 0.15s ease;
+}
+
+.theme-guides details[open] > .g-summary::before {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-guides .g-summary::before {
+    transition: none;
+  }
+}

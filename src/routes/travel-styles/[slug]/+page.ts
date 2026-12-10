@@ -6,6 +6,11 @@ import { cachedJson } from '$lib/cache';
 import { categoryForStyle } from '$lib/styleLinks';
 import { loadFaqsFor } from '$lib/faqEntities';
 import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
+import { familyGuides, loadLinkedVideos, loadLiveGuides } from '$lib/pageVideos';
+import { toStub } from '$lib/guides';
+
+/** The Family Safaris style: it also lists the guides with the Family guide type (guides brief §5). */
+const FAMILY_STYLE = 'tanzania-family-safari';
 
 /**
  * A travel style, server-rendered.
@@ -19,7 +24,7 @@ import { localeFromPath, localizedFetch } from '$lib/i18n/locale';
  * the draft check happens here; otherwise an unpublished style would be readable
  * at its URL.
  */
-export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
+export const load: PageLoad = async ({ fetch: rawFetch, params, url, parent }) => {
   // Every API read below asks for the page's language (see $lib/i18n/locale).
   const fetch = localizedFetch(rawFetch, localeFromPath(url.pathname));
   let style: TravelStyle | null = null;
@@ -42,7 +47,7 @@ export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
 
   // Siblings and the tour pool are secondary: a failure hides a section rather
   // than losing the page.
-  const [others, tours, categories, faqs] = await Promise.all([
+  const [others, tours, categories, faqs, videos, guides] = await Promise.all([
     cachedJson<{ data?: { items?: TravelStyle[] } }>('/api/travel-styles?status=published&limit=100', fetch)
       .then((b) => (b?.data?.items ?? []).filter((s) => s.slug !== params.slug))
       .catch(() => [] as TravelStyle[]),
@@ -54,7 +59,11 @@ export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
       .catch(() => [] as Array<{ id: string; name: string; slug: string }>),
     // Questions attached to this style from the central FAQ library, general
     // ones to round them out. Folded into the page's own FAQ section.
-    loadFaqsFor(fetch, { type: 'travel_styles', id: style.id }, { fill: 6 })
+    loadFaqsFor(fetch, { type: 'travel_styles', id: style.id }, { fill: 6 }),
+    // Videos linked to this style (guests' videos and films; never reviews).
+    loadLinkedVideos(fetch, 'travel_style_id', style.id),
+    // Published guides while the guides pages are live (English records).
+    parent().then(({ publicSettings }) => loadLiveGuides(rawFetch, publicSettings as Record<string, unknown> | undefined))
   ]);
 
   // Lodges picked inside price tiers. Same request as the accommodation index,
@@ -87,5 +96,11 @@ export const load: PageLoad = async ({ fetch: rawFetch, params, url }) => {
   // that style's tours rather than a looser persona match.
   const category = categoryForStyle(style, categories);
 
-  return withImageMeta(fetch, { style, others, tours, lodges, destinations, faqs, categorySlug: category?.slug ?? null }, [style.hero_image_url, style]);
+  const childGuides = style.slug === FAMILY_STYLE ? familyGuides(guides) : [];
+
+  return withImageMeta(
+    fetch,
+    { style, others, tours, lodges, destinations, faqs, categorySlug: category?.slug ?? null, videos, familyGuides: childGuides, guideStubs: guides.map(toStub) },
+    [style.hero_image_url, style, ...childGuides.map((g) => g.portrait_url)]
+  );
 };

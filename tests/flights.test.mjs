@@ -175,7 +175,7 @@ test('route data has an Offer only with a fare, and skips an unpublished hub in 
   assert.equal(onRequest['@graph'].find((n) => n['@type'] === 'BreadcrumbList').itemListElement.length, 2);
 });
 
-test('the hub names Emnel as publisher with its TALA licence and lists the routes', () => {
+test('the hub names Emnel as publisher by @id (the sitewide node carries the licence) and lists the routes', () => {
   const ld = hubLd({
     origin: 'https://example.test',
     path: '/tanzania-safari-flights',
@@ -188,9 +188,10 @@ test('the hub names Emnel as publisher with its TALA licence and lists the route
     publisherName: 'Emnel Adventures'
   });
   const types = ld['@graph'].map((n) => n['@type']);
-  assert.deepEqual(types, ['WebPage', 'TravelAgency', 'BreadcrumbList', 'ItemList', 'FAQPage']);
-  assert.equal(ld['@graph'][1].identifier.value, TALA_LICENCE);
-  assert.equal(ld['@graph'][3].itemListElement[0].url, 'https://example.test/tanzania-safari-flights/arusha-to-serengeti-kogatende');
+  assert.deepEqual(types, ['WebPage', 'BreadcrumbList', 'ItemList', 'FAQPage']);
+  assert.deepEqual(ld['@graph'][0].publisher, { '@id': 'https://example.test/#organization' });
+  assert.equal(TALA_LICENCE, '019092');
+  assert.equal(ld['@graph'][2].itemListElement[0].url, 'https://example.test/tanzania-safari-flights/arusha-to-serengeti-kogatende');
   assert.equal(ld['@graph'][0].dateModified, '2026-12-01T10:00:00Z');
 });
 

@@ -545,6 +545,36 @@ export const api = {
     update: (id: string, body: Record<string, unknown>) => apiRequest(`/testimonials/${id}`, { method: 'PUT', body }),
     remove: (id: string) => apiRequest(`/testimonials/${id}`, { method: 'DELETE' })
   },
+  /**
+   * Our Guides. `publicList`/`publicGet` read the published view (what
+   * visitors see); everything else is the admin API under /guides/admin, which
+   * also reports what still blocks publishing and whether this admin may mark
+   * a licence as checked (see docs/guides-api-contract.md).
+   */
+  guides: {
+    publicList: () => apiRequest<Paginated<Record<string, unknown>>>('/guides'),
+    publicGet: (slug: string) => apiRequest<Record<string, unknown>>(`/guides/${encodeURIComponent(slug)}`),
+    list: () =>
+      apiRequest<{
+        items: Array<Record<string, unknown>>;
+        can_verify_licence: boolean;
+        can_change_published_slug: boolean;
+        live: boolean;
+        go_live_blockers: string[];
+      }>('/guides/admin'),
+    get: (id: string) => apiRequest<Record<string, unknown>>(`/guides/admin/${id}`),
+    create: (body: Record<string, unknown>) => apiRequest<Record<string, unknown>>('/guides/admin', { method: 'POST', body }),
+    update: (id: string, body: Record<string, unknown>) =>
+      apiRequest<Record<string, unknown>>(`/guides/admin/${id}`, { method: 'PUT', body }),
+    remove: (id: string) => apiRequest(`/guides/admin/${id}`, { method: 'DELETE' }),
+    goLive: (live: boolean) =>
+      apiRequest<{ live: boolean; go_live_blockers: string[] }>('/guides/admin/go-live', { method: 'POST', body: { live } }),
+    markFormer: (id: string) =>
+      apiRequest<{ archived: boolean; unlinked: Record<string, number>; mentions: Array<{ table: string; id: string; column: string; label?: string }> }>(
+        `/guides/admin/${id}/former`,
+        { method: 'POST' }
+      )
+  },
   specialists: {
     list: (params?: Record<string, QueryValue>) => apiRequest<Paginated<Record<string, unknown>>>(`/specialists${queryString(params)}`),
     get: (id: string) => apiRequest<Record<string, unknown>>(`/specialists/${id}`),

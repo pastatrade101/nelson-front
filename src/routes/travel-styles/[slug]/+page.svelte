@@ -6,8 +6,12 @@
   import JsonLd from '$lib/components/public/JsonLd.svelte';
   import ResponsiveImage from '$lib/components/public/ResponsiveImage.svelte';
   import TourCardRich from '$lib/components/public/TourCardRich.svelte';
-  import StyleSections from '$lib/components/public/style/StyleSections.svelte';
-  import { buildStylePage, withLibraryFaqs } from '$lib/components/public/style/styleContent';
+  import StyleSections, { toneOf, type Tone } from '$lib/components/public/style/StyleSections.svelte';
+  import { buildStylePage, cleanTitle, withLibraryFaqs, type Section } from '$lib/components/public/style/styleContent';
+  import PageVideos from '$lib/components/public/PageVideos.svelte';
+  import LikelyGuides from '$lib/components/public/LikelyGuides.svelte';
+  import { NO_VIDEOS, groupVideos, hasVideos, videoGraph } from '$lib/pageVideos';
+  import { gt, type Guide, type GuideStub, type GuideTestimonial } from '$lib/guides';
   import { breadcrumbLd } from '$lib/seo';
   import { SITE_URL } from '$lib/config/env';
   import { canonicalForPath, safeSiteOrigin } from '$lib/seo-policy';
@@ -68,6 +72,72 @@
   });
   $: itinerarySection = model.sections.find((s) => s.kind === 'tours');
 
+  // ── Videos linked to this style (and, on Family Safaris, its family guides) ──
+  // A video whose YouTube address a section links to ("Watch Their Films")
+  // plays right after that section, so the links stay and the film sits beside
+  // them; sections are matched by the video id, never by a (translated) title.
+  // The rest, and the guides, follow the existing content, before the closing
+  // call to action. Nothing loads from YouTube before a click.
+  const YOUTUBE_LINK = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/g;
+  const linkedIds = (section: Section): string[] => [...JSON.stringify(section).matchAll(YOUTUBE_LINK)].map((m) => m[1]);
+  $: styleVideos = (data.videos ?? []) as GuideTestimonial[];
+  $: guideStubs = (data.guideStubs ?? []) as GuideStub[];
+  $: childGuides = (data.familyGuides ?? []) as Guide[];
+  $: tourLinks = tours.map((x) => ({ id: x.id, title: x.title, slug: x.slug }));
+  // Section id → the videos it links to, each video once (the first section
+  // wins). A link the section's layout no longer carries (read into plain
+  // rows) is found in the CMS block that holds it, then that block's section
+  // by its heading on this same page.
+  $: inline = (() => {
+    const out = new Map<string, GuideTestimonial[]>();
+    // The closing call to action stays last, so nothing is placed after it.
+    const all = [...(leadSection ? [leadSection] : []), ...body];
+    const sectionIds = all.map(linkedIds);
+    const blockIds = blocks.map((b) => [...JSON.stringify(b).matchAll(YOUTUBE_LINK)].map((m) => m[1]));
+    for (const video of styleVideos) {
+      if (!video.video_id) continue;
+      let at = sectionIds.findIndex((ids) => ids.includes(video.video_id as string));
+      if (at === -1) {
+        const block = blocks[blockIds.findIndex((ids) => ids.includes(video.video_id as string))];
+        const title = block ? cleanTitle(block.title) : '';
+        at = title ? all.findIndex((section) => 'title' in section && section.title === title) : -1;
+      }
+      if (at === -1) continue;
+      out.set(all[at].id, [...(out.get(all[at].id) ?? []), video]);
+    }
+    return out;
+  })();
+  $: inlineIds = new Set([...inline.values()].flat().map((v) => v.id));
+  $: restVideos = groupVideos(styleVideos.filter((v) => !inlineIds.has(v.id)));
+  // An editor's closing call to action at the very end stays last.
+  $: lastSection = restSections[restSections.length - 1];
+  $: tail = lastSection && lastSection.kind === 'cta' && lastSection.final ? [lastSection] : [];
+  $: body = tail.length ? restSections.slice(0, -1) : restSections;
+  // The body in runs that end at a section with films after it; each run's
+  // first section knows the tone above it, so hairlines and colours stay right.
+  $: firstTone = (showWants ? 'linen' : leadSection ? 'canvas' : 'dark') as Tone;
+  $: runs = (() => {
+    const out: Array<{ sections: Section[]; prevTone: Tone; films: GuideTestimonial[] }> = [];
+    let current: Section[] = [];
+    let prev: Tone = firstTone;
+    for (const section of body) {
+      current.push(section);
+      const films = inline.get(section.id);
+      if (films) {
+        out.push({ sections: current, prevTone: prev, films });
+        prev = toneOf(section);
+        current = [];
+      }
+    }
+    if (current.length || !out.length) out.push({ sections: current, prevTone: prev, films: [] });
+    return out;
+  })();
+  $: lastRun = runs[runs.length - 1];
+  $: bodyEndTone = (lastRun.sections.length ? toneOf(lastRun.sections[lastRun.sections.length - 1]) : lastRun.prevTone) as Tone;
+  $: showTail = hasVideos(restVideos) || childGuides.length > 0;
+  $: TONE_BG = { canvas: 'bg-canvas', linen: 'bg-linen/45', dark: 'bg-deep-green text-white' } as Record<Tone, string>;
+  $: videosLd = videoGraph(styleVideos, `${origin}/travel-styles/${style.slug}`, origin, guideStubs);
+
   // Highlight the section being read in the sticky bar: the last one whose top
   // has passed a line ~a third down the screen. Scroll-driven rather than an
   // IntersectionObserver so sections without a nav entry don't blank the state.
@@ -125,6 +195,7 @@
   ])}
 />
 <JsonLd data={structuredData} />
+{#if videosLd}<JsonLd data={videosLd} />{/if}
 
 <div class="travel-style-page min-w-0">
 <!-- ── Hero ───────────────────────────────────────────────────────────────── -->
@@ -238,6 +309,11 @@
 
 {#if leadSection}
   <StyleSections sections={[leadSection]} prevTone="dark" {toursHref} {planHref} />
+  {#if inline.get(leadSection.id)}
+    <div class={`${TONE_BG[toneOf(leadSection)]} pb-14 md:pb-24`}>
+      <div class="container-shell"><PageVideos videos={{ ...NO_VIDEOS, films: inline.get(leadSection.id) ?? [] }} guides={guideStubs} tours={tourLinks} /></div>
+    </div>
+  {/if}
 {/if}
 
 <!-- ── What you are after / what we plan around ───────────────────────────── -->
@@ -280,12 +356,28 @@
   </section>
 {/if}
 
-<StyleSections
-  sections={restSections}
-  prevTone={showWants ? 'linen' : leadSection ? 'canvas' : 'dark'}
-  {toursHref}
-  {planHref}
-/>
+{#each runs as run, r (r)}
+  <StyleSections sections={run.sections} prevTone={run.prevTone} {toursHref} {planHref} />
+  {#if run.films.length}
+    <!-- Films the section above links to, on its own background. -->
+    <div class={`${TONE_BG[toneOf(run.sections[run.sections.length - 1])]} pb-14 md:pb-24`}>
+      <div class="container-shell"><PageVideos videos={{ ...NO_VIDEOS, films: run.films }} guides={guideStubs} tours={tourLinks} /></div>
+    </div>
+  {/if}
+{/each}
+
+{#if showTail && tail.length}
+  <section class={`bg-canvas py-14 md:py-24 ${bodyEndTone === 'canvas' ? 'border-t border-ink/10' : ''}`}>
+    <div class="container-shell grid gap-14">
+      {#if hasVideos(restVideos)}<PageVideos videos={restVideos} guides={guideStubs} tours={tourLinks} headingLevel={2} />{/if}
+      <LikelyGuides guides={childGuides} title={$gt('guides.family_guides')} headingId="style-family-guides" />
+    </div>
+  </section>
+{/if}
+
+{#if tail.length}
+  <StyleSections sections={tail} prevTone={showTail ? 'canvas' : bodyEndTone} {toursHref} {planHref} />
+{/if}
 
 <!-- ── Fallback itineraries, only when the editor has not curated any ─────── -->
 {#if fallbackTours.length}
@@ -306,6 +398,15 @@
           <TourCardRich {tour} />
         {/each}
       </div>
+    </div>
+  </section>
+{/if}
+
+{#if showTail && !tail.length}
+  <section class={`bg-canvas py-14 md:py-24 ${fallbackTours.length || bodyEndTone === 'canvas' ? 'border-t border-ink/10' : ''}`}>
+    <div class="container-shell grid gap-14">
+      {#if hasVideos(restVideos)}<PageVideos videos={restVideos} guides={guideStubs} tours={tourLinks} headingLevel={2} />{/if}
+      <LikelyGuides guides={childGuides} title={$gt('guides.family_guides')} headingId="style-family-guides" />
     </div>
   </section>
 {/if}

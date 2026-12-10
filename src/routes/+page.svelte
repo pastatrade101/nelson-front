@@ -21,6 +21,7 @@
   import { sectionReveal, staggeredCardReveal } from '$lib/animations';
   import { orderedHomeSections } from '$lib/homeSections';
   import { t, lh } from '$lib/i18n/ui';
+  import { ratingLinks, sectionLive, trustItems } from '$lib/trust';
   import type { BlogPost, Destination, FAQ, GalleryItem, Testimonial, Tour, TravelStyle } from '$lib/types';
   import type { PageData } from './$types';
 
@@ -139,7 +140,14 @@
   $: reviewsSectionOn = sections.some(({ def }) => def.key === 'testimonials');
   // The hero's score line links to the reviews section when it is on the page.
   $: reviewsHref = reviewsSectionOn ? '#guest-reviews' : '#recent-safaris';
-  $: reviewScore = (data.reviewScore ?? null) as { average: number; count: number } | null;
+  // The review figures from Settings (rating_links), the same everywhere.
+  $: ratings = ratingLinks((data.publicSettings ?? {}) as Record<string, unknown>);
+  // The trust line from the shared site_trust row (Admin › Homepage); the
+  // hero's own line stands in only while that row is missing or switched off.
+  $: siteTrust = (() => {
+    const row = ((data.sections ?? {}) as Record<string, Record<string, unknown> | undefined>).site_trust ?? null;
+    return sectionLive(row) ? trustItems(row).map((item) => item.label).join(' · ') : '';
+  })();
 
   const lines = (row: HomeSection | null) => {
     const value = list(row, 'points');
@@ -168,11 +176,11 @@
       primaryCtaUrl={$lh(text(row, 'button_url', '/plan-my-trip'))}
       secondaryCta={extraText(row, 'secondary_cta_text', $t('home_page.hero_secondary'))}
       secondaryCtaUrl={$lh(extraText(row, 'secondary_cta_url', '/tours'))}
-      trustLine={extraText(row, 'trust_line', $t('home_page.hero_trust'))}
+      trustLine={siteTrust || extraText(row, 'trust_line', $t('home_page.hero_trust'))}
       overlayColor={o.overlayColor}
       overlayOpacity={o.overlayOpacity}
       overlayGradient={o.overlayGradient}
-      {reviewScore}
+      {ratings}
       {reviewsHref}
     />
     <HomeProofStrip />

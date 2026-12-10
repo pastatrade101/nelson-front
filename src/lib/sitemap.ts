@@ -115,6 +115,16 @@ export const SITEMAP_KEYS: string[] = [
   ...LOCAL_COLLECTIONS.map((c) => c.key)
 ];
 
+// The guides directory and the published profiles (/sitemaps/guides.xml).
+// Advertised only while the public setting `guides_live` is on (guides
+// contract): until then those pages answer noindex and stay out of the index.
+export const GUIDES_KEY = 'guides';
+export const GUIDES_HUB_PATH = '/our-guides';
+export const GUIDES_ENDPOINT = '/guides';
+
+/** The index's sub-sitemaps, with the guides one only while the guides pages are live. */
+export const sitemapKeys = (guidesLive: boolean): string[] => (guidesLive ? [...SITEMAP_KEYS, GUIDES_KEY] : SITEMAP_KEYS);
+
 export type SitemapEntry = { path: string; lastmod?: string; images?: string[] };
 export type PageSeoIndexingRule = { path?: string; canonical_url?: string | null; robots?: string | null };
 
@@ -134,6 +144,23 @@ export const toLastmod = (record: Record<string, unknown>): string | undefined =
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
 };
 
+const toDay = (raw: unknown): string => {
+  if (typeof raw !== 'string' || !raw) return '';
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+};
+
+/** A guide's lastmod: the later of when the profile was last reviewed and last updated. */
+export const guideLastmod = (record: Record<string, unknown>): string | undefined =>
+  [toDay(record.last_reviewed), toDay(record.updated_at)].filter(Boolean).sort().pop();
+
+/** The directory, dated by its latest profile, then each profile; [] with no published profile. */
+export const withGuidesHub = (profiles: SitemapEntry[]): SitemapEntry[] => {
+  if (!profiles.length) return [];
+  const latest = profiles.map((entry) => entry.lastmod ?? '').filter(Boolean).sort().pop();
+  return [{ path: GUIDES_HUB_PATH, ...(latest ? { lastmod: latest } : {}) }, ...profiles];
+};
+
 /**
  * Fetch a DB collection over the internal backend origin and map published,
  * slugged records to entries with a real lastmod. Isolated: any failure yields
@@ -144,7 +171,8 @@ export const collectDb = async (
   backendOrigin: string,
   endpoint: string,
   prefix: string,
-  pathOf?: (row: Record<string, unknown>) => string
+  pathOf?: (row: Record<string, unknown>) => string,
+  lastmodOf: (row: Record<string, unknown>) => string | undefined = toLastmod
 ): Promise<SitemapEntry[]> => {
   try {
     // Every page: the API caps a list at 100 rows, so one big `limit` quietly
@@ -186,7 +214,7 @@ export const collectDb = async (
       seen.add(path);
       // The record's own photos, as the page shows them (through the CDN), for image search.
       const images = recordImages(it, cdnUrl);
-      entries.push({ path, lastmod: toLastmod(it), ...(images.length ? { images } : {}) });
+      entries.push({ path, lastmod: lastmodOf(it), ...(images.length ? { images } : {}) });
     }
     return entries;
   } catch {

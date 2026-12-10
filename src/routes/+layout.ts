@@ -4,6 +4,8 @@ import { isPrivateOrUtilityPath, type SeoOverride } from '$lib/seo-policy';
 import type { TreeNode } from '$lib/destinationHubs';
 import { DEFAULT_LOCALE, localeFromPath, localizedFetch, stripLocale } from '$lib/i18n/locale';
 import { loadDictionary } from '$lib/i18n/ui';
+import { FOUNDER_SLUG, type PublishedProfile } from '$lib/organizationLd';
+import { settingBool } from '$lib/settings';
 
 export type SiteLanguage = { code: string; name: string; native_name: string; locale: string };
 
@@ -171,12 +173,40 @@ const destinationTree = async (fetch: typeof globalThis.fetch): Promise<TreeNode
   }
 };
 
+/**
+ * The founder's guide profile, only while it is published: the sitewide
+ * graph's founder, and a blog byline in his name, then point at its Person
+ * @id. The API answers 404 for a draft; null then, and on any failure.
+ */
+const founderProfile = async (fetch: typeof globalThis.fetch): Promise<PublishedProfile | null> => {
+  try {
+    const res = await fetch(`/api/guides/${FOUNDER_SLUG}`);
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: { slug?: unknown; name?: unknown } };
+    const slug = typeof json?.data?.slug === 'string' ? json.data.slug : '';
+    const name = typeof json?.data?.name === 'string' ? json.data.name.trim() : '';
+    return slug === FOUNDER_SLUG ? { slug, name } : null;
+  } catch {
+    return null;
+  }
+};
+
 export const load: LayoutLoad = async ({ fetch: rawFetch, url }) => {
   // The page's language comes from its address; every API read below asks for it.
   const locale = localeFromPath(url.pathname);
   const path = stripLocale(url.pathname);
   const fetch = localizedFetch(rawFetch, locale);
-  const [, languages, brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles, destinations, flightsLive] = await Promise.all([
+  const settingsRead = (async (): Promise<Record<string, unknown>> => {
+    try {
+      const response = await fetch('/api/public/settings');
+      if (!response.ok) return {};
+      const body = (await response.json()) as { data?: Record<string, unknown> };
+      return body.data ?? {};
+    } catch {
+      return {};
+    }
+  })();
+  const [, languages, brandingResult, essentialsLive, countries, marketsLive, ctaPhotos, seoOverride, publicSettings, travelStyles, destinations, flightsLive, founder] = await Promise.all([
     // The interface text for this language, before anything renders.
     loadDictionary(locale),
     siteLanguages(rawFetch),
@@ -205,24 +235,19 @@ export const load: LayoutLoad = async ({ fetch: rawFetch, url }) => {
         return null;
       }
     })(),
-    (async (): Promise<Record<string, unknown>> => {
-      try {
-        const response = await fetch('/api/public/settings');
-        if (!response.ok) return {};
-        const body = (await response.json()) as { data?: Record<string, unknown> };
-        return body.data ?? {};
-      } catch {
-        return {};
-      }
-    })(),
+    settingsRead,
     navStyles(fetch),
     destinationTree(fetch),
-    hasFlightsHub(fetch)
+    hasFlightsHub(fetch),
+    // Guide pages are English only, so this reads the English record. Asked
+    // only once Our Guides is live (going live needs Nelson's profile
+    // published), so every other page view makes no extra request.
+    settingsRead.then((settings) => (settingBool(settings, 'guides_live', false) ? founderProfile(rawFetch) : null))
   ]);
 
   // The business's name is the one in Settings; the Branding record's copy
   // ("Emnel Adventures Africa") must not reach the page or its data.
   const branding = { ...brandingResult, ...settingsNames(publicSettings) };
 
-  return { locale, languages, branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles, destinationTree: destinations, flightsLive };
+  return { locale, languages, branding, essentialsLive, countries, marketsLive, ctaImages: ctaPhotos, seoOverride, publicSettings, travelStyles, destinationTree: destinations, flightsLive, founder };
 };

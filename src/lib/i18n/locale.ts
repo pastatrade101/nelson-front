@@ -54,7 +54,7 @@ export const stripLocale = (pathname: string): string => {
 };
 
 /** Addresses that are never in another language: the CMS, the API, build files, files. */
-const NEVER_LOCALIZED = /^\/(?:admin|api|_app|uploads|images|files|sitemaps?|robots\.txt|llms\.txt)(?:[/.]|$)/i;
+const NEVER_LOCALIZED = /^\/(?:admin|api|_app|uploads|images|files|yt-poster|sitemaps?|robots\.txt|llms\.txt)(?:[/.]|$)/i;
 const LOOKS_LIKE_FILE = /\.[a-z0-9]{2,8}$/i;
 
 /** A page path in `locale`: the switcher, hreflang and every in-site link use it. */

@@ -15,6 +15,7 @@
   import SectionHeader from '$lib/components/public/SectionHeader.svelte';
   import { blogPostingLd, breadcrumbLd } from '$lib/seo';
   import { SITE_URL } from '$lib/config/env';
+  import { ldSite, personId } from '$lib/guidesLd';
   import type { BlogPost, Destination } from '$lib/types';
   import type { PageData } from './$types';
   import { t, lh } from '$lib/i18n/ui';
@@ -23,6 +24,12 @@
 
   // The same base as the canonical, so @id links reach the company node.
   $: origin = (SITE_URL || $page.url.origin).replace(/\/+$/, '');
+  // A byline naming the founder points at his Person (the same @id as his
+  // profile and the sitewide founder), once his profile is published.
+  $: founder = ($page.data as { founder?: { slug: string; name: string } | null }).founder ?? null;
+  $: bylinePeople = founder
+    ? { [founder.name]: personId(ldSite(($page.data.publicSettings ?? {}) as Record<string, unknown>, $page.url.origin), founder.slug) }
+    : {};
 
   // New posts are stored as rich HTML (admin editor); legacy posts are plain
   // text. Detect block-level markup to decide how to render each safely.
@@ -98,7 +105,7 @@
   {:else}
     <!-- The trail as the page shows it: Blog / article. -->
     <JsonLd data={breadcrumbLd(origin, [{ name: 'Home', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${post.slug}` }])} />
-    <JsonLd data={blogPostingLd(origin, post)} />
+    <JsonLd data={blogPostingLd(origin, post, bylinePeople)} />
     <nav class="mb-6 flex items-center gap-2 text-sm">
       <a class="font-medium text-ink/70 transition hover:text-forest" href={$lh('/blog')}>{$t('blog_post.crumb_blog')}</a>
       <span class="text-ink/30">/</span>
