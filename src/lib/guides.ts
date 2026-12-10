@@ -662,6 +662,33 @@ export const listJoin = (items: string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 /**
+ * Whether a profile has words of its own: a short bio or a story (HTML
+ * stripped). Without one the page is only the shared template (name, base,
+ * "Ask for …"), so it stays out of search, the guides sitemap and llms.txt
+ * until Nelson's team writes one; it is still shown and linked on the site.
+ */
+export const hasProfileCopy = (guide: { short_bio?: unknown; story?: unknown }): boolean =>
+  [guide.short_bio, guide.story].some((value) => typeof value === 'string' && value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim() !== '');
+
+/**
+ * A profile's meta description when the editor has written none (no SEO
+ * description, bio, story or quote), built only from the profile's own fields
+ * so each guide gets a different one instead of the site's brand line:
+ * "Gabriel Sanguyan, Safari Guide with Emnel Adventures, based in Arusha. Speaks English and Swahili."
+ */
+export const guideMetaFallback = (
+  guide: Pick<Guide, 'name' | 'role' | 'base_place' | 'based_in' | 'languages'>,
+  company = 'Emnel Adventures'
+): string => {
+  const base = basedIn(guide);
+  // Not "…Operations Manager, Kenya …, based in Kenya": skip a place the role already names.
+  const place = base && !(guide.role ?? '').toLowerCase().includes(base.toLowerCase()) ? base : '';
+  const languages = listJoin(languageNames(guide));
+  const who = `${[guide.name, guide.role].filter(Boolean).join(', ')} with ${company}${place ? `, based in ${place}` : ''}.`;
+  return languages ? `${who} Speaks ${languages}.` : who;
+};
+
+/**
  * The field section's count, as on the board: "Ten guides across Tanzania,
  * Kenya and Kilimanjaro." Places are named only when a guide is there; ''
  * with no guides.

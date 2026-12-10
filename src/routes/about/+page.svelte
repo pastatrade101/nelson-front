@@ -182,7 +182,9 @@
         mainEntity: ref(orgId(site)),
         breadcrumb: ref(`${aboutUrl}#breadcrumb`),
         ...(live ? { significantLink: `${site}/our-guides` } : {}),
-        inLanguage: 'en-GB'
+        // Like the rest of the site, translated copies point at the English page's
+        // url and @id, so the language is only stated on the English page itself.
+        ...($locale === 'en' ? { inLanguage: 'en-GB' } : {})
       },
       breadcrumbLd(aboutUrl, [
         { name: 'Home', url: `${site}/` },

@@ -40,7 +40,8 @@ export const COMPANY_FACTS = {
   // under Tanzania's Ministry of Natural Resources and Tourism.
   talaLicence: '019092',
   membership: 'Tanzania Local Tour Operators Association (TLTO)',
-  ministry: 'Ministry of Natural Resources and Tourism (MNRT), Tanzania'
+  ministry: 'Ministry of Natural Resources and Tourism',
+  ministryShort: 'MNRT'
 } as const;
 
 /** The founder's guide profile slug: his Person @id once that profile is published. */
@@ -211,7 +212,9 @@ export const organizationGraph = ({
   const ministry = {
     '@id': mnrtId,
     '@type': 'GovernmentOrganization',
-    name: COMPANY_FACTS.ministry
+    name: COMPANY_FACTS.ministry,
+    alternateName: COMPANY_FACTS.ministryShort,
+    address: { '@type': 'PostalAddress', addressCountry: 'TZ' }
   };
 
   const website = {

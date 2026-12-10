@@ -9,6 +9,7 @@ import { FLIGHTS_PATH, fareShort, frequencyLabel, routePath, type FlightRouteSum
 import { GUIDES_HUB_PATH } from '$lib/sitemap';
 import { settingBool } from '$lib/settings';
 import type { RequestHandler } from './$types';
+import { hasProfileCopy } from '$lib/guides';
 
 /**
  * /llms.txt — a plain-text map of the site for AI assistants (llmstxt.org).
@@ -226,15 +227,17 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
     out.push('');
   }
 
-  // The guides directory, then each published profile with the role it gives.
+  // The guides directory (once any profile is published), then each profile
+  // that has a bio or story of its own; the others are noindex (hasProfileCopy).
   const guideLines = guideRows
+    .filter((row) => hasProfileCopy(row))
     .map((row) => {
       const path = `${GUIDES_HUB_PATH}/${String(row.slug)}`;
       const role = typeof row.role === 'string' ? row.role.replace(/\s+/g, ' ').trim() : '';
       return listed(path) ? line(String(row.name).replace(/\s+/g, ' ').trim(), `${origin}${path}`, role) : '';
     })
     .filter(Boolean);
-  if (guideLines.length && listed(GUIDES_HUB_PATH)) {
+  if (guideRows.length && listed(GUIDES_HUB_PATH)) {
     out.push('## Our guides', '', line('Our Guides', `${origin}${GUIDES_HUB_PATH}`, ''), ...guideLines, '');
   }
 

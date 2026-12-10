@@ -16,7 +16,7 @@ import {
   type GuideTestimonial
 } from '$lib/guides';
 import { settingBool } from '$lib/settings';
-import { videoLd, type LdNode } from '$lib/guidesLd';
+import { personId, personStub, videoLd, type LdNode } from '$lib/guidesLd';
 
 /** The record a video is linked to, as the testimonials API filters it. */
 export type VideoLink = 'tour_id' | 'destination_id' | 'travel_style_id';
@@ -78,7 +78,12 @@ export const videoGraph = (items: GuideTestimonial[], pageUrl: string, site: str
   const nodes = items
     .map((item) => videoLd(item, pageUrl, site, guides))
     .filter((node): node is LdNode => node !== null && !seen.has(String(node['@id'])) && (seen.add(String(node['@id'])), true));
-  return nodes.length ? { '@context': 'https://schema.org', '@graph': nodes } : null;
+  if (!nodes.length) return null;
+  // A video that reviews a guide mentions them by @id; give each such guide a
+  // Person on this page too, so the reference is not a bare, unnamed @id.
+  const mentioned = new Set(nodes.flatMap((node) => ((node.mentions as Array<{ '@id': string }> | undefined) ?? []).map((m) => m['@id'])));
+  const people = guides.filter((g) => mentioned.has(personId(site, g.slug))).map((g) => personStub(g, site));
+  return { '@context': 'https://schema.org', '@graph': [...nodes, ...people] };
 };
 
 /** Whether the guides pages are switched on (the `guides_live` setting). */

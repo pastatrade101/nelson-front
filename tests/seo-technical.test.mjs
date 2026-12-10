@@ -78,6 +78,8 @@ test('sitemap images: the hero the page opens with, or both sides of a compariso
   assert.deepEqual(recordImages({ main_image_url: ' https://a/main.jpg ' }), ['https://a/main.jpg']);
   assert.deepEqual(recordImages({ a_image_url: 'https://u/a.jpg', b_image_url: null, image_url: 'https://u/x.jpg' }), ['https://u/a.jpg']);
   assert.deepEqual(recordImages({ image_url: '/relative.jpg' }), []);
+  // A guide profile is listed with the portrait it opens with, not an unused hero field.
+  assert.deepEqual(recordImages({ portrait_url: 'https://a/portrait.jpg', hero_image_url: 'https://a/hero.jpg' }), ['https://a/portrait.jpg']);
   assert.deepEqual(recordImages({ image_url: 'https://s/storage/x.jpg' }, (u) => u.replace('https://s/storage', 'https://cdn')), ['https://cdn/x.jpg']);
 });
 

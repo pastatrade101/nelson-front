@@ -3,7 +3,8 @@
 // its main photo; a stay its hero; an article its featured image). A
 // comparison shows both sides' photos.
 
-const HERO_FIELDS = ['hero_image_url', 'banner_image_url', 'featured_image_url', 'main_image_url', 'image_url'];
+// A guide profile is about the person, so their portrait comes first (only guides have one).
+const HERO_FIELDS = ['portrait_url', 'hero_image_url', 'banner_image_url', 'featured_image_url', 'main_image_url', 'image_url'];
 const PAIR_FIELDS = ['a_image_url', 'b_image_url'];
 
 const webUrl = (value: unknown): string => {

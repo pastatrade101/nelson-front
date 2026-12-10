@@ -48,6 +48,9 @@ const isoDate = (value: string | null | undefined): string => {
   return match ? match[1] : '';
 };
 
+/** Today's date (UTC), YYYY-MM-DD. */
+const todayIso = (): string => new Date().toISOString().slice(0, 10);
+
 /** Whether an issuer is Tanzania's Ministry of Natural Resources and Tourism (then recognizedBy is #mnrt). */
 export const isMnrt = (issuer: string | null | undefined): boolean => /\bMNRT\b|Ministry of Natural Resources/i.test(issuer ?? '');
 
@@ -80,7 +83,8 @@ export const personLd = (guide: Guide, related: GuideStub[], site: string, video
           recognizedBy: isMnrt(guide.licence_issuer)
             ? ref(mnrtId(site))
             : { '@type': 'Organization', name: guide.licence_issuer ?? '' },
-          ...(isoDate(guide.licence_expiry) ? { validUntil: isoDate(guide.licence_expiry) } : {})
+          // schema.org gives a credential `expires` (from CreativeWork); validUntil is only defined on Permit.
+          ...(isoDate(guide.licence_expiry) ? { expires: isoDate(guide.licence_expiry) } : {})
         }
       : null;
   const list = (people: GuideStub[]) => people.map((p) => ref(personId(site, p.slug)));
@@ -165,6 +169,10 @@ export const videoLd = (item: GuideTestimonial, pageUrl: string, site: string, g
     '@id': videoId(pageUrl, item.video_id),
     name,
     description: plain(item.video_description) || name,
+    // YouTube's own still unless the site holds a poster. Browsers never fetch
+    // JSON-LD, so this loads nothing for visitors; it is for Google, which can
+    // crawl i.ytimg.com. The /yt-poster proxy is for the page's <img> only (it
+    // answers noindex, so it is not offered to search as a thumbnail).
     thumbnailUrl: item.poster_url ? absolute(site, item.poster_url) : `https://i.ytimg.com/vi/${item.video_id}/hqdefault.jpg`,
     uploadDate: String(item.video_upload_date),
     duration: item.video_duration,
@@ -236,7 +244,8 @@ export const collectionPageLd = (guides: GuideStub[], site: string, name = 'Our 
 /** ProfilePage + BreadcrumbList for /our-guides/{slug}. The Person itself comes from personLd. */
 export const profilePageLd = (guide: Guide, site: string, name?: string): LdNode[] => {
   const pageUrl = guideUrl(site, guide.slug);
-  const modified = isoDate(guide.last_reviewed) || isoDate(guide.updated_at);
+  // The same date as the profile's sitemap lastmod: the later of last reviewed and last updated, never after today.
+  const modified = [isoDate(guide.last_reviewed), isoDate(guide.updated_at)].filter((day) => day && day <= todayIso()).sort().pop() || '';
   return [
     {
       '@type': 'ProfilePage',

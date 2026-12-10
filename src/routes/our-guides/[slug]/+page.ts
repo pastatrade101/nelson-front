@@ -7,7 +7,9 @@ import { destinationPath, type TreeNode } from '$lib/destinationHubs';
 import { ldSite } from '$lib/guidesLd';
 import {
   apiData,
+  guideMetaFallback,
   guideSections,
+  hasProfileCopy,
   isCheckableReview,
   normaliseGuide,
   normaliseGuides,
@@ -122,7 +124,9 @@ export const load: PageLoad = async ({ fetch, params, url, parent }) => {
   for (const region of guide.regions) addPlace(region, byName.get(region.trim().toLowerCase()));
 
   const sections = guideSections(homeRes.data, ['guides_profile']);
-  const noindex = !settingBool(settings, 'guides_live', false);
+  // Hidden until Our Guides goes live, and a profile without a bio or story of
+  // its own stays out of search even then (see hasProfileCopy).
+  const noindex = !settingBool(settings, 'guides_live', false) || !hasProfileCopy(guide);
   const title = guide.seo_title || `${[guide.name, guide.role].filter(Boolean).join(', ')} | Emnel Adventures`;
 
   return withImageMeta(
@@ -134,7 +138,7 @@ export const load: PageLoad = async ({ fetch, params, url, parent }) => {
       guidesSeo: {
         title: guide.name,
         meta_title: title,
-        meta_description: guide.seo_description || toMetaText(guide.short_bio || guide.story || guide.quote || '', 160) || null,
+        meta_description: guide.seo_description || toMetaText(guide.short_bio || guide.story || guide.quote || '', 160) || guideMetaFallback(guide),
         image_url: guide.portrait_url,
         noindex
       },

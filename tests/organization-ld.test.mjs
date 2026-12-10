@@ -78,6 +78,9 @@ test('the company carries its licence, membership and expertise, and the ministr
   assert.equal(org.memberOf.name, 'Tanzania Local Tour Operators Association (TLTO)');
   assert.equal(mnrt['@id'], 'https://www.emneladventures.com/#mnrt');
   assert.equal(mnrt['@type'], 'GovernmentOrganization');
+  assert.equal(mnrt.name, 'Ministry of Natural Resources and Tourism');
+  assert.equal(mnrt.alternateName, 'MNRT');
+  assert.equal(mnrt.address.addressCountry, 'TZ');
   assert.ok(!('url' in mnrt), 'the ministry address waits for confirmation');
   assert.equal(site.inLanguage, 'en-GB');
   assert.equal(graph.filter((n) => n['@type'] === 'TravelAgency').length, 1);

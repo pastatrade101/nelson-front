@@ -17,6 +17,7 @@ import {
   type SitemapEntry
 } from '$lib/sitemap';
 import { safeSiteOrigin } from '$lib/seo-policy';
+import { hasProfileCopy } from '$lib/guides';
 import type { RequestHandler } from './$types';
 import { redirectFor } from '$lib/redirects';
 import { settingBool } from '$lib/settings';
@@ -78,9 +79,21 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
   } else if (type === GUIDES_KEY) {
     // /our-guides and every published profile, only while the guides pages are
     // live; lastmod is the later of a profile's last review and last update.
-    entries = config.guidesLive
-      ? withGuidesHub(await collectDb(fetch, API_BASE, GUIDES_ENDPOINT, '/our-guides', undefined, guideLastmod))
-      : [];
+    // A profile without a bio or story is noindex (hasProfileCopy), so it is not
+    // listed; the directory itself is, as long as any profile is published.
+    if (config.guidesLive) {
+      const publishedLastmods: string[] = [];
+      let published = 0;
+      const profiles = await collectDb(fetch, API_BASE, GUIDES_ENDPOINT, '/our-guides', undefined, guideLastmod, (row) => {
+        published += 1;
+        const lastmod = guideLastmod(row);
+        if (lastmod) publishedLastmods.push(lastmod);
+        return hasProfileCopy(row);
+      });
+      entries = withGuidesHub(profiles, published > 0, publishedLastmods);
+    } else {
+      entries = [];
+    }
   } else if (type === COUNTRY_HUB_KEY) {
     // One hub per country we actually sell. A country with no published
     // destination has no hub page (its route 404s), so it must not be listed.

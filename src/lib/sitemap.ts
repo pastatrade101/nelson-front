@@ -150,14 +150,23 @@ const toDay = (raw: unknown): string => {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
 
-/** A guide's lastmod: the later of when the profile was last reviewed and last updated. */
-export const guideLastmod = (record: Record<string, unknown>): string | undefined =>
-  [toDay(record.last_reviewed), toDay(record.updated_at)].filter(Boolean).sort().pop();
+/**
+ * A guide's lastmod: the later of when the profile was last reviewed and last
+ * updated, never after today (a mistyped future review date would otherwise
+ * mark the profile, and the directory, as changed in the future).
+ */
+export const guideLastmod = (record: Record<string, unknown>, today = new Date().toISOString().slice(0, 10)): string | undefined =>
+  [toDay(record.last_reviewed), toDay(record.updated_at)].filter((day) => day && day <= today).sort().pop();
 
-/** The directory, dated by its latest profile, then each profile; [] with no published profile. */
-export const withGuidesHub = (profiles: SitemapEntry[]): SitemapEntry[] => {
-  if (!profiles.length) return [];
-  const latest = profiles.map((entry) => entry.lastmod ?? '').filter(Boolean).sort().pop();
+/**
+ * The directory, dated by its latest listed profile, then each profile; [] with
+ * no published profile. `anyPublished` keeps the directory listed when every
+ * published profile is still left out of the sitemap (no bio or story yet).
+ */
+export const withGuidesHub = (profiles: SitemapEntry[], anyPublished = profiles.length > 0, publishedLastmods: string[] = []): SitemapEntry[] => {
+  if (!anyPublished) return [];
+  // Dated by every published profile (all of them are cards on the directory), listed or not.
+  const latest = [...publishedLastmods, ...profiles.map((entry) => entry.lastmod ?? '')].filter(Boolean).sort().pop();
   return [{ path: GUIDES_HUB_PATH, ...(latest ? { lastmod: latest } : {}) }, ...profiles];
 };
 
@@ -172,7 +181,8 @@ export const collectDb = async (
   endpoint: string,
   prefix: string,
   pathOf?: (row: Record<string, unknown>) => string,
-  lastmodOf: (row: Record<string, unknown>) => string | undefined = toLastmod
+  lastmodOf: (row: Record<string, unknown>) => string | undefined = toLastmod,
+  keep?: (row: Record<string, unknown>) => boolean
 ): Promise<SitemapEntry[]> => {
   try {
     // Every page: the API caps a list at 100 rows, so one big `limit` quietly
@@ -209,6 +219,8 @@ export const collectDb = async (
       // a de-indexed property would still be submitted to Google. Same no-op for
       // every collection without the column.
       if (it?.indexable === false) continue;
+      // A collection's own extra rule (guides: only profiles with words of their own).
+      if (keep && !keep(it)) continue;
       const path = pathOf ? pathOf(it) : `${prefix}/${slug}`;
       if (seen.has(path)) continue; // no duplicate URLs
       seen.add(path);

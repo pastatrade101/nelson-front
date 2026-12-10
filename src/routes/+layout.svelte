@@ -118,7 +118,8 @@
     ? languages.filter((language) => isKnownLocale(language.code)).map((language) => ({ hreflang: language.code, href: inLanguage(englishCanonical, siteOrigin, language.code) }))
     : [];
   $: defaultOgImage = settingText(publicSettings, 'default_og_image_url') || '/emnel-icon.png';
-  $: socialImage = absoluteUrl(seoOverride?.og_image_url?.trim() || defaultSeo.image || defaultOgImage, siteOrigin);
+  // Through the media CDN like every <img>, so share previews never pull from Supabase Storage.
+  $: socialImage = absoluteUrl(cdnUrl(seoOverride?.og_image_url?.trim() || defaultSeo.image || defaultOgImage) || defaultOgImage, siteOrigin);
   $: indexingEnabled = settingBool(publicSettings, 'robots_indexing_enabled', true);
   // A 404 (or any error page) is never indexed, whatever the address.
   $: isErrorPage = $page.status >= 400;

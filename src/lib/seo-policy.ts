@@ -241,5 +241,6 @@ export const resolvePageSeo = (pathname: string, pageData: unknown, brand: Brand
     const id = `seo.page.${path.slice(1).replace(/-/g, '_')}`;
     return { title: tr(`${id}.title`) === `${id}.title` ? staticPage.title : tr(`${id}.title`), description: tr(`${id}.description`) === `${id}.description` ? staticPage.description : tr(`${id}.description`) };
   }
-  return { title: brand.site_name, description: `${siteTextNow(brand.tagline)}. ${siteTextNow(brand.positioning)}` };
+  const tagline = siteTextNow(brand.tagline).replace(/[.\s]+$/, '');
+  return { title: brand.site_name, description: [tagline, siteTextNow(brand.positioning)].filter(Boolean).join('. ') };
 };
