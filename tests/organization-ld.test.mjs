@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanProfileUrl, organizationGraph, parseBusinessHours } from '../src/lib/organizationLd.ts';
+import { cleanProfileUrl, founderSlugOf, organizationGraph, parseBusinessHours } from '../src/lib/organizationLd.ts';
 
 // The live CMS values as of 2026-10-26.
 const settings = {
@@ -16,7 +16,10 @@ const settings = {
   linkedin_url: 'https://www.linkedin.com/company/emnel-adventures/?originalSubdomain=tz',
   tripadvisor_url: 'https://www.tripadvisor.com/Attraction_Review-g297913-d17634875-Reviews-Emnel_Adventures-Arusha_Arusha_Region.html',
   facebook_url: '',
-  logo_url: ''
+  logo_url: '',
+  // Admin › Settings › Brand.
+  founder_name: 'Nelson Laizer',
+  founder_guide_slug: 'nelson-laizer'
 };
 const branding = { company_name: 'Emnel Adventures ', site_name: 'Emnel Adventures Africa', tagline: 'Private Tanzania Safaris, Crafted by Locals.' };
 
@@ -95,4 +98,16 @@ test('the founder is his guide profile by @id only once it is published', () => 
   assert.equal(live.founder['@id'], 'https://www.emneladventures.com/our-guides/nelson-laizer#person');
   assert.equal(live.founder.url, 'https://www.emneladventures.com/our-guides/nelson-laizer');
   assert.equal(live.founder.name, 'Nelson Laizer');
+});
+
+test('the founder comes from Settings: no name there, no founder in the data', () => {
+  const { founder_name, ...noFounder } = settings;
+  const [org] = organizationGraph({ origin: 'https://www.emneladventures.com', settings: noFounder, branding })['@graph'];
+  assert.ok(!('founder' in org));
+  const [renamed] = organizationGraph({ origin: 'https://www.emneladventures.com', settings: { ...settings, founder_name: '  Jane  Doe ' }, branding })['@graph'];
+  assert.deepEqual(renamed.founder, { '@type': 'Person', name: 'Jane Doe' });
+  assert.equal(founderSlugOf(settings), 'nelson-laizer');
+  assert.equal(founderSlugOf({ founder_guide_slug: ' Not A Slug ' }), '');
+  assert.equal(founderSlugOf({ founder_guide_slug: '../admin' }), '');
+  assert.equal(founderSlugOf({}), '');
 });

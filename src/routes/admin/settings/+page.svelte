@@ -37,7 +37,7 @@
   type Field = {
     default?: unknown;
     /** A dedicated editor instead of the generic input for this type. */
-    editor?: 'rating_links';
+    editor?: 'rating_links' | 'guide';
     helper?: string;
     key: string;
     label: string;
@@ -57,7 +57,9 @@
       { key: 'logo_url', label: 'Logo', type: 'image', public: true, helper: 'Public logo image.' },
       { key: 'favicon_url', label: 'Favicon', type: 'image', public: true },
       { key: 'trust_line', label: 'Destination page trust line', type: 'text', public: true, helper: 'One line under the buttons at the top of destination pages, e.g. what is true of every safari you run. Left empty, nothing is shown.' },
-      { key: 'trust_points', label: 'Enquiry form trust points', type: 'textarea', public: true, helper: 'Short facts under the enquiry form on destination pages, one per line (licences, memberships, since when). Left empty, nothing is shown.' }
+      { key: 'trust_points', label: 'Enquiry form trust points', type: 'textarea', public: true, helper: 'Short facts under the enquiry form on destination pages, one per line (licences, memberships, since when). Left empty, nothing is shown.' },
+      { key: 'founder_name', label: 'Founder', type: 'text', public: true, helper: 'Full name. Search engines are told this is the company’s founder. Left empty, the name is taken from the founder’s guide profile below once it is published; with neither, no founder is named.' },
+      { key: 'founder_guide_slug', label: 'Founder’s guide profile', type: 'select', editor: 'guide', public: true, helper: 'Once Our Guides is live and this profile is published, search engines, /about and blog bylines link the founder to it.' }
     ] },
     { key: 'contact', label: 'Contact', icon: MapPin, fields: [
       { key: 'contact_email', label: 'Contact email', type: 'email', public: true },
@@ -151,6 +153,14 @@
   let toasts: Toast[] = [];
   // Read-only here: set from Admin › Guides.
   let guidesLive = false;
+  // The guides a founder can be chosen from; null when the list could not be read
+  // (the field is then a plain text box for the profile address).
+  let guideOptions: { label: string; value: string }[] | null = null;
+  const guideChoices = (current: unknown) => {
+    const options = [{ label: 'No profile', value: '' }, ...(guideOptions ?? [])];
+    const value = typeof current === 'string' ? current : '';
+    return value && !options.some((o) => o.value === value) ? [...options, { label: `${value} (no guide has this address)`, value }] : options;
+  };
 
   // media picker
   let mediaPickerFor: null | string = null;
@@ -192,6 +202,17 @@
     } finally {
       loading = false;
     }
+
+    try {
+      const res = await api.guides.list();
+      guideOptions = (res.data?.items ?? [])
+        .map((g) => ({ name: String(g.name ?? ''), slug: String(g.slug ?? ''), published: g.status === 'published' }))
+        .filter((g) => g.slug)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((g) => ({ label: g.published ? g.name : `${g.name} (not published)`, value: g.slug }));
+    } catch {
+      guideOptions = null;
+    }
   };
 
   const discard = () => {
@@ -209,6 +230,7 @@
     if (field.type === 'url' && (typeof value !== 'string' || !/^https?:\/\/.+/.test(value))) return `${field.label} must be a valid URL (https://...).`;
     if (field.type === 'email' && (typeof value !== 'string' || !EMAIL.test(value))) return `${field.label} must be a valid email.`;
     if (field.type === 'color' && (typeof value !== 'string' || !HEX.test(value))) return `${field.label} must be a valid hex color.`;
+    if (field.editor === 'guide' && (typeof value !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value.trim()))) return `${field.label} must be a guide's address, for example the part after /our-guides/.`;
     return null;
   };
 
@@ -221,6 +243,7 @@
       const field = fieldByKey.get(key);
       if (!field) continue;
       let value: unknown = values[key];
+      if (field.editor === 'guide') value = String(value ?? '').trim();
       if (field.editor === 'rating_links') {
         const converted = ratingLinksFrom(values[key] ?? []);
         if (converted.error !== undefined) { showToast(converted.error, 'error'); return; }
@@ -331,6 +354,13 @@
             <div class={field.type === 'textarea' || field.type === 'json' || field.type === 'image' ? 'sm:col-span-2' : ''}>
               {#if field.editor === 'rating_links'}
                 <RatingLinksEditor bind:rows={values[field.key]} />
+              {:else if field.editor === 'guide'}
+                {#if guideOptions}
+                  <AdminSelect label={field.label} name={field.key} bind:value={values[field.key]} options={guideChoices(values[field.key])} />
+                {:else}
+                  <AdminFormInput label={`${field.label} (the address after /our-guides/)`} name={field.key} bind:value={values[field.key]} />
+                {/if}
+                {#if field.helper}<p class="mt-1 text-xs text-ink/50">{field.helper}</p>{/if}
               {:else if field.type === 'boolean'}
                 <label class="flex h-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-surface p-4 transition hover:bg-sand/30">
                   <span>

@@ -16,8 +16,8 @@
   import { thumbUrl } from '$lib/img';
   import { ratingText, trustFromData } from '$lib/trust';
   import { breadcrumbLd, dedupeById, orgId, personId, personStub, videoLd, websiteId, type LdNode } from '$lib/guidesLd';
-  import { guidePath, relationsOf, toStub, type Guide, type GuideTestimonial } from '$lib/guides';
-  import { FOUNDER_SLUG } from '$lib/organizationLd';
+  import { firstNameOf, guidePath, relationsOf, toStub, type Guide, type GuideTestimonial } from '$lib/guides';
+  import { founderSlugOf } from '$lib/organizationLd';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -70,7 +70,11 @@
   // While the setting is off, or if the guides could not be read, the existing list stays.
   $: teamFromGuides = live && published.length > 0;
   $: stubs = published.map(toStub);
-  $: anania = live ? published.find((g) => g.slug === 'anania-mesuli-laizer') ?? null : null;
+  // A link from the founder's story to one guide's profile: the guide and the words
+  // are chosen in Admin › About, and it shows only while that profile is published.
+  $: storyGuideSlug = ex('about_founder', 'guide_link_slug').trim();
+  $: storyGuide = live && storyGuideSlug ? published.find((g) => g.slug === storyGuideSlug) ?? null : null;
+  $: storyGuideText = storyGuide ? ex('about_founder', 'guide_link_text', $t('guides.meet', { name: firstNameOf(storyGuide) })) : '';
 
   // ── Licences: the CMS list, with the per-guide licence line only once guides are live ──
   const PROFILE_LINE = /licen[cs]e is shown on (?:their|his|her) own profile/i;
@@ -169,7 +173,9 @@
       ...(siblings.length ? { sibling: ids(siblings) } : {})
     };
   };
-  $: founderGuide = published.find((g) => g.slug === FOUNDER_SLUG) ?? null;
+  // The founder is the guide chosen in Admin › Settings › Brand.
+  $: founderSlug = founderSlugOf(($page.data.publicSettings ?? {}) as Record<string, unknown>);
+  $: founderGuide = founderSlug ? published.find((g) => g.slug === founderSlug) ?? null : null;
   $: ld = {
     '@graph': dedupeById([
       {
@@ -308,9 +314,8 @@
           {#each paras(cms('about_founder', 'content')) as p, i}
             <p class={paraClass(p, i)}>{p}</p>
           {/each}
-          {#if anania}
-            <!-- Rendered in code, and only while his profile is published (plan §6). -->
-            <p><a class="g-link" href={guidePath(anania.slug)}>{$t('about_page.meet_anania')}</a></p>
+          {#if storyGuide}
+            <p><a class="g-link" href={guidePath(storyGuide.slug)}>{storyGuideText}</a></p>
           {/if}
         </div>
       </div>
@@ -406,7 +411,7 @@
 
       {#if teamFromGuides}
         {#if family.length}
-          <h3 class="g-eyebrow mt-10">{$t('about_page.laizer_family')}</h3>
+          <h3 class="g-eyebrow mt-10">{ex('about_guides', 'family_heading', $t('about_page.laizer_family'))}</h3>
           <ul class="team-grid team-grid--family mt-5" role="list">
             {#each family as guide (guide.id)}
               <li><GuideCard {guide} size="family" eyebrow={guide.family_relation} headingLevel={4} /></li>
@@ -414,7 +419,7 @@
           </ul>
         {/if}
         {#if otherGuides.length}
-          <h3 class="g-eyebrow mt-12">{$t('about_page.our_guides')}</h3>
+          <h3 class="g-eyebrow mt-12">{ex('about_guides', 'guides_heading', $t('about_page.our_guides'))}</h3>
           <ul class="team-grid team-grid--small mt-5" role="list">
             {#each otherGuides as guide (guide.id)}
               <li><GuideCard {guide} size="small" headingLevel={4} /></li>
@@ -422,7 +427,7 @@
           </ul>
         {/if}
         <div class="mt-10 border-t border-ink/10 pt-8">
-          <a class="g-btn" href="/our-guides">{$t('about_page.meet_all_guides')}</a>
+          <a class="g-btn" href="/our-guides">{ex('about_guides', 'all_guides_button', $t('about_page.meet_all_guides'))}</a>
         </div>
       {:else if on('about_guides') && teamList.length}
         <div class="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" use:staggeredCardReveal={{ y: 14, stagger: 0.05 }}>

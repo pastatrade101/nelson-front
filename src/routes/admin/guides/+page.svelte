@@ -238,7 +238,7 @@
   title={live ? 'Take Our Guides off the site?' : 'Put Our Guides live?'}
   message={live
     ? 'Three things change at once: /about goes back to its current team list, Our Guides leaves the site menu, and its pages leave the sitemap (they stay reachable but ask search engines not to index them). The profiles themselves are not changed.'
-    : 'Three things change at once: the team on /about is read from the published guides, Our Guides appears in the site menu, and its pages are added to the sitemap and may be indexed by search engines.'}
+    : 'Three things change at once: the team on /about becomes exactly the published guides (anyone not published will not appear there), Our Guides appears in the site menu, and its pages are added to the sitemap and may be indexed by search engines.'}
   on:cancel={() => (confirmOpen = false)}
   on:confirm={switchLive}
 />

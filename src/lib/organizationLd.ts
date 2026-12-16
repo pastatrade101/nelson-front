@@ -12,7 +12,6 @@ export const COMPANY_FACTS = {
   // As the founder gives it (task list 2.5, Nov 2026).
   legalName: 'Emnel Adventures',
   foundingDate: '2016',
-  founder: 'Nelson Laizer',
   // Profiles the settings page has no field for.
   profiles: ['https://www.safaribookings.com/p6339'],
   // Where trips run: the two countries sold, and Zanzibar, named on its own
@@ -44,8 +43,16 @@ export const COMPANY_FACTS = {
   ministryShort: 'MNRT'
 } as const;
 
-/** The founder's guide profile slug: his Person @id once that profile is published. */
-export const FOUNDER_SLUG = 'nelson-laizer';
+/**
+ * The founder's guide profile, as chosen in Admin › Settings › Brand
+ * (founder_guide_slug): his Person @id once that profile is published. Empty
+ * when none is chosen or the value is not a guide address.
+ */
+export const founderSlugOf = (settings: Record<string, unknown>): string => {
+  const value = settings.founder_guide_slug;
+  const slug = typeof value === 'string' ? value.trim() : '';
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? slug : '';
+};
 
 /** A published guide profile, as the root layout passes it. */
 export type PublishedProfile = { slug: string; name: string };
@@ -106,9 +113,10 @@ export const parseBusinessHours = (value: string) => {
 
 /**
  * The TravelAgency + WebSite graph for every public page, with the ministry
- * that recognises the TALA licence (#mnrt). `founder` is the founder's guide
- * profile when it is published (else null): the founder is then that Person by
- * @id, the same @id the profile and /about use.
+ * that recognises the TALA licence (#mnrt). The founder is named from the
+ * founder_name setting; `founder` is his guide profile when it is published
+ * (else null), and the founder is then that Person by @id, the same @id the
+ * profile and /about use.
  */
 export const organizationGraph = ({
   origin,
@@ -123,6 +131,7 @@ export const organizationGraph = ({
 }) => {
   const home = `${origin}/`;
   const orgId = `${home}#organization`;
+  const founderName = text(settings, 'founder_name');
   const mnrtId = `${home}#mnrt`;
   // The site's own default description (CMS › Settings › SEO); nothing when empty.
   const description = text(settings, 'default_meta_description');
@@ -184,14 +193,19 @@ export const organizationGraph = ({
         }
       : {}),
     foundingDate: COMPANY_FACTS.foundingDate,
-    founder: founder?.slug
+    // The founder's name from Admin › Settings › Brand; by @id once his guide profile is published.
+    ...(founder?.slug
       ? {
-          '@type': 'Person',
-          '@id': `${origin}/our-guides/${founder.slug}#person`,
-          name: founder.name || COMPANY_FACTS.founder,
-          url: `${origin}/our-guides/${founder.slug}`
+          founder: {
+            '@type': 'Person',
+            '@id': `${origin}/our-guides/${founder.slug}#person`,
+            ...(founder.name || founderName ? { name: founder.name || founderName } : {}),
+            url: `${origin}/our-guides/${founder.slug}`
+          }
         }
-      : { '@type': 'Person', name: COMPANY_FACTS.founder },
+      : founderName
+        ? { founder: { '@type': 'Person', name: founderName } }
+        : {}),
     ...(description ? { description } : {}),
     knowsAbout: [...COMPANY_FACTS.knowsAbout],
     hasCredential: {

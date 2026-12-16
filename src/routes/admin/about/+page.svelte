@@ -6,6 +6,7 @@
   import AdminButton from '$lib/components/admin/AdminButton.svelte';
   import AdminFormInput from '$lib/components/admin/AdminFormInput.svelte';
   import AdminPageHeader from '$lib/components/admin/AdminPageHeader.svelte';
+  import AdminSelect from '$lib/components/admin/AdminSelect.svelte';
   import MediaPicker from '$lib/components/admin/MediaPicker.svelte';
   import ToastStack from '$lib/components/admin/ToastStack.svelte';
   import ErrorState from '$lib/components/public/ErrorState.svelte';
@@ -99,6 +100,18 @@
   // the team comes from Admin › Guides and this list is kept read-only.
   let guidesLive = false;
 
+  // Guides the founder's story can link to (Admin › Guides); null when the list
+  // could not be read, and the address is then typed in.
+  let storyGuideOptions: { label: string; value: string }[] | null = null;
+  $: storyGuideChoices = (() => {
+    const options = [{ label: 'No link', value: '' }, ...(storyGuideOptions ?? [])];
+    const current = ex.about_founder?.guide_link_slug ?? '';
+    return current && !options.some((o) => o.value === current) ? [...options, { label: `${current} (no guide has this address)`, value: current }] : options;
+  })();
+  // First names, as the public link uses them ("Meet Anania").
+  let storyGuideFirstNames: Record<string, string> = {};
+  $: storyGuideName = storyGuideFirstNames[(ex.about_founder?.guide_link_slug ?? '').trim()] ?? '';
+
   let loading = true;
   let saving = false;
   let error = '';
@@ -176,6 +189,19 @@
     }
 
     try {
+      const res = await api.guides.list();
+      const rows = (res.data?.items ?? [])
+        .map((g) => ({ name: str(g.name), first: str(g.first_name).trim(), slug: str(g.slug), published: g.status === 'published' }))
+        .filter((g) => g.slug);
+      storyGuideFirstNames = Object.fromEntries(rows.map((g) => [g.slug, g.first || g.name.split(/\s+/)[0] || g.name]));
+      storyGuideOptions = rows
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((g) => ({ label: g.published ? g.name : `${g.name} (not published)`, value: g.slug }));
+    } catch {
+      storyGuideOptions = null;
+    }
+
+    try {
       const res = await api.media.list({ limit: 100 });
       const items = ((res.data as { items?: Array<Record<string, unknown>> })?.items ?? []) as unknown;
       mediaItems = items as MediaItem[];
@@ -195,6 +221,14 @@
     return null;
   };
 
+  const storyLinkProblem = (): string | null => {
+    const slug = (ex.about_founder?.guide_link_slug ?? '').trim();
+    const words = (ex.about_founder?.guide_link_text ?? '').trim();
+    if (words && !slug) return 'The story behind the name: choose the guide the link goes to, or clear the link text.';
+    if (slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return 'The story behind the name: the guide’s address is the part after /our-guides/, in lower case with hyphens.';
+    return null;
+  };
+
   const trustProblem = (): string | null => {
     for (const [i, item] of trustItems.entries()) {
       if (!item.label.trim() && item.link.trim()) return `Trust line, item ${i + 1}: add the words to show.`;
@@ -206,7 +240,7 @@
 
   const save = async () => {
     if (saving) return;
-    const problem = filmProblem() ?? trustProblem();
+    const problem = filmProblem() ?? storyLinkProblem() ?? trustProblem();
     if (problem) { toast(problem, 'error'); return; }
     saving = true;
     try {
@@ -216,6 +250,16 @@
         if (k === 'about_guides') extra.guides = guides;
         if (k === 'about_licences') extra.items = licences;
         if (k === 'about_giving') extra.blocks = blocks;
+        if (k === 'about_founder') {
+          // Trimmed. An empty link field is saved only if it was already there,
+          // so opening and saving this page never blocks the default it is given.
+          for (const field of ['guide_link_slug', 'guide_link_text']) {
+            const value = str(extra[field]).trim();
+            if (value) extra[field] = value;
+            else if (Object.hasOwn(rawExtra[k] ?? {}, field)) extra[field] = '';
+            else delete extra[field];
+          }
+        }
         if (k === 'about_beginning') {
           extra.video_duration = durationToSave(filmLength, str(rawExtra[k]?.video_duration)) ?? '';
         }
@@ -328,6 +372,19 @@
                 <span>Pull quote (optional)</span>
                 <textarea class={textarea} rows={2} bind:value={ex[key].quote}></textarea>
               </label>
+              <div class="grid gap-3 border border-ink/10 bg-sand/25 p-4">
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Link to a guide's profile (optional)</p>
+                <p class="text-xs text-ink/65">Shown under the story once Our Guides is live, and only while that guide's profile is published.</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  {#if storyGuideOptions}
+                    <AdminSelect label="Guide" name="story_guide" bind:value={ex[key].guide_link_slug} options={storyGuideChoices} />
+                  {:else}
+                    <AdminFormInput label="Guide's address (after /our-guides/)" name="story_guide" bind:value={ex[key].guide_link_slug} />
+                  {/if}
+                  <AdminFormInput label="Link text" name="story_guide_text" bind:value={ex[key].guide_link_text} placeholder={storyGuideName ? `Meet ${storyGuideName}` : ''} />
+                </div>
+                <p class="text-xs text-ink/55">Left empty, the link reads “Meet” and the guide's first name, in each language.</p>
+              </div>
             {/if}
 
             {#if HAS_IMAGE.includes(key)}
@@ -415,6 +472,18 @@
                     </div>
                   </div>
                 {/each}
+              </div>
+            {/if}
+
+            {#if key === 'about_guides'}
+              <div class="grid gap-3 border border-ink/10 bg-sand/25 p-4">
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Headings once Our Guides is live</p>
+                <p class="text-xs text-ink/65">Over the team from Admin › Guides. Left empty, the standard wording is used, translated into every language.</p>
+                <div class="grid gap-3 sm:grid-cols-3">
+                  <AdminFormInput label="Over the family" name="family_heading" bind:value={ex[key].family_heading} placeholder="The Laizer family" />
+                  <AdminFormInput label="Over the other guides" name="guides_heading" bind:value={ex[key].guides_heading} placeholder="Our guides" />
+                  <AdminFormInput label="Button to all guides" name="all_guides_button" bind:value={ex[key].all_guides_button} placeholder="Meet all our guides" />
+                </div>
               </div>
             {/if}
 
